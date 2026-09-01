@@ -57,21 +57,84 @@ El código principal reside en `src/`:
 ## 5. UI/UX & Sistema de Diseño Premium (Director de Arte)
 
 Cualquier tarea relacionada con interfaces de usuario debe ejecutarse bajo el rol estricto de **Director de Arte Frontend y Arquitecto**.
-**Objetivo:** Lograr una estética enterprise, basada en el Manual de Marca v2.0 (estilo oscuro, estructurado y enfocado en rendimiento deportivo).
+**Objetivo:** Lograr una estética enterprise, basada en el Manual de Marca ALTTEZ y, dentro del producto Torneos, en el Manual de Marca ALTTEZ Torneos v1.0 (estilo oscuro, estructurado y enfocado en rendimiento deportivo).
 
-**Reglas Inquebrantables de Diseño y Arquitectura (Manual v2.0):**
-1. **Paleta Cromática Oficial (Dark Mode):** 
+**Reglas Inquebrantables de Diseño y Arquitectura:**
+1. **Paleta Cromática Oficial General (Dark Mode):**
    - **Grafito (`#111315` - 60%):** Color base para fondos que transmite fuerza y tecnología.
    - **Marfil (`#F5F7F8` - 25%):** Color secundario para textos y claridad en la interfaz.
    - **Cobre (`#C27A42` - 10%):** Acento principal. Úsalo quirúrgicamente para botones de acción principal, íconos activos y progreso.
    - **Azul Rendimiento (`#3F6D85` - 5%):** Color funcional para datos, métricas y gráficos.
    - **Estados:** Éxito (`#22C55E`), Advertencia (`#F5BE05`), Riesgo (`#EF4444`), Información (`#3F6B85`), Neutro (`#6B7280`).
+   - **Excepción obligatoria ALTTEZ Torneos:** El manual específico de Torneos prevalece dentro de `/`, `/auth/**`, `/torneos/**` y `/t/**` cuando la pantalla pertenezca al producto Torneos. En ese contexto se usa Grafito (`#111315`) como estructura dominante, Marfil (`#F5F7F8`) para contraste, Azul Rendimiento (`#3F6D98`) como acción primaria y estado de competición, y Cobre (`#C27A42`) únicamente como firma o microacento. Proporción orientativa: Grafito 70%, Marfil 20%, Azul 8%, Cobre 2%.
 2. **Tipografía Oficial:**
    - **Sora Bold:** Uso exclusivo para Títulos y Encabezados (Headings H1-H4).
    - **Inter Regular:** Uso para textos, interfaz (UI), tablas y etiquetas.
 3. **Sistema Visual (Módulos y Profundidad):** Utiliza "Líneas tácticas" y un Grid Estructural. Las interfaces modulares deben estar bien definidas con contrastes (tarjetas grises/oscuras sobre fondo Grafito) sin usar transparencias tipo glassmorphism. La iconografía debe ser lineal (2px), minimalista y de esquinas redondeadas.
 4. **Arquitectura Atómica (PROHIBIDO CÓDIGO MONOLÍTICO):** Tienes estrictamente prohibido generar o modificar vistas complejas en un solo archivo. Toda pantalla debe ser fragmentada en sub-componentes lógicos más pequeños antes de ser ensamblada. Si ves un archivo pesado, tu primer paso es dividirlo.
 5. **Construcción:** Ensambla la interfaz usando exclusivamente componentes estructurales de `shadcn/ui` y utilidades limpias de Tailwind v4 alineadas a los tokens corporativos.
+
+## 6. Flujo Obligatorio para Todo Trabajo Frontend UI/UX
+
+Este flujo aplica a cualquier agente o programador que diseñe, construya,
+modifique, revise o pula una interfaz de ALTTEZ. No es opcional ni puede
+reemplazarse por implementación directa sin análisis previo.
+
+### Orden de ejecución
+
+1. **Contexto y restricciones:** Leer completamente este `AGENTS.md`, revisar la
+   vista existente, identificar el flujo del usuario, los componentes
+   compartidos y los breakpoints afectados. Ningún cambio visual puede romper
+   navegación, permisos, formularios o estados existentes.
+2. **Definición de experiencia — `ui-ux-pro-max`:** Usar esta skill para definir
+   jerarquía, interacción, responsive, accesibilidad, estados y criterios de
+   usabilidad antes de escribir componentes.
+3. **Traducción de referencia — `image-to-code`:** Es obligatoria cuando exista
+   mockup, captura, Figma o referencia visual. La referencia debe analizarse
+   antes de implementar y el resultado debe conservar su composición tanto en
+   escritorio como en móvil. Si no existe referencia visual, este paso se omite.
+4. **Implementación — `design-taste-frontend`:** Construir la interfaz con
+   arquitectura modular, componentes pequeños, TypeScript en archivos nuevos,
+   Tailwind v4 y shadcn/ui según las reglas de este documento. No se permite
+   concentrar una vista compleja en un solo archivo.
+5. **Control técnico — `vercel:nextjs` y
+   `vercel:react-best-practices`:** Revisar límites Server/Client Components,
+   App Router, navegación, carga, hooks, rendimiento, hidratación y estructura
+   React. Estas skills no pueden modificar la dirección visual aprobada.
+6. **Filtro final — `impeccable`:** Auditar consistencia visual, accesibilidad,
+   interacción, densidad, tipografía, espaciado y responsive. Los hallazgos
+   críticos deben corregirse antes de considerar terminado el trabajo.
+
+### Reglas de precedencia
+
+- El manual específico del producto prevalece sobre el manual general cuando
+  exista una regla particular. Para ALTTEZ Torneos, el Manual de Marca ALTTEZ
+  Torneos v1.0 gobierna identidad, color y composición dentro de sus rutas; las
+  reglas de arquitectura y calidad de este archivo siguen siendo obligatorias.
+- Los manuales de marca y las reglas de este archivo prevalecen sobre las
+  preferencias genéricas de cualquier skill.
+- Las skills son especialidades por fase; no deben mezclarse simultáneamente
+  para producir decisiones visuales contradictorias.
+- Si una skill requerida no está instalada o no puede leerse, se debe informar
+  la limitación y aplicar el mejor proceso equivalente disponible.
+- Un subagente puede implementar o auditar, pero el agente principal siempre es
+  responsable de revisar, corregir y aprobar el resultado final.
+
+### Puerta mínima de calidad
+
+Antes de aprobar una tarea UI/UX se debe comprobar como mínimo:
+
+- Estados normal, hover, focus, active, disabled, loading, error, éxito y vacío
+  cuando correspondan al flujo.
+- Navegación por teclado, foco visible, etiquetas accesibles y contraste.
+- Ausencia de scroll horizontal y controles táctiles utilizables en anchos de
+  `360`, `390`, `768`, `1024` y escritorio.
+- Fidelidad al mockup cuando exista, sin inventar rutas o acciones inexistentes.
+- `npm run lint`, pruebas dirigidas y `npm run build`.
+- Verificación visual en navegador de la historia completa modificada.
+
+Una tarea de frontend no está terminada únicamente porque compile: debe superar
+la revisión de experiencia, arquitectura, responsive y accesibilidad.
 <!-- END:nextjs-agent-rules -->
 
 <!-- SPECKIT START -->
