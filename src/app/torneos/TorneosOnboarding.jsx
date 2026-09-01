@@ -31,22 +31,21 @@ export default function TorneosOnboarding({ onComplete }) {
     setError(null);
 
     try {
-      // En Torneos, actualizamos directamente el profile y los metadatos.
-      // 1. Actualizar user_metadata para Smart Routing
-      const currentRoles = auth.user?.user_metadata?.roles || [];
-      const newRoles = Array.from(new Set([...currentRoles, "organizador"]));
-      
-      const { error: metaError } = await supabase.auth.updateUser({
-        data: { roles: newRoles, current_app: "torneos", org_name: form.nombre }
+      // AUTH-103 y AUTH-204: Onboarding transaccional
+      // Eliminamos la escritura de roles en user_metadata, ahora es authoritative
+      const { data, error: rpcError } = await supabase.rpc('create_organization_with_membership', {
+        p_name: form.nombre,
+        p_city: form.ciudad,
+        p_sport: form.disciplina
       });
       
-      if (metaError) throw metaError;
+      if (rpcError) throw rpcError;
 
-      // 2. Si hay profile_id, podríamos actualizarlo (esto dependería de la BD, 
-      // pero actualizando el metadato aseguramos el Smart Routing).
-
-      // Refrescar sesión global
-      await supabase.auth.refreshSession();
+      // Refrescar el profile local para que la UI se actualice
+      if (auth.refreshProfile) {
+        await auth.refreshProfile();
+      }
+      
       onComplete();
 
     } catch (e) {

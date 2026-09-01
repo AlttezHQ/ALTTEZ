@@ -33,6 +33,8 @@ export default function AuthRegisterForm({ onLoginClick, onAfterRegister = null 
     nombre: form.nombre,
   });
 
+  const [pendingConfirmation, setPendingConfirmation] = useState(false);
+
   const handleRegister = async () => {
     // Usamos 'universal' para el validador ya que no requerimos datos de club ni torneos
     const { errors: errs, cleanData } = validateRegisterForm(
@@ -45,7 +47,7 @@ export default function AuthRegisterForm({ onLoginClick, onAfterRegister = null 
 
     setLoading(true);
     setMsg(null);
-    const { error } = await auth.signUp({
+    const { error, session, user } = await auth.signUp({
       email: cleanData.email,
       password: cleanData.password,
       fullName: cleanData.nombre,
@@ -58,10 +60,54 @@ export default function AuthRegisterForm({ onLoginClick, onAfterRegister = null 
       return;
     }
 
-    if (onAfterRegister) {
-      onAfterRegister(cleanData);
+    // AUTH-202: Dos finales explícitos
+    if (!session && user) {
+      // Registro exitoso, pero requiere confirmación de email
+      setPendingConfirmation(true);
+      setMsg({ type: "success", text: `¡Registro exitoso! Por favor revisa tu bandeja de entrada en ${cleanData.email} para confirmar tu cuenta.` });
+    } else {
+      // Confirmación deshabilitada, hay sesión válida
+      if (onAfterRegister) {
+        onAfterRegister(cleanData);
+      }
     }
   };
+
+  if (pendingConfirmation) {
+    return (
+      <div style={{ position: "relative", width: "100%", maxWidth: 440, margin: "0 auto" }}>
+        <motion.div
+          initial={{ opacity: 0, scale: 0.97 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.3, ease: EASE }}
+          style={{
+            padding: "40px 30px", borderRadius: 24, textAlign: "center",
+            background: "rgba(255,255,255,0.98)",
+            border: `1px solid ${PALETTE.border}`,
+            boxShadow: "0 24px 64px rgba(23,26,28,0.10)",
+          }}
+        >
+          <UserPlus size={48} color={CU} style={{ marginBottom: 16 }} />
+          <div style={{ fontSize: 22, fontWeight: 900, color: PALETTE.text, marginBottom: 8 }}>Revisa tu correo</div>
+          <div style={{ fontSize: 13, color: PALETTE.textMuted, lineHeight: 1.6, marginBottom: 24 }}>
+            Hemos enviado un enlace de confirmación a <strong>{form.email}</strong>. 
+            Debes confirmar tu correo antes de poder continuar.
+          </div>
+          <button
+            onClick={onLoginClick}
+            style={{
+              padding: "12px 24px", borderRadius: 12, border: `1px solid ${PALETTE.border}`,
+              background: "transparent", color: PALETTE.textMuted,
+              fontSize: 12, fontWeight: 700, cursor: "pointer", fontFamily: "inherit",
+              width: "100%",
+            }}
+          >
+            Ir a iniciar sesión
+          </button>
+        </motion.div>
+      </div>
+    );
+  }
 
   return (
     <div style={{ position: "relative", width: "100%", maxWidth: 440, margin: "0 auto" }}>

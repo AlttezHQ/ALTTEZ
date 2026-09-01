@@ -63,11 +63,7 @@ export async function signInWithGoogle(redirectTo) {
   const { error } = await supabase.auth.signInWithOAuth({
     provider: "google",
     options: {
-      redirectTo,
-      queryParams: {
-        access_type: "offline",
-        prompt: "consent",
-      },
+      redirectTo: redirectTo ? new URL(redirectTo, window.location.origin).href : window.location.origin,
     },
   });
 
@@ -161,17 +157,33 @@ export async function getProfile() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return null;
 
-  const { data, error } = await supabase
+  // AUTH-102: Fetch authoritative server-side role from organization_memberships
+  const { data: membershipData, error: memError } = await supabase
+    .from("organization_memberships")
+    .select("role, organization_id, organizations(name)")
+    .eq("user_id", user.id)
+    .eq("status", "active")
+    .maybeSingle();
+
+  // Also fetch legacy profile for compatibility if needed
+  const { data: profileData, error: profError } = await supabase
     .from("profiles")
     .select("*")
     .eq("id", user.id)
-    .single();
+    .maybeSingle();
 
-  if (error) {
-    reportError("Error leyendo perfil", error);
-    return null;
+  if (memError || profError) {
+    console.warn("Error leyendo perfil o membresía", memError || profError);
   }
-  return data;
+
+  // Combinamos la información. La autoridad (role) viene de la membresía.
+  return {
+    ...profileData,
+    club_id: membershipData?.organization_id || profileData?.club_id,
+    role: membershipData?.role || profileData?.role || null,
+    full_name: profileData?.full_name || "",
+    organization_name: membershipData?.organizations?.name || null
+  };
 }
 
 /**

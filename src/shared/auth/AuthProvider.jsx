@@ -221,15 +221,10 @@ export default function AuthProvider({ children }) {
       return result;
     }
 
-    if (!result?.error && params?.email && params?.password) {
-      const signInResult = await authSignIn(params.email, params.password);
-      if (!signInResult?.error) {
-        await applyAuthenticatedSession(signInResult.session, signInResult.user);
-        return { ...result, session: signInResult.session, user: signInResult.user };
-      }
-      return signInResult;
-    }
-
+    // AUTH-202: Do not force login if the signup didn't return a session.
+    // Supabase will not return a session if email confirmation is required.
+    // If confirmation is NOT required, authSignUp usually returns a session.
+    
     return result;
   }, [applyAuthenticatedSession]);
 

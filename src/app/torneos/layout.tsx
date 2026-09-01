@@ -28,6 +28,8 @@ type AuthUser = {
 type AuthProfile = {
   club_id?: string | null;
   full_name?: string | null;
+  role?: string | null;
+  organization_name?: string | null;
 };
 
 function TorneosStatusScreen({ icon: Icon, title, subtitle }: { icon: LucideIcon, title: string, subtitle: string }) {
@@ -128,8 +130,7 @@ export default function TorneosGlobalLayout({ children }: { children: React.Reac
     return <AlttezLoader fullScreen text="Cargando entorno..." />;
   }
 
-  const userRoles = authUser?.user_metadata?.roles || [];
-  const hasOrganizadorRole = userRoles.includes("organizador");
+  const hasOrganizadorRole = authProfile?.role === "organizer" || authProfile?.role === "owner" || authProfile?.role === "admin";
 
   if (!hasOrganizadorRole) {
     return (
