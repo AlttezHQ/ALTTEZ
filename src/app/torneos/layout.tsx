@@ -13,6 +13,7 @@ import TorneosOnboarding from "./TorneosOnboarding";
 import ModuleEmptyState from "./components/shared/ModuleEmptyState";
 import TorneosShell from "./components/shared/TorneosShell";
 import { PALETTE } from "../../shared/tokens/palette";
+import themeStyles from "./torneos-theme.module.css";
 
 const BG = PALETTE.bg;
 const CARD = PALETTE.surface;
@@ -156,7 +157,7 @@ export default function TorneosGlobalLayout({ children }: { children: React.Reac
   }
 
   return (
-    <div style={{ minHeight: "100vh", background: BG, display: "flex", flexDirection: "column" }}>
+    <div className={themeStyles.theme} style={{ display: "flex", flexDirection: "column" }}>
       <ToastContainer />
       <TorneosShell>
         {children}

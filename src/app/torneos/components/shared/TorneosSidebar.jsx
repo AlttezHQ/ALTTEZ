@@ -4,9 +4,9 @@ import { Trophy, Shirt, Network, CalendarDays, BarChart2, Table, Settings, Layou
 import { PALETTE, ELEVATION } from "../../../../shared/tokens/palette";
 import { APP_CONFIG } from "../../../../shared/tokens/config";
 
-const CU     = PALETTE.bronce;
-const CU_DIM = PALETTE.bronceDim;
-const CU_BOR = PALETTE.bronceBorder;
+const CU     = "var(--tz-blue, #3F6D98)";
+const CU_DIM = "rgba(63, 109, 152, 0.14)";
+const CU_BOR = "rgba(63, 109, 152, 0.34)";
 const CARD   = PALETTE.surface;
 const TEXT   = PALETTE.text;
 const MUTED  = PALETTE.textMuted;
@@ -40,6 +40,8 @@ export default function TorneosSidebar({
   if (segments.length === 1 && segments[0] === "torneos") {
      active = "inicio";
   } else if (segments.length === 2 && segments[1] === "lista") {
+     active = "torneos";
+  } else if (segments.length === 2 && segments[1] === "crear") {
      active = "torneos";
   } else if (segments.length === 2 && segments[1] !== "lista") {
      active = "inicio";
@@ -118,6 +120,7 @@ export default function TorneosSidebar({
         {isMobileDrawer && (
           <button
             onClick={onToggle}
+            aria-label="Cerrar navegación"
             style={{ background: "transparent", border: "none", cursor: "pointer", padding: 4, color: MUTED, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}
           >
             <X size={18} />
@@ -168,6 +171,7 @@ export default function TorneosSidebar({
                 whileHover={isDisabled ? undefined : { x: collapsed ? 0 : 2 }}
                 whileTap={isDisabled ? undefined : { scale: 0.98 }}
                 disabled={isDisabled}
+                aria-current={isActive && !isDisabled ? "page" : undefined}
                 onClick={() => {
                   if (isDisabled) return;
                   if (id === "torneos") return router.push(`/torneos/lista`);

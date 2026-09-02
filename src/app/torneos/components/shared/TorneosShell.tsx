@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import type { ComponentType } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useTorneosStore } from "../../store/useTorneosStore";
@@ -10,6 +10,8 @@ import TorneosHeaderComponent from "./TorneosHeader";
 import ConfirmModal from "../../../../shared/ui/ConfirmModal";
 import { PALETTE } from "../../../../shared/tokens/palette";
 import { showToast } from "../../../../shared/ui/Toast";
+import TorneosMobileNav from "./TorneosMobileNav";
+import styles from "./TorneosShell.module.css";
 
 type Tournament = {
   id: string;
@@ -119,6 +121,7 @@ export default function TorneosShell({ children }: { children: React.ReactNode }
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [confirmDeleteAccount, setConfirmDeleteAccount] = useState(false);
+  const mobileDrawerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     // Solo si la URL especifica un torneo inexistente (y ya cargaron los datos) volvemos a lista.
@@ -127,6 +130,32 @@ export default function TorneosShell({ children }: { children: React.ReactNode }
       router.replace("/torneos/lista");
     }
   }, [urlTorneoId, torneos, router]);
+
+  useEffect(() => {
+    setMobileDrawerOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!mobileDrawerOpen) return;
+    const drawer = mobileDrawerRef.current;
+    const focusable = drawer?.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"])');
+    focusable?.[0]?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobileDrawerOpen(false);
+      if (event.key === "Tab" && focusable?.length) {
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = "";
+    };
+  }, [mobileDrawerOpen]);
 
   const activeEquipos = useMemo(() => equipos.filter((e) => e.torneoId === torneoId), [equipos, torneoId]);
   const activeCategorias = useMemo(() => categorias.filter((c) => c.torneoId === torneoId), [categorias, torneoId]);
@@ -172,8 +201,8 @@ export default function TorneosShell({ children }: { children: React.ReactNode }
   };
 
   return (
-    <div style={{ flex: 1, display: "flex", overflow: "hidden" }}>
-      <TorneosSidebar
+    <div className={styles.shell}>
+      <div className={styles.desktopSidebar}><TorneosSidebar
         torneoActivo={torneoActivo}
         categorias={activeCategorias}
         isCollapsed={isSidebarCollapsed}
@@ -189,9 +218,9 @@ export default function TorneosShell({ children }: { children: React.ReactNode }
           window.location.href = "/auth/login?redirect=/torneos";
         }}
         onDeleteAccount={() => setConfirmDeleteAccount(true)}
-      />
+      /></div>
 
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
+      <div className={styles.workspace}>
         <TorneosHeader
           userName={accountDisplayName}
           userEmail={authUser?.email}
@@ -210,10 +239,27 @@ export default function TorneosShell({ children }: { children: React.ReactNode }
           onDeleteAccount={() => setConfirmDeleteAccount(true)}
         />
 
-        <main style={{ flex: 1, overflowY: "auto", position: "relative" }}>
+        <main className={styles.content}>
           {children}
         </main>
       </div>
+
+      {mobileDrawerOpen && <div className={styles.mobileDrawer} role="dialog" aria-modal="true" aria-label="Navegación de Torneos">
+        <button className={styles.backdrop} type="button" aria-label="Cerrar navegación" onClick={() => setMobileDrawerOpen(false)} />
+        <div className={styles.drawerPanel} ref={mobileDrawerRef}><TorneosSidebar
+          torneoActivo={torneoActivo}
+          categorias={activeCategorias}
+          isCollapsed={false}
+          onToggle={() => setMobileDrawerOpen(false)}
+          isMobileDrawer
+          userName={accountDisplayName}
+          userEmail={authUser?.email}
+          onLogout={async () => { await auth.signOut(); window.location.href = "/auth/login?redirect=/torneos"; }}
+          onDeleteAccount={() => setConfirmDeleteAccount(true)}
+        /></div>
+      </div>}
+
+      <TorneosMobileNav pathname={pathname} torneoId={urlTorneoId} onMore={() => setMobileDrawerOpen(true)} />
 
       {confirmDeleteAccount && (
         <ConfirmModal

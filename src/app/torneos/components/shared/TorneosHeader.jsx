@@ -3,14 +3,10 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   Search,
   Bell,
-  Moon,
-  Sun,
-  User,
   Menu,
   ChevronDown,
   Activity,
   LogOut,
-  Settings as SettingsIcon,
   X,
   Clock,
   ArrowRight,
@@ -18,22 +14,13 @@ import {
 } from "lucide-react";
 import { PALETTE, ELEVATION } from "../../../../shared/tokens/palette";
 
-const THEME_STORAGE_KEY = "alttez_torneos_theme";
 const CARD = PALETTE.surface;
 const TEXT = PALETTE.text;
 const MUTED = PALETTE.textMuted;
 const BORDER = PALETTE.border;
 const BG = PALETTE.bg;
 const FONT = "var(--font-inter), sans-serif";
-const CU = PALETTE.bronce;
-
-function getInitialThemeState() {
-  if (typeof window === "undefined") return true;
-  const storedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
-  if (storedTheme === "light") return false;
-  if (storedTheme === "dark") return true;
-  return !(window.matchMedia?.("(prefers-color-scheme: light)")?.matches ?? false);
-}
+const CU = "var(--tz-blue, #3F6D98)";
 
 export default function TorneosHeader({
   onLogout,
@@ -50,29 +37,11 @@ export default function TorneosHeader({
   const [notifOpen, setNotifOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [isDark, setIsDark] = useState(getInitialThemeState);
   const [dismissedNotificationIds, setDismissedNotificationIds] = useState([]);
 
   const menuRef = useRef(null);
   const notifRef = useRef(null);
   const searchRef = useRef(null);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-
-    const storedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
-    const prefersLight = window.matchMedia?.("(prefers-color-scheme: light)")?.matches ?? false;
-    const initialTheme =
-      storedTheme === "light" || storedTheme === "dark"
-        ? storedTheme
-        : prefersLight
-          ? "light"
-          : "dark";
-
-    document.documentElement.classList.remove("light", "dark");
-    document.documentElement.classList.add(initialTheme);
-    window.localStorage.setItem(THEME_STORAGE_KEY, initialTheme);
-  }, []);
 
   useEffect(() => {
     function handleClickOutside(event) {
@@ -117,13 +86,6 @@ export default function TorneosHeader({
       .slice(0, 8);
   }, [searchItems, searchQuery]);
 
-  const applyTheme = (nextTheme) => {
-    document.documentElement.classList.remove("light", "dark");
-    document.documentElement.classList.add(nextTheme);
-    window.localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
-    setIsDark(nextTheme === "dark");
-  };
-
   const handleSearchSelect = (item) => {
     setSearchOpen(false);
     setSearchQuery("");
@@ -158,7 +120,7 @@ export default function TorneosHeader({
           onClick={onMenuToggle}
           className="md:hidden flex items-center justify-center rounded-lg p-2 transition-colors"
           style={{ background: BG, border: `1px solid ${BORDER}`, color: MUTED, cursor: "pointer", minHeight: 36 }}
-          aria-label="Abrir menu"
+          aria-label="Abrir navegación de Torneos"
         >
           <Menu size={18} />
         </button>
@@ -170,7 +132,7 @@ export default function TorneosHeader({
       </div>
 
       <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
-        <div ref={searchRef} style={{ display: "flex", alignItems: "center", position: "relative" }}>
+        <div ref={searchRef} className="hidden sm:flex" style={{ alignItems: "center", position: "relative" }}>
           <AnimatePresence>
             {searchOpen && (
               <>
@@ -273,6 +235,8 @@ export default function TorneosHeader({
             whileHover={{ scale: 1.1 }}
             whileTap={{ scale: 0.9 }}
             style={{ background: "none", border: "none", cursor: "pointer", color: searchOpen ? CU : MUTED, zIndex: 2 }}
+            aria-label={searchOpen ? "Cerrar búsqueda" : "Abrir búsqueda"}
+            aria-expanded={searchOpen}
           >
             {searchOpen ? <X size={20} /> : <Search size={20} />}
           </motion.button>
@@ -284,6 +248,8 @@ export default function TorneosHeader({
             whileHover={{ scale: 1.1 }}
             whileTap={{ scale: 0.9 }}
             style={{ background: "none", border: "none", cursor: "pointer", color: notifOpen ? CU : MUTED }}
+            aria-label="Abrir notificaciones"
+            aria-expanded={notifOpen}
           >
             <Bell size={20} />
           </motion.button>
@@ -342,12 +308,13 @@ export default function TorneosHeader({
                 >
                   <div style={{ fontSize: 14, fontWeight: 700, color: TEXT }}>Notificaciones</div>
                   {visibleNotifications.length > 0 && (
-                    <div
+                    <button
+                      type="button"
                       onClick={() => setDismissedNotificationIds(visibleNotifications.map((notification) => notification.id))}
-                      style={{ fontSize: 11, fontWeight: 600, color: CU, cursor: "pointer" }}
+                      style={{ border: 0, background: "transparent", fontSize: 11, fontWeight: 600, color: CU, cursor: "pointer" }}
                     >
                       Marcar leidas
-                    </div>
+                    </button>
                   )}
                 </div>
 
@@ -412,23 +379,14 @@ export default function TorneosHeader({
           </AnimatePresence>
         </div>
 
-        <motion.button
-          onClick={() => applyTheme(isDark ? "light" : "dark")}
-          whileHover={{ scale: 1.1 }}
-          whileTap={{ scale: 0.9 }}
-          style={{ background: "none", border: "none", cursor: "pointer", color: MUTED }}
-          aria-label={isDark ? "Cambiar a tema claro" : "Cambiar a tema oscuro"}
-          aria-pressed={isDark}
-          title={isDark ? "Cambiar a claro" : "Cambiar a oscuro"}
-        >
-          {isDark ? <Sun size={20} color={CU} /> : <Moon size={20} />}
-        </motion.button>
-
         <div style={{ width: 1, height: 24, background: BORDER, margin: "0 4px" }} />
 
         <div ref={menuRef} style={{ position: "relative" }}>
-          <div
+          <button
+            type="button"
             onClick={() => setUserMenuOpen((value) => !value)}
+            aria-label="Abrir menú de cuenta"
+            aria-expanded={userMenuOpen}
             style={{
               display: "flex",
               alignItems: "center",
@@ -438,6 +396,7 @@ export default function TorneosHeader({
               borderRadius: 8,
               background: userMenuOpen ? BG : "transparent",
               transition: "background 0.2s",
+              border: 0,
             }}
           >
             <div
@@ -461,7 +420,7 @@ export default function TorneosHeader({
               <div style={{ fontSize: 11, color: MUTED }}>Admin</div>
             </div>
             <ChevronDown size={14} color={MUTED} style={{ transform: userMenuOpen ? "rotate(180deg)" : "rotate(0deg)", transition: "transform 0.2s" }} />
-          </div>
+          </button>
 
           <AnimatePresence>
             {userMenuOpen && (
@@ -489,21 +448,6 @@ export default function TorneosHeader({
                   <div style={{ fontSize: 11, color: MUTED }}>{userEmail || "admin@alttez.com"}</div>
                 </div>
                 <div style={{ padding: 8 }}>
-                  <button
-                    onClick={() => setUserMenuOpen(false)}
-                    style={{ width: "100%", padding: "10px 12px", display: "flex", alignItems: "center", gap: 10, background: "none", border: "none", color: TEXT, fontSize: 13, fontWeight: 500, cursor: "pointer", borderRadius: 8, textAlign: "left" }}
-                    className="hover:bg-black/20 transition-colors"
-                  >
-                    <User size={16} color={MUTED} /> Mi Perfil
-                  </button>
-                  <button
-                    onClick={() => setUserMenuOpen(false)}
-                    style={{ width: "100%", padding: "10px 12px", display: "flex", alignItems: "center", gap: 10, background: "none", border: "none", color: TEXT, fontSize: 13, fontWeight: 500, cursor: "pointer", borderRadius: 8, textAlign: "left" }}
-                    className="hover:bg-black/20 transition-colors"
-                  >
-                    <SettingsIcon size={16} color={MUTED} /> Configuracion
-                  </button>
-                  <div style={{ height: 1, background: BORDER, margin: "4px 0" }} />
                   <button
                     onClick={() => {
                       setUserMenuOpen(false);

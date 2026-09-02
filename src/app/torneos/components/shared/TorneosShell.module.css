@@ -1,0 +1,17 @@
+.shell { min-height: 100dvh; display: flex; overflow: hidden; background: var(--tz-graphite); }
+.desktopSidebar { display: flex; flex: none; }
+.workspace { min-width: 0; flex: 1; display: flex; flex-direction: column; }
+.content { min-width: 0; flex: 1; overflow-y: auto; position: relative; padding-bottom: 0; }
+.mobileDrawer { display: none; }
+.mobileNav { display: none; }
+
+@media (max-width: 767px) {
+  .desktopSidebar { display: none; }
+  .content { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
+  .mobileDrawer { display: block; position: fixed; inset: 0; z-index: 100; }
+  .backdrop { position: absolute; inset: 0; border: 0; background: rgba(13,15,17,.72); }
+  .drawerPanel { position: absolute; inset: 0 auto 0 0; width: min(88vw, 340px); min-height: 100dvh; background: var(--tz-surface-1); border-right: 1px solid var(--tz-border-default); box-shadow: 16px 0 40px rgba(0,0,0,.3); }
+  .mobileNav { position: fixed; z-index: 80; inset: auto 0 0; min-height: 68px; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); background: var(--tz-surface-inset); border-top: 1px solid var(--tz-border-default); }
+  .mobileNavItem { min-width: 0; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 0; border-radius: var(--tz-radius-control); background: transparent; color: var(--tz-text-tertiary); font: 600 10px/1 var(--font-inter),sans-serif; text-decoration: none; }
+  .mobileNavItemActive { color: var(--tz-blue); background: rgba(63,109,152,.12); }
+}

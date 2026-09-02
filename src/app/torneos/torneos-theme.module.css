@@ -1,0 +1,55 @@
+.theme {
+  --tz-graphite: #111315;
+  --tz-surface-1: #171a1e;
+  --tz-surface-2: #1d2125;
+  --tz-surface-inset: #0d0f11;
+  --tz-ivory: #f5f7f8;
+  --tz-blue: #3f6d98;
+  --tz-blue-hover: #4c7eab;
+  --tz-blue-active: #345c81;
+  --tz-copper: #c27a42;
+  --tz-text-primary: #f5f7f8;
+  --tz-text-secondary: #a8b0b8;
+  --tz-text-tertiary: #747d86;
+  --tz-border-subtle: rgba(245, 247, 248, 0.1);
+  --tz-border-default: rgba(245, 247, 248, 0.18);
+  --tz-border-strong: rgba(245, 247, 248, 0.28);
+  --tz-focus: #6f9bc0;
+  --tz-radius-control: 8px;
+  --tz-radius-panel: 12px;
+  --tz-control-height: 44px;
+
+  min-height: 100dvh;
+  background: var(--tz-graphite);
+  color: var(--tz-text-primary);
+  color-scheme: dark;
+
+  /* Compatibility bridge while legacy screens migrate route by route. */
+  --color-bg: var(--tz-graphite);
+  --color-bg-panel: var(--tz-surface-1);
+  --color-bg-elevated: var(--tz-surface-2);
+  --color-surface: var(--tz-surface-1);
+  --color-text: var(--tz-text-primary);
+  --color-text-muted: var(--tz-text-secondary);
+  --color-text-hint: var(--tz-text-tertiary);
+  --color-border: var(--tz-border-subtle);
+  --color-border-hi: var(--tz-border-default);
+  --color-bronce: var(--tz-blue);
+  --color-bronce-dim: rgba(63, 109, 152, 0.14);
+}
+
+.theme :focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--tz-focus) 72%, transparent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme *,
+  .theme *::before,
+  .theme *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

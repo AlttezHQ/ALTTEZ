@@ -24,6 +24,22 @@ del mismo dominio.
   persistencia sin respuesta del servicio.
 - Las reglas competitivas deben ser funciones puras con pruebas.
 
+## Migración visual del producto
+
+La migración UI se ejecuta de forma incremental y no modifica motores, store ni
+servicios salvo que una prueba funcional demuestre una brecha independiente.
+
+- `torneos-theme.module.css` define tokens semánticos aislados para las rutas de
+  Torneos y mantiene un puente temporal con las variables legacy.
+- `components/shared/TorneosShell.module.css` gobierna la estructura responsive
+  del shell; escritorio usa sidebar y móvil usa navegación inferior más drawer.
+- El drawer móvil es una capa modal, cierra con backdrop, cambio de ruta y tecla
+  Escape, bloquea el scroll de fondo y mantiene el foco dentro de la navegación.
+- No se debe ampliar `PALETTE` ni añadir estilos inline nuevos durante la
+  migración. Cada ruta se mueve gradualmente a componentes y CSS Modules.
+- El cobre queda reservado a firma y microacento; azul rendimiento representa
+  acciones, selección y estado competitivo.
+
 ## Corredor operativo prioritario
 
 ```text
