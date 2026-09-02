@@ -25,6 +25,7 @@ import AlttezLoader from "../shared/AlttezLoader";
 import { PALETTE, ELEVATION } from "../../../../shared/tokens/palette";
 import { WizardFooter, WizardFrame, WizardHeader, WizardStepper } from "./WizardChrome";
 import TournamentBasicsStep from "./TournamentBasicsStep";
+import RefereesStep from "./RefereesStep";
 
 // En Torneos, el azul de rendimiento gobierna acciones y estados activos.
 // El cobre queda reservado a la firma y a microacentos del producto.
@@ -699,6 +700,7 @@ export default function CrearTorneoWizard({ onFinish, onBack, initialData = null
   const currentYear = new Date().getFullYear();
   const startRef = useRef(null);
   const endRef   = useRef(null);
+  const refereeNameRef = useRef(null);
 
   // ── Persistence Logic ────────────────────────────────────────────────────────
   const [isLoaded, setIsLoaded] = useState(false);
@@ -2431,100 +2433,22 @@ export default function CrearTorneoWizard({ onFinish, onBack, initialData = null
         {step === 4 && (
           <motion.div key="stepArbitros" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
             <SummaryBar data={data} totalLoaded={totalLoaded} teams={teams} structures={structures} />
-            <div style={{ background: CARD, borderRadius: 20, border: `1px solid ${BORDER}`, padding: 32, marginBottom: 24 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 32 }}>
-                <div>
-                  <h2 style={{ margin: "0 0 8px", fontSize: 22, fontWeight: 700 }}>Gestión de Árbitros</h2>
-                  <p style={{ margin: 0, fontSize: 14, color: MUTED }}>Registra los jueces que participarán en el torneo para su asignación automática.</p>
-                </div>
-                <div style={{ background: PALETTE.successDim, color: PALETTE.success, padding: "8px 16px", borderRadius: 10, fontSize: 12, fontWeight: 700 }}>
-                  {data.arbitros.length} ÁRBITROS REGISTRADOS
-                </div>
-              </div>
-
-              <div style={{ display: "flex", gap: 12, marginBottom: 32 }}>
-                <div style={{ flex: 1, position: "relative" }}>
-                  <User size={18} color={HINT} style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)" }} />
-                  <input 
-                    id="arb-name-input"
-                    placeholder="Escribe el nombre del árbitro y presiona Enter..."
-                    style={{ ...inputStyle, paddingLeft: 44, height: 52 }}
-                    onKeyDown={e => {
-                      if (e.key === "Enter" && e.target.value.trim()) {
-                        const name = e.target.value.trim();
-                        update("arbitros", [...data.arbitros, { id: Date.now(), name, matches: 0 }]);
-                        e.target.value = "";
-                      }
-                    }}
-                  />
-                </div>
-                <button 
-                  onClick={() => {
-                    const input = document.getElementById("arb-name-input");
-                    if (input && input.value.trim()) {
-                      update("arbitros", [...data.arbitros, { id: Date.now(), name: input.value.trim(), matches: 0 }]);
-                      input.value = "";
-                    }
-                  }}
-                  style={{ background: CU, color: "#FFF", border: "none", padding: "0 32px", borderRadius: 12, fontWeight: 700, cursor: "pointer", boxShadow: "0 4px 12px rgba(181, 143, 76, 0.2)" }}
-                >
-                  Agregar Juez
-                </button>
-              </div>
-
-              <motion.div 
-                variants={ANIM_VARIANTS.container}
-                initial="hidden"
-                animate="visible"
-                style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: 16 }}
-              >
-                {data.arbitros.map(a => (
-                  <motion.div 
-                    layout
-                    variants={ANIM_VARIANTS.item}
-                    whileHover={ANIM_VARIANTS.card.hover}
-                    whileTap={ANIM_VARIANTS.card.tap}
-                    key={a.id} 
-                    onClick={() => {
-                      setSelectedArb(a);
-                      setShowArbModal(true);
-                    }}
-                    style={{ padding: 16, background: BG, border: `1.5px solid ${BORDER}`, borderRadius: 20, display: "flex", alignItems: "center", justifyContent: "space-between", boxShadow: "0 2px 8px rgba(0,0,0,0.02)", cursor: "pointer" }}
-                  >
-                    <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                      <div style={{ width: 44, height: 44, borderRadius: 14, background: a.photo ? `url(${a.photo}) center/cover` : CU_DIM, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16, fontWeight: 700, color: CU, border: `1px solid ${CU_BOR}` }}>
-                        {!a.photo && a.name.slice(0,1).toUpperCase()}
-                      </div>
-                      <div>
-                        <div style={{ fontSize: 14, fontWeight: 700, color: TEXT }}>{a.name}</div>
-                        <div style={{ fontSize: 10, color: a.disponibilidad === "completa" ? PALETTE.success : "#D89A2B", fontWeight: 700, display: "flex", alignItems: "center", gap: 4 }}>
-                          {a.disponibilidad === "completa" ? <CheckCircle size={10} /> : <Clock size={10} />}
-                          {a.disponibilidad === "completa" ? "Disponible" : "Con franjas"}
-                        </div>
-                      </div>
-                    </div>
-                    <button 
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        update("arbitros", data.arbitros.filter(x => x.id !== a.id));
-                      }} 
-                      style={{ width: 32, height: 32, borderRadius: 10, background: BG, border: `1px solid ${BORDER}`, cursor: "pointer", color: HINT, display: "flex", alignItems: "center", justifyContent: "center" }}
-                      onMouseEnter={e => { e.currentTarget.style.color = PALETTE.danger; e.currentTarget.style.borderColor = PALETTE.danger; }}
-                      onMouseLeave={e => { e.currentTarget.style.color = HINT; e.currentTarget.style.borderColor = BORDER; }}
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  </motion.div>
-                ))}
-                {data.arbitros.length === 0 && (
-                  <motion.div variants={ANIM_VARIANTS.item} style={{ gridColumn: "1/-1", textAlign: "center", padding: "60px 0", color: HINT, fontSize: 14, border: `2px dashed ${BORDER}`, borderRadius: 24, background: BG }}>
-                    <Users size={40} style={{ opacity: 0.2, marginBottom: 16 }} />
-                    <p style={{ fontWeight: 600 }}>No hay árbitros registrados aún.</p>
-                    <p style={{ fontSize: 12 }}>Los árbitros se asignarán automáticamente a los partidos según su disponibilidad.</p>
-                  </motion.div>
-                )}
-              </motion.div>
-            </div>
+            <RefereesStep
+              referees={data.arbitros}
+              nameInputRef={refereeNameRef}
+              onAddReferee={name => update("arbitros", [
+                ...data.arbitros,
+                { id: Date.now(), name, matches: 0 },
+              ])}
+              onOpenReferee={referee => {
+                setSelectedArb(referee);
+                setShowArbModal(true);
+              }}
+              onRemoveReferee={refereeId => update(
+                "arbitros",
+                data.arbitros.filter(referee => referee.id !== refereeId),
+              )}
+            />
 
             {/* Modal de Perfil de Árbitro */}
             <AnimatePresence>
