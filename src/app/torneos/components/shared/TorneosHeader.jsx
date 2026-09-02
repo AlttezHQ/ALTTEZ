@@ -102,7 +102,7 @@ export default function TorneosHeader({
   return (
     <div
       style={{
-        height: 64,
+        height: 68,
         background: CARD,
         borderBottom: `1px solid ${BORDER}`,
         display: "flex",

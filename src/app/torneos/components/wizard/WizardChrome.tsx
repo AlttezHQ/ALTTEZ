@@ -1,4 +1,4 @@
-import { AlertCircle, ArrowLeft, ArrowRight, Check, Save } from "lucide-react";
+import { AlertCircle, ArrowLeft, ArrowRight, Check, Circle, HardDrive, Save } from "lucide-react";
 import type { ReactNode } from "react";
 import styles from "./WizardChrome.module.css";
 
@@ -43,29 +43,76 @@ export function WizardStepper({ step, labels, onStepClick }: StepperProps) {
 }
 
 type HeaderProps = {
-  step: number;
-  labels: string[];
   subtitle: string;
-  onBack: () => void;
 };
 
-export function WizardHeader({ step, labels, subtitle, onBack }: HeaderProps) {
+export function WizardHeader({ subtitle }: HeaderProps) {
   return (
-    <>
-      <div className={styles.utilityRow}>
-        <button type="button" className={styles.backButton} onClick={onBack}>
-          <ArrowLeft size={16} aria-hidden="true" /> Volver a torneos
-        </button>
-        <span className={styles.stepBadge}>Paso {step} de {labels.length}: <strong>{labels[step - 1]}</strong></span>
+    <div className={styles.titleRow}>
+      <div>
+        <h1 className={styles.title}>Crear torneo</h1>
+        <p className={styles.subtitle}>{subtitle}</p>
       </div>
-      <div className={styles.titleRow}>
-        <div>
-          <h1 className={styles.title}>Crear torneo</h1>
-          <p className={styles.subtitle}>{subtitle}</p>
-        </div>
-      </div>
-    </>
+    </div>
   );
+}
+
+type SummaryItem = { label: string; complete: boolean };
+
+type SummaryProps = {
+  step: number;
+  labels: string[];
+  description: string;
+  items: SummaryItem[];
+  completed: number;
+  total: number;
+};
+
+export function WizardSummaryRail({ step, labels, description, items, completed, total }: SummaryProps) {
+  const percentage = total > 0 ? Math.round((completed / total) * 100) : 0;
+  const circumference = 2 * Math.PI * 38;
+
+  return (
+    <aside className={styles.summaryRail} aria-labelledby="wizard-summary-title">
+      <div className={styles.summaryIntro}>
+        <span>Paso {step} de {labels.length}</span>
+        <h2 id="wizard-summary-title">{labels[step - 1]}</h2>
+        <p>{description}</p>
+      </div>
+      <div className={styles.summarySection}>
+        <h3>Estado de información</h3>
+        <ul className={styles.summaryChecklist}>
+          {items.map((item) => (
+            <li key={item.label} className={item.complete ? styles.summaryComplete : ""}>
+              {item.complete ? <Check size={16} aria-hidden="true" /> : <Circle size={16} aria-hidden="true" />}
+              <span>{item.label}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className={styles.summaryProgress}>
+        <h3>Listo para continuar</h3>
+        <p>Completa los campos obligatorios del paso actual.</p>
+        <div className={styles.progressRing} role="img" aria-label={`${percentage}% completado, ${completed} de ${total} campos`}>
+          <svg viewBox="0 0 88 88" aria-hidden="true">
+            <circle cx="44" cy="44" r="38" />
+            <circle cx="44" cy="44" r="38" className={styles.progressRingValue} style={{ strokeDasharray: circumference, strokeDashoffset: circumference * (1 - percentage / 100) }} />
+          </svg>
+          <strong>{percentage}%</strong>
+        </div>
+        <span>Campos completados</span>
+        <b>{completed} de {total}</b>
+      </div>
+      <div className={styles.summaryLocal}>
+        <HardDrive size={17} aria-hidden="true" />
+        <div><strong>Borrador local</strong><span>Se conserva en este navegador.</span></div>
+      </div>
+    </aside>
+  );
+}
+
+export function WizardWorkspace({ children, summary }: { children: ReactNode; summary: ReactNode }) {
+  return <div className={styles.workspace}><div className={styles.mainColumn}>{children}</div>{summary}</div>;
 }
 
 type FooterProps = {

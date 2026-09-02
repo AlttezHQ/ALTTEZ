@@ -52,7 +52,7 @@ function CrearTorneoContent() {
   }
 
   return (
-    <div style={{ flex: 1, padding: "24px" }}>
+    <div style={{ flex: 1, minWidth: 0 }}>
       <CrearTorneoWizard
         initialData={editingTorneo}
         onFinish={() => router.push("/torneos")}

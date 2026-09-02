@@ -1,7 +1,7 @@
 "use client";
 
 import type { RefObject } from "react";
-import { Calendar, FileText, Globe, Info, Lightbulb, MapPin, Plus, Trophy, Users, X, Zap } from "lucide-react";
+import { Calendar, FileText, Info, MapPin, Plus, Users, X, Zap } from "lucide-react";
 import { motion } from "framer-motion";
 import styles from "./TournamentBasicsStep.module.css";
 
@@ -122,7 +122,7 @@ export default function TournamentBasicsStep({
             <h2 id="tournament-identity-heading">1. Información básica del torneo</h2>
           </div>
 
-          <div className={styles.gridThree}>
+          <div className={styles.gridIdentity}>
             <Field id="tournament-name" label="Nombre del torneo" required error={errors.nombre}>
               <input id="tournament-name" name="nombre" className={`${styles.control} ${errors.nombre ? styles.controlError : ""}`} value={value.nombre} onChange={(event) => onFieldChange("nombre", event.target.value)} placeholder="Copa Primavera 2026" aria-invalid={errors.nombre || undefined} aria-describedby={errors.nombre ? "tournament-name-error" : undefined} />
             </Field>
@@ -131,32 +131,39 @@ export default function TournamentBasicsStep({
                 {sports.map((sport) => <option key={sport} value={sport}>{sport}</option>)}
               </select>
             </Field>
+          </div>
+
+          <div className={styles.subsectionHeading}><h3>Fechas</h3><span /></div>
+          <div className={styles.gridDates}>
+            <DateField id="tournament-start-date" label="Fecha de inicio" value={value.fechaInicio} error={errors.fechaInicio} inputRef={startDateRef} onChange={(next) => onFieldChange("fechaInicio", next)} />
+            <DateField id="tournament-end-date" label="Fecha de finalización" value={value.fechaFin} error={errors.fechaFin} inputRef={endDateRef} onChange={(next) => onFieldChange("fechaFin", next)} />
             <Field id="tournament-season" label="Temporada" required error={errors.temporada}>
               <input id="tournament-season" name="temporada" className={`${styles.control} ${errors.temporada ? styles.controlError : ""}`} value={value.temporada} onChange={(event) => onFieldChange("temporada", event.target.value)} placeholder={`Primavera ${currentYear}`} aria-invalid={errors.temporada || undefined} aria-describedby={errors.temporada ? "tournament-season-error" : undefined} />
             </Field>
           </div>
 
-          <div className={styles.gridThree}>
-            <DateField id="tournament-start-date" label="Fecha de inicio" value={value.fechaInicio} error={errors.fechaInicio} inputRef={startDateRef} onChange={(next) => onFieldChange("fechaInicio", next)} />
-            <DateField id="tournament-end-date" label="Fecha de finalización" value={value.fechaFin} error={errors.fechaFin} inputRef={endDateRef} onChange={(next) => onFieldChange("fechaFin", next)} />
+          <div className={styles.subsectionHeading}><h3>Organizador</h3><span /></div>
+          <div className={styles.gridTwo}>
             <Field id="tournament-organizer" label="Organizador" required error={errors.organizador}>
               <input id="tournament-organizer" name="organizador" autoComplete="organization" className={`${styles.control} ${errors.organizador ? styles.controlError : ""}`} value={value.organizador} onChange={(event) => onFieldChange("organizador", event.target.value)} placeholder="ALTTEZ Torneos" aria-invalid={errors.organizador || undefined} aria-describedby={errors.organizador ? "tournament-organizer-error" : undefined} />
-            </Field>
-          </div>
-
-          <div className={styles.gridVenue}>
-            <Field id="tournament-venue" label="Sede principal" required error={errors.sedePrincipal}>
-              <div className={styles.controlWithAction}>
-                <input id="tournament-venue" name="sedePrincipal" autoComplete="organization" className={`${styles.control} ${errors.sedePrincipal ? styles.controlError : ""}`} value={value.sedePrincipal} onChange={(event) => onFieldChange("sedePrincipal", event.target.value)} placeholder="Ej: Complejo Deportivo Central" aria-invalid={errors.sedePrincipal || undefined} aria-describedby={errors.sedePrincipal ? "tournament-venue-error" : undefined} />
-                <button type="button" className={`${styles.inlineAction} ${value.sedeUbicacion ? styles.inlineActionActive : ""}`} onClick={onRequestVenueLocation} aria-label={value.sedeUbicacion ? "Editar ubicación de la sede" : "Agregar ubicación de la sede"}>
-                  <MapPin size={16} aria-hidden="true" />
-                </button>
-              </div>
             </Field>
             <Field id="tournament-description" label="Descripción">
               <div className={styles.descriptionWrap}>
                 <textarea id="tournament-description" name="descripcion" className={`${styles.control} ${styles.description}`} value={value.descripcion} onChange={(event) => onFieldChange("descripcion", event.target.value.slice(0, 200))} placeholder="Descripción del torneo..." maxLength={200} aria-describedby="tournament-description-count" />
                 <span id="tournament-description-count" className={styles.counter}>{value.descripcion.length}/200</span>
+              </div>
+            </Field>
+          </div>
+
+          <div className={styles.subsectionHeading}><h3>Sede</h3><span /></div>
+          <div className={styles.gridTwo}>
+            <Field id="tournament-venue" label="Sede principal" required error={errors.sedePrincipal}>
+              <input id="tournament-venue" name="sedePrincipal" autoComplete="organization" className={`${styles.control} ${errors.sedePrincipal ? styles.controlError : ""}`} value={value.sedePrincipal} onChange={(event) => onFieldChange("sedePrincipal", event.target.value)} placeholder="Ej: Complejo Deportivo Central" aria-invalid={errors.sedePrincipal || undefined} aria-describedby={errors.sedePrincipal ? "tournament-venue-error" : undefined} />
+            </Field>
+            <Field id="tournament-location" label="Referencia de ubicación">
+              <div className={styles.controlWithAction}>
+                <input id="tournament-location" name="sedeUbicacion" className={styles.control} value={value.sedeUbicacion} onChange={(event) => onFieldChange("sedeUbicacion", event.target.value)} placeholder="Dirección o enlace de Google Maps" />
+                <button type="button" className={`${styles.inlineAction} ${value.sedeUbicacion ? styles.inlineActionActive : ""}`} onClick={onRequestVenueLocation} aria-label="Abrir asistente de ubicación"><MapPin size={16} aria-hidden="true" /></button>
               </div>
             </Field>
           </div>
@@ -237,16 +244,6 @@ export default function TournamentBasicsStep({
         </section>
       </div>
 
-      <aside className={styles.guidance} aria-labelledby="step-guidance-heading">
-        <div className={styles.guidanceHeading}><Lightbulb size={17} aria-hidden="true" /><h2 id="step-guidance-heading">Qué configurarás en este paso</h2></div>
-        <ul>
-          <li><Calendar aria-hidden="true" /><span><strong>Nombre y temporada</strong><small>Define la identidad oficial y la temporada.</small></span></li>
-          <li><Calendar aria-hidden="true" /><span><strong>Fechas base</strong><small>Establece inicio y finalización.</small></span></li>
-          <li><Trophy aria-hidden="true" /><span><strong>Formato de competencia</strong><small>Se configurará según las categorías.</small></span></li>
-          <li><Users aria-hidden="true" /><span><strong>Categorías iniciales</strong><small>Agrega las divisiones del torneo.</small></span></li>
-          <li><Globe aria-hidden="true" /><span><strong>Organizador y sede</strong><small>Identifica al responsable y la ubicación.</small></span></li>
-        </ul>
-      </aside>
     </motion.div>
   );
 }

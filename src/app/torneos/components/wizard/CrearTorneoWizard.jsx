@@ -23,7 +23,7 @@ import {
 } from "../../utils/competitionEngine";
 import AlttezLoader from "../shared/AlttezLoader";
 import { PALETTE, ELEVATION } from "../../../../shared/tokens/palette";
-import { WizardFooter, WizardFrame, WizardHeader, WizardStepper } from "./WizardChrome";
+import { WizardFooter, WizardFrame, WizardHeader, WizardStepper, WizardSummaryRail, WizardWorkspace } from "./WizardChrome";
 import TournamentBasicsStep from "./TournamentBasicsStep";
 import RefereesStep from "./RefereesStep";
 
@@ -80,20 +80,20 @@ const ANIM_VARIANTS = {
 
 const SPORTS  = ["Fútbol", "Básquet", "Vóleibol", "Tenis", "Pádel", "Rugby", "Otro"];
 const STEP_LABELS = [
-  "Información básica", 
-  "Categorías", 
+  "Información",
   "Equipos", 
+  "Estructura",
   "Árbitros", 
-  "Formato", 
+  "Fixture",
   "Calendario", 
   "Resumen"
 ];
 const STEP_SUBTITLES = [
   "Datos generales del torneo", 
-  "Definir categorías de juego", 
   "Cargar e importar equipos", 
+  "Definir la estructura competitiva",
   "Gestión de cuerpo arbitral", 
-  "Configurar formato y grupos", 
+  "Configurar grupos y generar fixture",
   "Programar fechas y canchas", 
   "Revisar y publicar torneo"
 ];
@@ -695,7 +695,7 @@ function TextInputModal({ title, fields, onCancel, onSubmit }) {
     </div>
   );
 }
-export default function CrearTorneoWizard({ onFinish, onBack, initialData = null }) {
+export default function CrearTorneoWizard({ onFinish, initialData = null }) {
   const crearTorneo = useTorneosStore(s => s.crearTorneo);
   const currentYear = new Date().getFullYear();
   const startRef = useRef(null);
@@ -1622,6 +1622,17 @@ export default function CrearTorneoWizard({ onFinish, onBack, initialData = null
     return acc + math.totalMatches;
   }, 0);
 
+  const requiredInformation = [data.nombre, data.temporada, data.fechaInicio, data.fechaFin, data.organizador, data.sedePrincipal];
+  const completedRequiredInformation = requiredInformation.filter(value => String(value ?? "").trim()).length;
+  const summaryItems = step === 1 ? [
+    { label: "Información básica", complete: Boolean(data.nombre && data.deporte && data.temporada) },
+    { label: "Fechas", complete: Boolean(data.fechaInicio && data.fechaFin) },
+    { label: "Organizador", complete: Boolean(data.organizador) },
+    { label: "Sede", complete: Boolean(data.sedePrincipal) },
+  ] : [
+    { label: STEP_LABELS[step - 1], complete: step < 7 },
+  ];
+
   return (
     <WizardFrame progress={wizardProgress}>
       
@@ -1800,12 +1811,17 @@ export default function CrearTorneoWizard({ onFinish, onBack, initialData = null
         </div>
       )}
 
-      <WizardHeader
-        step={step}
-        labels={STEP_LABELS}
-        subtitle={step === 4 ? "Gestiona los árbitros participantes y su disponibilidad." : step === 3 ? "Agrega los equipos participantes y asígnalos a cada categoría." : "Configura tu torneo paso a paso y personaliza cada detalle."}
-        onBack={onBack}
-      />
+      <WizardWorkspace summary={
+        <WizardSummaryRail
+          step={step}
+          labels={STEP_LABELS}
+          description={STEP_SUBTITLES[step - 1]}
+          items={summaryItems}
+          completed={step === 1 ? completedRequiredInformation : Math.max(0, step - 1)}
+          total={step === 1 ? requiredInformation.length : STEP_LABELS.length}
+        />
+      }>
+      <WizardHeader subtitle="Configura la competencia paso a paso" />
 
       <WizardStepper step={step} labels={STEP_LABELS} onStepClick={setStep} />
 
@@ -3651,6 +3667,7 @@ export default function CrearTorneoWizard({ onFinish, onBack, initialData = null
         onSaveDraft={handleSaveDraft}
         onNext={handleNext}
       />
+      </WizardWorkspace>
       {/* Toast Notification */}
       <AnimatePresence>
         {toast && (

@@ -71,7 +71,7 @@ export default function TorneosSidebar({
   return (
     <motion.div
       initial={false}
-      animate={{ width: collapsed ? 74 : 220 }}
+      animate={{ width: collapsed ? 74 : 230 }}
       style={{
         flexShrink: 0,
         background: CARD,
