@@ -5,7 +5,7 @@ import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { 
   ArrowLeft, ArrowRight, CheckCircle, Plus, X, 
-  Trophy, Users, Calendar, Shield, Info, Lightbulb, 
+  Trophy, Users, Calendar, Shield, Info, 
   LayoutGrid, List, Zap, Settings, Globe, MoreHorizontal, ChevronRight, ChevronLeft, Eye, Bookmark, BarChart2, Sparkles,
   Download, Upload, Search, Filter, HelpCircle, FileText, AlertCircle, AlertTriangle, MapPin, User, Save, Edit3, Trash2, Wand2, Check, Camera, Clock
 } from "lucide-react";
@@ -24,10 +24,13 @@ import {
 import AlttezLoader from "../shared/AlttezLoader";
 import { PALETTE, ELEVATION } from "../../../../shared/tokens/palette";
 import { WizardFooter, WizardFrame, WizardHeader, WizardStepper } from "./WizardChrome";
+import TournamentBasicsStep from "./TournamentBasicsStep";
 
-const CU      = PALETTE.bronce;
-const CU_DIM  = PALETTE.bronceDim;
-const CU_BOR  = PALETTE.bronceBorder;
+// En Torneos, el azul de rendimiento gobierna acciones y estados activos.
+// El cobre queda reservado a la firma y a microacentos del producto.
+const CU      = "#3F6D98";
+const CU_DIM  = "rgba(63, 109, 152, 0.14)";
+const CU_BOR  = "rgba(63, 109, 152, 0.34)";
 const CARD    = PALETTE.surface;
 const BG      = PALETTE.bg;
 const TEXT    = PALETTE.text;
@@ -35,7 +38,7 @@ const MUTED   = PALETTE.textMuted;
 const HINT    = PALETTE.textHint;
 const BORDER  = PALETTE.border;
 const ELEV    = ELEVATION?.card ?? "0 10px 28px rgba(23,26,28,0.07)";
-const FONT    = "'Manrope', -apple-system, BlinkMacSystemFont, sans-serif";
+const FONT    = "Inter, -apple-system, BlinkMacSystemFont, sans-serif";
 
 const ANIM_VARIANTS = {
   container: {
@@ -173,18 +176,6 @@ function calcularPartidos(config, teamsCount = 0) {
 
 // ── Components ───────────────────────────────────────────────────────────────
 
-function Field({ label, required, children, style, error }) {
-  return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 6, ...style }}>
-      <label style={{ fontSize: 11, fontWeight: 600, color: error ? PALETTE.danger : MUTED, letterSpacing: "0.02em", transition: "color 0.2s" }}>
-        {label.toUpperCase()} {required && <span style={{ color: PALETTE.danger }}>*</span>}
-        {error && <span style={{ marginLeft: 4, fontSize: 10 }}>— Requerido</span>}
-      </label>
-      {children}
-    </div>
-  );
-}
-
 function RowInp({ label, type = "text", value, onChange, options }) {
   const isNum = type === "number";
   const selectWidth = 150; // Increased to prevent text truncation
@@ -271,15 +262,6 @@ function Switch({ active, onChange, label, desc }) {
       </AnimatePresence>
 
 
-    </div>
-  );
-}
-
-function SidebarItem({ icon: Icon, title, desc }) {
-  return (
-    <div style={{ display: "flex", gap: 12 }}>
-      <div style={{ marginTop: 2 }}><Icon size={16} color={CU} /></div>
-      <div><div style={{ fontSize: 13, fontWeight: 600, color: TEXT, marginBottom: 2 }}>{title}</div><div style={{ fontSize: 12, color: MUTED, lineHeight: 1.5 }}>{desc}</div></div>
     </div>
   );
 }
@@ -1828,269 +1810,52 @@ export default function CrearTorneoWizard({ onFinish, onBack, initialData = null
       <AnimatePresence mode="wait">
         
         {step === 1 && (
-          <motion.div key="step1" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} style={{ display: "grid", gridTemplateColumns: "1fr 300px", gap: 24, alignItems: "start" }}>
-            
-            {/* LEFT PANEL */}
-            <div style={{ background: CARD, borderRadius: 20, border: `1px solid ${BORDER}`, boxShadow: ELEV, padding: 28 }}>
-              
-              {/* Section 1 */}
-              <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 20 }}>
-                <div style={{ width: 32, height: 32, borderRadius: 8, background: CU_DIM, border: `1px solid ${CU_BOR}`, display: "flex", alignItems: "center", justifyContent: "center" }}><FileText size={16} color={CU} /></div>
-                <h3 style={{ margin: 0, fontSize: 15, fontWeight: 600, color: TEXT }}>1. Información básica del torneo</h3>
-              </div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 16, marginBottom: 16 }}>
-                <Field label="Nombre del torneo" required error={step1Errors.nombre}><input style={{ ...inputStyle, borderColor: step1Errors.nombre ? PALETTE.danger : BORDER }} value={data.nombre} onChange={e => update("nombre", e.target.value)} placeholder="Copa Primavera 2026" /></Field>
-                <Field label="Deporte" required>
-                  <div style={{ position: "relative" }}>
-                    <select style={{ ...inputStyle, paddingRight: 32, appearance: "none" }} value={data.deporte} onChange={e => update("deporte", e.target.value)}>{SPORTS.map(s => <option key={s} value={s}>{s}</option>)}</select>
-                    <ChevronRight size={14} color={MUTED} style={{ position: "absolute", right: 12, top: "50%", transform: "translateY(-50%) rotate(90deg)", pointerEvents: "none" }} />
-                  </div>
-                </Field>
-                <Field label="Temporada" required error={step1Errors.temporada}><input style={{ ...inputStyle, borderColor: step1Errors.temporada ? PALETTE.danger : BORDER }} value={data.temporada} onChange={e => update("temporada", e.target.value)} placeholder={`Primavera ${currentYear}`} /></Field>
-              </div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 16, marginBottom: 16 }}>
-                <Field label="Fecha de inicio" required error={step1Errors.fechaInicio}>
-                  <div 
-                    tabIndex={0}
-                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); startRef.current?.showPicker(); } }}
-                    style={{ ...dateClickArea, cursor: "pointer", borderColor: step1Errors.fechaInicio ? PALETTE.danger : BORDER }} 
-                    onClick={() => startRef.current?.showPicker()}
-                  >
-                    <Calendar size={14} color={step1Errors.fechaInicio ? PALETTE.danger : HINT} />
-                    <span style={{ fontSize: 13, color: data.fechaInicio ? TEXT : HINT, flex: 1 }}>{data.fechaInicio || "DD/MM/AAAA"}</span>
-                    <input ref={startRef} type="date" tabIndex={-1} style={hiddenInput} value={data.fechaInicio} onChange={e => update("fechaInicio", e.target.value)} />
-                  </div>
-                </Field>
-                <Field label="Fecha de finalización" required error={step1Errors.fechaFin}>
-                  <div 
-                    tabIndex={0}
-                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); endRef.current?.showPicker(); } }}
-                    style={{ ...dateClickArea, cursor: "pointer", borderColor: step1Errors.fechaFin ? PALETTE.danger : BORDER }} 
-                    onClick={() => endRef.current?.showPicker()}
-                  >
-                    <Calendar size={14} color={step1Errors.fechaFin ? PALETTE.danger : HINT} />
-                    <span style={{ fontSize: 13, color: data.fechaFin ? TEXT : HINT, flex: 1 }}>{data.fechaFin || "DD/MM/AAAA"}</span>
-                    <input ref={endRef} type="date" tabIndex={-1} style={hiddenInput} value={data.fechaFin} onChange={e => update("fechaFin", e.target.value)} />
-                  </div>
-                </Field>
-                <Field label="Organizador" required error={step1Errors.organizador}><input style={{ ...inputStyle, borderColor: step1Errors.organizador ? PALETTE.danger : BORDER }} value={data.organizador} onChange={e => update("organizador", e.target.value)} placeholder="ALTTEZ Torneos" /></Field>
-              </div>
-              <div style={{ display: "grid", gridTemplateColumns: "1.5fr 1fr", gap: 16, marginBottom: 28 }}>
-                <Field label="Sede principal" required error={step1Errors.sedePrincipal}>
-                  <div style={{ position: "relative" }}>
-                    <input style={{ ...inputStyle, paddingRight: 40, borderColor: step1Errors.sedePrincipal ? PALETTE.danger : BORDER }} value={data.sedePrincipal} onChange={e => update("sedePrincipal", e.target.value)} placeholder="Ej: Complejo Deportivo Central" />
-                    <button 
-                      onClick={() => {
-                        setInputPrompt({
-                          title: "Ubicación de la sede",
-                          fields: [{ id: "url", label: "Google Maps o dirección", value: data.sedeUbicacion, autoFocus: true }],
-                          onSubmit: values => update("sedeUbicacion", values.url),
-                        });
-                      }} 
-                      style={{ position: "absolute", right: 8, top: "50%", transform: "translateY(-50%)", background: data.sedeUbicacion ? CU_DIM : BG, border: `1px solid ${data.sedeUbicacion ? CU_BOR : BORDER}`, borderRadius: 8, width: 28, height: 28, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: data.sedeUbicacion ? CU : HINT }}
-                      title="Agregar ubicación en Google Maps"
-                    >
-                      <MapPin size={14} />
-                    </button>
-                  </div>
-                </Field>
-                <Field label="Descripción">
-                  <div style={{ position: "relative" }}>
-                    <textarea className="hide-scrollbar" style={{ ...inputStyle, height: 42, resize: "none", paddingTop: 10, overflowY: "auto" }} value={data.descripcion} onChange={e => update("descripcion", e.target.value.slice(0, 200))} placeholder="Descripción del torneo..." />
-                    <span style={{ position: "absolute", bottom: 4, right: 10, fontSize: 10, color: HINT }}>{data.descripcion.length}/200</span>
-                  </div>
-                </Field>
-              </div>
-
-              {/* Section 2 — Categorías */}
-              <div style={{ background: CARD, borderRadius: 20, border: `1px solid ${BORDER}`, padding: 24, marginBottom: 24 }}>
-                <h3 style={{ margin: "0 0 20px", fontSize: 16, fontWeight: 600, display: "flex", alignItems: "center", gap: 10 }}>
-                  <Users size={18} color={CU} /> 2. {data.multiplesCategorias ? "Categorías del torneo" : "Categoría del torneo"}
-                </h3>
-                
-                {data.multiplesCategorias ? (
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginBottom: 20 }}>
-                    {data.categorias.map(cat => (
-                      <div key={cat.id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 12px", background: CARD, borderRadius: 10, border: `1px solid ${BORDER}` }}>
-                        <div>
-                          <div style={{ fontSize: 12, fontWeight: 700, color: TEXT }}>{cat.nombre}</div>
-                          {cat.teams > 0 && <div style={{ fontSize: 9, color: HINT, fontWeight: 600 }}>{cat.teams} equipos</div>}
-                        </div>
-                        <button onClick={() => setData(p => ({ ...p, categorias: p.categorias.filter(c => c.id !== cat.id) }))} style={{ background: "none", border: "none", cursor: "pointer", color: HINT, padding: 0, marginLeft: 4, display: "flex" }}><X size={12} /></button>
-                      </div>
-                    ))}
-                    <button
-                      onClick={() => setShowCatModal(true)}
-                      style={{ display: "flex", alignItems: "center", gap: 6, padding: "8px 14px", borderRadius: 10, border: `1.5px dashed ${CU_BOR}`, background: "none", color: CU, fontSize: 12, fontWeight: 700, cursor: "pointer" }}
-                    >
-                      <Plus size={14} /> Agregar categoría
-                    </button>
-                  </div>
-                ) : (
-                  <div style={{ marginBottom: 20 }}>
-                    <Field label="Nombre de la categoría única" required>
-                      <input 
-                        style={inputStyle} 
-                        value={data.categorias[0]?.nombre || ""} 
-                        onChange={e => {
-                          const val = e.target.value;
-                          setData(p => {
-                            const cats = [...p.categorias];
-                            if (cats.length === 0) cats.push({ id: Date.now(), nombre: val, teams: 0 });
-                            else cats[0].nombre = val;
-                            return { ...p, categorias: cats };
-                          });
-                        }} 
-                        placeholder="Ej: Categoría Única, Libre, etc." 
-                      />
-                    </Field>
-                  </div>
-                )}
-
-                {data.multiplesCategorias && data.categorias.length > 0 && (
-                  <div style={{ padding: "10px 14px", borderRadius: 10, background: "rgba(59, 130, 246, 0.1)", border: `1px solid ${"rgba(59, 130, 246, 0.2)"}`, display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
-                    <Info size={14} color="#2E87E8" style={{ flexShrink: 0 }} />
-                    <span style={{ fontSize: 12, color: "#3B82F6" }}>Este torneo incluirá <strong>múltiples categorías</strong>. Podrás gestionar equipos y jugadores por categoría en el siguiente paso.</span>
-                  </div>
-                )}
-                <div style={{ display: "flex", gap: 32, paddingTop: 12, marginTop: 12, borderTop: `1px solid ${PALETTE.surfaceDim}` }}>
-                  <Switch 
-                    active={data.multiplesCategorias} 
-                    onChange={v => {
-                      update("multiplesCategorias", v);
-                      if (!v && data.categorias.length > 1) {
-                        setData(p => ({ ...p, categorias: [p.categorias[0]] }));
-                      }
-                    }} 
-                    label="Múltiples categorías" 
-                    desc="Activa esta opción si el torneo tendrá varias divisiones o grupos de edad (ej: Sub-10, Libre)."
-                  />
-                  <Switch 
-                    active={data.autoBorrador} 
-                    onChange={v => update("autoBorrador", v)} 
-                    label="Borrador automático" 
-                    desc="El sistema guardará tus avances automáticamente en el almacenamiento local de tu navegador."
-                  />
-                </div>
-              </div>
-
-              {/* Section 3 — Horarios */}
-              <div style={{ background: CARD, borderRadius: 20, border: `1px solid ${BORDER}`, padding: 24 }}>
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 20 }}>
-                  <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600, display: "flex", alignItems: "center", gap: 10 }}>
-                    <Calendar size={18} color={CU} /> 3. Días y horarios de juego
-                  </h3>
-                  <div style={{ display: "flex", gap: 12 }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 8, background: BG, border: `1px solid ${BORDER}`, borderRadius: 10, padding: "6px 12px" }}>
-                      <div style={{ fontSize: 10, fontWeight: 500, color: MUTED }}>CANCHAS</div>
-                      <input type="number" min="1" value={data.numCanchas} onChange={e => update("numCanchas", e.target.value === "" ? "" : parseInt(e.target.value))} style={{ width: 40, border: "none", background: "none", fontSize: 13, fontWeight: 600, color: TEXT, textAlign: "center", outline: "none" }} />
-                    </div>
-                    <div style={{ display: "flex", alignItems: "center", gap: 8, background: BG, border: `1px solid ${BORDER}`, borderRadius: 10, padding: "6px 12px" }}>
-                      <div style={{ fontSize: 10, fontWeight: 700, color: MUTED }}>DURACIÓN (MIN)</div>
-                      <input type="number" step="15" min="15" value={data.duracionPartido} onChange={e => update("duracionPartido", e.target.value === "" ? "" : parseInt(e.target.value))} style={{ width: 50, border: "none", background: "none", fontSize: 13, fontWeight: 600, color: TEXT, textAlign: "center", outline: "none" }} />
-                    </div>
-                    <div style={{ display: "flex", alignItems: "center", gap: 8, background: BG, border: `1px solid ${BORDER}`, borderRadius: 10, padding: "6px 12px" }}>
-                      <div style={{ fontSize: 10, fontWeight: 600, color: MUTED }}>MARGEN (MIN)</div>
-                      <input type="number" step="5" min="0" value={data.margenEntrePartidos} onChange={e => update("margenEntrePartidos", e.target.value === "" ? "" : parseInt(e.target.value))} style={{ width: 40, border: "none", background: "none", fontSize: 13, fontWeight: 600, color: TEXT, textAlign: "center", outline: "none" }} />
-                    </div>
-                  </div>
-                </div>
-                
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 10, marginBottom: 20 }}>
-                  {data.horarios?.map((h, i) => (
-                    <div 
-                      key={i} 
-                      onClick={() => {
-                        const next = [...data.horarios];
-                        next[i].activo = !next[i].activo;
-                        update("horarios", next);
-                      }}
-                      style={{ 
-                        padding: "12px 8px", 
-                        borderRadius: 12, 
-                        border: `1.5px solid ${h.activo ? CU : BORDER}`, 
-                        background: h.activo ? CU_DIM : "transparent", 
-                        textAlign: "center", 
-                        cursor: "pointer",
-                        transition: "all 0.2s"
-                      }}
-                    >
-                      <div style={{ fontSize: 11, fontWeight: 500, color: h.activo ? CU : MUTED }}>{h.dia.slice(0, 3)}</div>
-                    </div>
-                  ))}
-                </div>
-                
-                {data.horarios.filter(h => h.activo).length > 0 && (
-                  <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 12 }}>
-                    <button 
-                      onClick={handleApplyTimeToAll} 
-                      style={{ background: PALETTE.amberDim, border: `1px solid ${CU_BOR}`, color: CU, padding: "8px 16px", borderRadius: 10, fontSize: 12, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 8, transition: "all 0.2s", boxShadow: "0 2px 4px rgba(181, 143, 76, 0.1)" }}
-                      onMouseEnter={e => { e.currentTarget.style.background = CU_DIM; e.currentTarget.style.transform = "translateY(-1px)"; }}
-                      onMouseLeave={e => { e.currentTarget.style.background = PALETTE.amberDim; e.currentTarget.style.transform = "translateY(0)"; }}
-                    >
-                      <Zap size={14} /> Aplicar mismo horario a todos
-                    </button>
-                  </div>
-                )}
- 
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24 }}>
-                  {data.horarios.filter(h => h.activo).map((h, i) => (
-                    <div key={i} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 16px", background: CARD, borderRadius: 12, border: `1px solid ${BORDER}` }}>
-                      <span style={{ fontSize: 13, fontWeight: 600, width: 40 }}>{h.dia.slice(0, 3)}</span>
-                      <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                        <input 
-                          type="time" 
-                          value={h.inicio} 
-                          onChange={e => {
-                            const next = [...data.horarios];
-                            const idx = next.findIndex(x => x.dia === h.dia);
-                            next[idx].inicio = e.target.value;
-                            update("horarios", next);
-                          }}
-                          style={{ border: "none", background: "none", fontSize: 14, fontWeight: 700, color: TEXT, outline: "none", width: 100, cursor: "pointer", padding: 0 }}
-                        />
-                        <span style={{ color: HINT, fontWeight: 700 }}>—</span>
-                        <input 
-                          type="time" 
-                          value={h.fin} 
-                          onChange={e => {
-                            const next = [...data.horarios];
-                            const idx = next.findIndex(x => x.dia === h.dia);
-                            next[idx].fin = e.target.value;
-                            update("horarios", next);
-                          }}
-                          style={{ border: "none", background: "none", fontSize: 14, fontWeight: 700, color: TEXT, outline: "none", width: 100, cursor: "pointer", padding: 0 }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                
-                {data.horarios.every(h => !h.activo) && (
-                  <div style={{ padding: "20px", textAlign: "center", background: CARD, borderRadius: 12, border: `1px dotted ${BORDER}`, color: MUTED, fontSize: 13 }}>
-                    Selecciona al menos un día de la semana para configurar los horarios de juego.
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* SIDEBAR */}
-            <aside style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-              <div style={{ background: CARD, borderRadius: 20, border: `1px solid ${BORDER}`, padding: 22 }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 18 }}>
-                  <Lightbulb size={16} color="#D89A2B" />
-                  <h4 style={{ margin: 0, fontSize: 13, fontWeight: 700, color: TEXT }}>Qué configurarás en este paso</h4>
-                </div>
-                <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                  <SidebarItem icon={Calendar} title="Nombre y temporada" desc="Define el nombre oficial del torneo y la temporada correspondiente." />
-                  <SidebarItem icon={Calendar} title="Fechas base" desc="Establece las fechas de inicio y finalización del torneo." />
-                  <SidebarItem icon={Trophy} title="Formato de competencia" desc="Selecciona el formato que mejor se adapte a tu torneo." />
-                  <SidebarItem icon={Users} title="Categorías iniciales" desc="Agrega las categorías que formarán parte del torneo desde el inicio." />
-                  <SidebarItem icon={Globe} title="Datos del organizador" desc="Información básica del organizador y la sede principal." />
-                </div>
-              </div>
-            </aside>
-          </motion.div>
+          <TournamentBasicsStep
+            value={data}
+            errors={step1Errors}
+            currentYear={currentYear}
+            sports={SPORTS}
+            startDateRef={startRef}
+            endDateRef={endRef}
+            onFieldChange={update}
+            onRequestVenueLocation={() => {
+              setInputPrompt({
+                title: "Ubicación de la sede",
+                fields: [{ id: "url", label: "Google Maps o dirección", value: data.sedeUbicacion, autoFocus: true }],
+                onSubmit: values => update("sedeUbicacion", values.url),
+              });
+            }}
+            onRequestAddCategories={() => setShowCatModal(true)}
+            onRemoveCategory={categoryId => setData(previous => ({
+              ...previous,
+              categorias: previous.categorias.filter(category => category.id !== categoryId),
+            }))}
+            onSingleCategoryNameChange={name => setData(previous => {
+              const categories = [...previous.categorias];
+              if (categories.length === 0) categories.push({ id: Date.now(), nombre: name, teams: 0 });
+              else categories[0].nombre = name;
+              return { ...previous, categorias: categories };
+            })}
+            onMultipleCategoriesChange={active => {
+              update("multiplesCategorias", active);
+              if (!active && data.categorias.length > 1) {
+                setData(previous => ({ ...previous, categorias: [previous.categorias[0]] }));
+              }
+            }}
+            onAutoDraftChange={active => update("autoBorrador", active)}
+            onToggleScheduleDay={index => {
+              const schedules = [...data.horarios];
+              schedules[index].activo = !schedules[index].activo;
+              update("horarios", schedules);
+            }}
+            onScheduleTimeChange={(day, field, nextValue) => {
+              const schedules = [...data.horarios];
+              const index = schedules.findIndex(schedule => schedule.dia === day);
+              schedules[index][field] = nextValue;
+              update("horarios", schedules);
+            }}
+            onApplyFirstScheduleToAll={handleApplyTimeToAll}
+          />
         )}
 
         {step === 3 && (
@@ -4089,8 +3854,6 @@ function FooterBadge({ icon: Icon, label, value }) {
 }
 
 const inputStyle = { width: "100%", padding: "11px 14px", borderRadius: 10, border: `1px solid ${BORDER}`, background: CARD, fontSize: 13, color: TEXT, fontFamily: FONT, outline: "none" };
-const dateClickArea = { display: "flex", alignItems: "center", gap: 10, padding: "11px 14px", borderRadius: 10, border: `1px solid ${BORDER}`, background: CARD, cursor: "pointer", position: "relative" };
-const hiddenInput = { position: "absolute", bottom: 0, left: 0, opacity: 0, width: "100%", height: 1, pointerEvents: "none" };
 
 const GlobalStyle = () => (
   <style>{`
