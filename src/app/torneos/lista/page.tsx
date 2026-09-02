@@ -9,10 +9,9 @@ export default function TorneosGlobalPage() {
   const router = useRouter();
 
   return (
-    <div style={{ padding: "32px", flex: 1 }}>
+    <div style={{ flex: 1 }}>
       <TorneosListPage 
         onCreate={() => {
-          // Si pasamos un torneo es para clonarlo, por simplicidad enviamos a crear
           router.push("/torneos/crear");
         }}
         onAbrir={(id: string) => {
