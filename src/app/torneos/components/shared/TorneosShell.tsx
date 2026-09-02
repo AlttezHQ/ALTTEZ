@@ -132,10 +132,6 @@ export default function TorneosShell({ children }: { children: React.ReactNode }
   }, [urlTorneoId, torneos, router]);
 
   useEffect(() => {
-    setMobileDrawerOpen(false);
-  }, [pathname]);
-
-  useEffect(() => {
     if (!mobileDrawerOpen) return;
     const drawer = mobileDrawerRef.current;
     const focusable = drawer?.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"])');

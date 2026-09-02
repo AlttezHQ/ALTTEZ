@@ -23,6 +23,7 @@ import {
 } from "../../utils/competitionEngine";
 import AlttezLoader from "../shared/AlttezLoader";
 import { PALETTE, ELEVATION } from "../../../../shared/tokens/palette";
+import { WizardFooter, WizardFrame, WizardHeader, WizardStepper } from "./WizardChrome";
 
 const CU      = PALETTE.bronce;
 const CU_DIM  = PALETTE.bronceDim;
@@ -171,79 +172,6 @@ function calcularPartidos(config, teamsCount = 0) {
 }
 
 // ── Components ───────────────────────────────────────────────────────────────
-
-function StepperHeader({ step, onStepClick }) {
-  return (
-    <motion.div 
-      initial={{ opacity: 0, y: -10 }}
-      animate={{ opacity: 1, y: 0 }}
-      style={{ 
-        display: "flex", 
-        alignItems: "center", 
-        justifyContent: "space-between", 
-        width: "100%", 
-        maxWidth: 1100, 
-        margin: "20px auto 40px", 
-        padding: "0 16px",
-        flexWrap: "nowrap",
-        overflowX: "auto"
-      }}
-      className="hide-scrollbar"
-    >
-      {STEP_LABELS.map((label, i) => {
-        const n = i + 1;
-        const active = n === step;
-        const done = n < step;
-        return (
-          <React.Fragment key={n}>
-            <motion.div 
-              onClick={() => onStepClick(n)}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              style={{ 
-                display: "flex", 
-                alignItems: "center", 
-                gap: 10, 
-                cursor: "pointer",
-                flexShrink: 0,
-                transition: "opacity 0.2s"
-              }}
-            >
-              <div style={{
-                width: 32, height: 32, borderRadius: "50%",
-                background: active ? CU : (done ? "rgba(16, 185, 129, 0.12)" : CARD),
-                border: done ? "1.5px solid #10B981" : (active ? `1.5px solid ${CU}` : `1.5px solid ${BORDER}`),
-                display: "flex", alignItems: "center", justifyContent: "center",
-                transition: "all 0.3s",
-                boxShadow: active ? `0 0 12px ${CU}30` : "none"
-              }}>
-                {done ? (
-                  <Check size={14} color="#10B981" strokeWidth={3} />
-                ) : (
-                  <span style={{ fontSize: 12, fontWeight: 700, color: active ? "#FFF" : HINT }}>{n}</span>
-                )}
-              </div>
-              <div style={{ display: "flex", flexDirection: "column" }}>
-                <span style={{ fontSize: 12, fontWeight: active ? 700 : 600, color: active ? TEXT : MUTED }}>{n}. {label}</span>
-                <span style={{ 
-                  fontSize: 10, 
-                  fontWeight: 700, 
-                  color: done ? "#10B981" : (active ? CU : HINT),
-                  marginTop: 1
-                }}>
-                  {done ? "Completado" : (active ? "En proceso" : "Pendiente")}
-                </span>
-              </div>
-            </motion.div>
-            {i < STEP_LABELS.length - 1 && (
-              <div style={{ flex: 1, height: 1, background: BORDER, margin: "0 12px", minWidth: 16 }} />
-            )}
-          </React.Fragment>
-        );
-      })}
-    </motion.div>
-  );
-}
 
 function Field({ label, required, children, style, error }) {
   return (
@@ -1711,12 +1639,7 @@ export default function CrearTorneoWizard({ onFinish, onBack, initialData = null
   }, 0);
 
   return (
-    <div style={{ maxWidth: 1440, margin: "0 auto", padding: "0 40px 140px", fontFamily: FONT, background: BG, position: "relative" }}>
-      
-      {/* Top Progress Bar */}
-      <div style={{ position: "fixed", top: 0, left: 0, right: 0, height: 3, background: CARD, zIndex: 2000 }}>
-        <div style={{ height: "100%", background: CU, width: `${wizardProgress}%`, transition: "width 0.4s cubic-bezier(0.4, 0, 0.2, 1)" }} />
-      </div>
+    <WizardFrame progress={wizardProgress}>
       
       {/* Category Modal */}
       {showCatModal && (
@@ -1893,24 +1816,14 @@ export default function CrearTorneoWizard({ onFinish, onBack, initialData = null
         </div>
       )}
 
-      {/* HEADER SIMPLIFICADO */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 24, paddingTop: 10 }}>
-        <button onClick={onBack} style={{ display: "flex", alignItems: "center", gap: 8, background: "none", border: "none", cursor: "pointer", color: MUTED, fontSize: 13, fontWeight: 600 }} onMouseEnter={e => e.currentTarget.style.color = TEXT} onMouseLeave={e => e.currentTarget.style.color = MUTED}>
-          <ArrowLeft size={16} /> Volver
-        </button>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, fontWeight: 700, color: CU, background: CU_DIM, padding: "6px 14px", borderRadius: 10 }}>
-           Paso {step} de 7: <span style={{ color: TEXT }}>{STEP_LABELS[step-1]}</span>
-        </div>
-      </div>
+      <WizardHeader
+        step={step}
+        labels={STEP_LABELS}
+        subtitle={step === 4 ? "Gestiona los árbitros participantes y su disponibilidad." : step === 3 ? "Agrega los equipos participantes y asígnalos a cada categoría." : "Configura tu torneo paso a paso y personaliza cada detalle."}
+        onBack={onBack}
+      />
 
-      <div style={{ marginBottom: 40 }}>
-        <h1 style={{ margin: 0, fontSize: 32, fontWeight: 700, color: TEXT, letterSpacing: "-0.03em" }}>Crear torneo</h1>
-        <p style={{ margin: "8px 0 0", fontSize: 14, color: MUTED, lineHeight: 1.5, maxWidth: 600 }}>
-          {step === 4 ? "Gestiona los árbitros participantes y su disponibilidad." : step === 3 ? "Agrega los equipos participantes y asígnalos a cada categoría." : "Configura tu torneo paso a paso y personaliza cada detalle."}
-        </p>
-      </div>
-
-      <StepperHeader step={step} onStepClick={setStep} />
+      <WizardStepper step={step} labels={STEP_LABELS} onStepClick={setStep} />
 
       <AnimatePresence mode="wait">
         
@@ -4042,48 +3955,13 @@ export default function CrearTorneoWizard({ onFinish, onBack, initialData = null
           margin-left: -5px;
         }
       `}} />
-      {/* STICKY ACTION FOOTER */}
-      <div style={{ position: "sticky", bottom: 0, left: 0, right: 0, padding: "32px 0 20px", display: "flex", alignItems: "center", justifyContent: "space-between", zIndex: 100, marginTop: 40, background: "transparent" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          {step > 1 && (
-            <button 
-              onClick={() => setStep(s => s - 1)} 
-              style={{ background: BG, border: `1px solid ${BORDER}`, borderRadius: 12, padding: "0 22px", height: 48, fontSize: 14, fontWeight: 600, color: MUTED, cursor: "pointer", display: "flex", alignItems: "center", gap: 8, transition: "all 0.2s" }}
-              onMouseEnter={e => { e.currentTarget.style.borderColor = CU; e.currentTarget.style.color = CU; }}
-              onMouseLeave={e => { e.currentTarget.style.borderColor = BORDER; e.currentTarget.style.color = MUTED; }}
-            >
-              <ArrowLeft size={16} /> Anterior
-            </button>
-          )}
-            <button 
-              onClick={handleSaveDraft} 
-              style={{ background: BG, border: `1px solid ${BORDER}`, borderRadius: 12, padding: "0 22px", height: 48, fontSize: 14, fontWeight: 600, color: TEXT, cursor: "pointer", display: "flex", alignItems: "center", gap: 8, transition: "all 0.2s", boxShadow: "0 2px 8px rgba(0,0,0,0.04)" }}
-              onMouseEnter={e => { e.currentTarget.style.background = CARD; e.currentTarget.style.borderColor = CU_BOR; }}
-              onMouseLeave={e => { e.currentTarget.style.background = BG; e.currentTarget.style.borderColor = BORDER; }}
-            >
-            <Save size={16} /> Guardar borrador
-          </button>
-        </div>
-
-        <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-          {Object.keys(step1Errors).length > 0 && step === 1 && (
-            <motion.div
-              initial={{ x: 0, opacity: 0 }} animate={{ x: [0, -6, 6, -4, 4, 0], opacity: 1 }} transition={{ duration: 0.4 }}
-              style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: PALETTE.danger, fontWeight: 700 }}
-            >
-              <AlertCircle size={16} /> Completa los campos obligatorios
-            </motion.div>
-          )}
-          <motion.button 
-            whileHover={{ scale: 1.02, y: -2 }} 
-            whileTap={{ scale: 0.98 }} 
-            onClick={handleNext} 
-            style={{ background: CU, color: "#FFF", border: "none", borderRadius: 12, padding: "0 40px", minWidth: 220, height: 52, fontSize: 15, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 10, boxShadow: "0 8px 25px rgba(206, 137, 70, 0.3)", whiteSpace: "nowrap" }}
-          >
-            {step === 6 ? "Ver resumen final" : step === 7 ? "CREAR TORNEO AHORA" : "Guardar y continuar"} <ArrowRight size={20} />
-          </motion.button>
-        </div>
-      </div>
+      <WizardFooter
+        step={step}
+        errorCount={Object.keys(step1Errors).length}
+        onPrevious={() => setStep(s => s - 1)}
+        onSaveDraft={handleSaveDraft}
+        onNext={handleNext}
+      />
       {/* Toast Notification */}
       <AnimatePresence>
         {toast && (
@@ -4126,7 +4004,7 @@ export default function CrearTorneoWizard({ onFinish, onBack, initialData = null
           />
         )}
       </AnimatePresence>
-    </div>
+    </WizardFrame>
   );
 }
 
