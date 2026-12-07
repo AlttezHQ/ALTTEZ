@@ -1,10 +1,10 @@
 import { serve } from "https://deno.land/std@0.208.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
+// Orígenes extra (p. ej. http://localhost:3000 en desarrollo) vía ALLOWED_ORIGINS, separados por coma.
 const ALLOWED_ORIGINS = [
   "https://alttez.co",
-  "http://localhost:5173",
-  "http://localhost:4173",
+  ...(Deno.env.get("ALLOWED_ORIGINS") ?? "").split(",").map((o) => o.trim()).filter(Boolean),
 ];
 
 const ALLOWED_MIME_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
