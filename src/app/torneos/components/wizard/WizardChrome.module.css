@@ -204,7 +204,7 @@
   align-items: start;
 }
 
-.mainColumn { min-width: 0; }
+.mainColumn { min-width: 0; container-type: inline-size; }
 
 .summaryRail {
   position: sticky;
@@ -245,12 +245,8 @@
 .summaryLocal strong { color: var(--wizard-ivory); font-size: 12px; }
 .summaryLocal span { color: var(--wizard-muted); font-size: 11px; line-height: 1.4; }
 
-@media (max-width: 1199px) {
+@media (max-width: 1599px) {
   .frame { padding-inline: 28px; }
-  .workspace { grid-template-columns: minmax(0, 1fr) 250px; gap: 24px; }
-}
-
-@media (max-width: 1023px) {
   .workspace { grid-template-columns: minmax(0, 1fr); }
   .summaryRail { position: static; grid-row: 1; }
   .summarySection,

@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import * as XLSX from "xlsx";
 import jsPDF from "jspdf";
@@ -11,7 +11,9 @@ import {
 } from "lucide-react";
 import { useTorneosStore } from "../../store/useTorneosStore";
 import { showToast } from "../../../../shared/ui/Toast";
-import { calculateTournamentMath, recommendStructure, calculateSchedulingStats, estimateProjectedEndDate, getFeasibilitySuggestions } from "../../utils/tournamentAlgorithms";
+import { recommendStructure, getFeasibilitySuggestions, isProjectionOverdue } from "../../utils/tournamentAlgorithms";
+import { estimateWizard, previewFixture, slotForMatch } from "../../utils/wizardEstimate";
+import { parseDateOnly } from "../../utils/dateOnly";
 import {
   DEFAULT_GROUPS_PLUS_KNOCKOUT_CONFIG,
   TIEBREAKER_OPTIONS,
@@ -26,6 +28,7 @@ import { PALETTE, ELEVATION } from "../../../../shared/tokens/palette";
 import { WizardFooter, WizardFrame, WizardHeader, WizardStepper, WizardSummaryRail, WizardWorkspace } from "./WizardChrome";
 import TournamentBasicsStep from "./TournamentBasicsStep";
 import RefereesStep from "./RefereesStep";
+import layouts from "./WizardLayouts.module.css";
 
 // En Torneos, el azul de rendimiento gobierna acciones y estados activos.
 // El cobre queda reservado a la firma y a microacentos del producto.
@@ -95,7 +98,7 @@ const STEP_SUBTITLES = [
   "Gestión de cuerpo arbitral", 
   "Configurar grupos y generar fixture",
   "Programar fechas y canchas", 
-  "Revisar y publicar torneo"
+  "Revisar y crear torneo"
 ];
 
 const FASE_OPTIONS = [
@@ -131,48 +134,6 @@ function StatBadge({ icon: Icon, label, value }) {
       </div>
     </motion.div>
   );
-}
-
-function getOptimalGroupCount(totalTeams) {
-  const n = parseInt(totalTeams) || 0;
-  if (n < 3) return 1;
-  if (n % 4 === 0) return n / 4;
-  if (n % 5 === 0) return n / 5;
-  if (n % 3 === 0 && n < 10) return n / 3;
-  
-  let g = Math.ceil(n / 4);
-  if (n / g < 3 && g > 1) g--;
-  return g;
-}
-
-function calcularPartidos(config, teamsCount = 0) {
-  let count = 0;
-  const n = parseInt(teamsCount) || 0;
-  if (n < 2) return 0;
-  const mult = config.fases === "ida_vuelta" ? 2 : 1;
-
-  if (config.format === "todos_contra_todos") {
-    const vueltas = parseInt(config.vueltas) || 1;
-    count = (n * (n - 1) / 2) * vueltas * mult;
-    if (config.faseFinal === "final") count += 1;
-    if (config.faseFinal === "semis") count += 3;
-  } else if (config.format === "grupos_playoffs") {
-    const g = parseInt(config.grupos) || getOptimalGroupCount(n) || 2;
-    const avg = Math.floor(n / g);
-    const rem = n % g;
-    const matchesRem = (avg + 1) * avg / 2;
-    const matchesAvg = avg * (avg - 1) / 2;
-    count = ((matchesRem * rem) + (matchesAvg * (g - rem))) * mult;
-    if (config.faseFinal === "semis") count += 3;
-    if (config.faseFinal === "final") count += 1;
-    if (config.faseFinal === "cuartos") count += 7;
-  } else if (config.format === "eliminacion") {
-    count = n - 1;
-  } else if (config.format === "liga_playoffs") {
-    const vueltas = parseInt(config.vueltas) || 1;
-    count = (n * (n - 1) / 2) * vueltas * mult + 3;
-  }
-  return count;
 }
 
 // ── Components ───────────────────────────────────────────────────────────────
@@ -281,45 +242,36 @@ function Step3Stat({ icon: Icon, val, lab }) {
   );
 }
 
-function SummaryBar({ data, totalLoaded, teams = {}, structures = {} }) {
-  let totalPartidosEstimados = 0;
-  let maxRounds = 1;
+const shortDate = date => parseDateOnly(date).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+const windowLabel = w => (w?.start && w.end ? `${shortDate(w.start)} — ${shortDate(w.end)}` : "");
+const slotDayLabel = slot => (slot.fecha ? `${slot.dia.slice(0, 3)} ${shortDate(slot.fecha)}` : slot.dia);
 
-  data.categorias.forEach(cat => {
-    const tCount = teams[cat.id]?.length || 0;
-    const s = structures[cat.id] || {};
-    let rounds = 1;
-    let mPerRound = 0;
+// Jornadas de enfrentamientos que muestra la vista previa del fixture; el resto se resume.
+const PREVIEW_JORNADAS = 3;
 
-    if (s.format === 'todos_contra_todos') {
-      rounds = tCount % 2 === 0 ? tCount - 1 : tCount;
-      mPerRound = Math.floor(tCount / 2);
-    } else {
-      const teamsInGroup = Math.ceil(tCount / (s.groupsCount || 1));
-      const groupRounds = teamsInGroup % 2 === 0 ? teamsInGroup - 1 : teamsInGroup;
-      const playoffRounds = s.faseFinal === 'cuartos' ? 3 : s.faseFinal === 'semis' ? 2 : 1;
-      rounds = groupRounds + playoffRounds;
-      mPerRound = Math.floor(tCount / 2);
-    }
-    
-    if (rounds > maxRounds) maxRounds = rounds;
-    totalPartidosEstimados += (rounds * mPerRound);
+function estimateFor(data, teams, structures) {
+  return estimateWizard({
+    categorias: data.categorias,
+    teams,
+    structures,
+    horarios: data.horarios,
+    numCanchas: data.numCanchas,
+    duracionPartido: data.duracionPartido,
+    margenEntrePartidos: data.margenEntrePartidos,
+    fechaInicio: data.fechaInicio,
+    fechaFin: data.fechaFin,
   });
+}
 
-  const startDateStr = data.fechaInicio 
-    ? new Date(data.fechaInicio).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' })
+function SummaryBar({ data, totalLoaded, estimate }) {
+  const totalPartidosEstimados = estimate.totalMatches;
+  const maxRounds = estimate.jornadas;
+  const diffDays = estimate.durationDays;
+  const formatDate = date => date
+    ? parseDateOnly(date).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' })
     : '--/--/----';
-
-  const startDate = data.fechaInicio ? new Date(data.fechaInicio) : new Date();
-  const endDate = new Date(startDate);
-  endDate.setDate(startDate.getDate() + ((maxRounds - 1) * 7) + 6);
-
-  const endDateStr = data.fechaInicio 
-    ? endDate.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' })
-    : '--/--/----';
-
-  const diffTime = Math.abs(endDate - startDate);
-  const diffDays = data.fechaInicio ? Math.ceil(diffTime / (1000 * 60 * 60 * 24)) : 0;
+  const startDateStr = formatDate(estimate.startDate);
+  const endDateStr = formatDate(estimate.projectedEndDate);
 
   return (
     <div style={{ 
@@ -496,7 +448,7 @@ function TiebreakerList({ tiebreakers, onChange }) {
   );
 }
 
-function GroupsPlusFinalConfig({ s, tCount, onUpdate }) {
+function GroupsPlusFinalConfig({ s, tCount, math, onUpdate }) {
   // Merge con defaults para garantizar que todos los campos existen
   const cfg = { ...DEFAULT_GROUPS_PLUS_KNOCKOUT_CONFIG, ...s };
 
@@ -518,15 +470,8 @@ function GroupsPlusFinalConfig({ s, tCount, onUpdate }) {
 
   // Cálculos en tiempo real
   const teamsPerGroup   = groupsCount > 0 ? Math.ceil(tCount / groupsCount) : 0;
-  const totalQualified  = groupsCount * qualifyPerGroup + (allowBestThirds ? bestThirdsCount : 0);
-  const groupMatches    = (() => {
-    let total = 0;
-    for (let g = 0; g < groupsCount; g++) {
-      const n = g < (tCount % groupsCount) ? teamsPerGroup : Math.floor(tCount / groupsCount);
-      total += (n * (n - 1) / 2);
-    }
-    return total * groupLegs;
-  })();
+  const totalQualified  = math?.totalQualified ?? 0;
+  const groupMatches    = math?.groupStageMatches ?? 0;
 
   const validationResult = canGenerateFixture(
     Array.from({ length: tCount }, (_, i) => ({ id: i })),
@@ -924,6 +869,12 @@ export default function CrearTorneoWizard({ onFinish, initialData = null }) {
 
   const clearStorage = () => localStorage.removeItem("crear_torneo_wizard");
 
+  const estimate = useMemo(() => estimateFor(data, teams, structures), [data, teams, structures]);
+  const fixtures = useMemo(
+    () => data.categorias.map(cat => previewFixture(structures[cat.id], teams[cat.id] || [])),
+    [data.categorias, structures, teams]
+  );
+
   const update = (k, v) => {
     setData(p => ({ ...p, [k]: v }));
     // Clear individual field error when user types
@@ -965,6 +916,14 @@ export default function CrearTorneoWizard({ onFinish, initialData = null }) {
     update("horarios", next);
   };
 
+  const goToStep = (target) => {
+    if (target <= step) {
+      setStep(target);
+      return;
+    }
+    showToast("Completa este paso con «Guardar y continuar» antes de avanzar.", "info");
+  };
+
   const handleNext = async () => {
     // Validate step 1 required fields
     if (step === 1) {
@@ -981,6 +940,10 @@ export default function CrearTorneoWizard({ onFinish, initialData = null }) {
       }
       setStep1Errors({});
       if (!catId && data.categorias.length > 0) setCatId(data.categorias[0].id);
+      if (data.categorias.length === 0) {
+        showToast("Agrega al menos una categoría para continuar.", "warning");
+        return;
+      }
     }
     if (step === 2) {
       const emptyCats = data.categorias.filter(c => (teams[c.id]?.length || 0) < 2);
@@ -995,6 +958,19 @@ export default function CrearTorneoWizard({ onFinish, initialData = null }) {
           teams: teams[c.id]?.length || 0
         }))
       }));
+    }
+    if (step === 3) {
+      const pending = data.categorias.filter(c => structures[c.id]?.status !== "configured");
+      if (pending.length > 0) {
+        setStructures(prev => {
+          const next = { ...prev };
+          pending.forEach(c => {
+            next[c.id] = { format: "grupos_playoffs", ...prev[c.id], status: "configured" };
+          });
+          return next;
+        });
+        showToast(`Mantuvimos «Grupos + fase final», la opción que veías, en: ${pending.map(c => c.nombre).join(", ")}. Puedes cambiarla desde el resumen.`, "info");
+      }
     }
     if (step < 7) { setStep(s => s + 1); return; }
     
@@ -1226,16 +1202,9 @@ export default function CrearTorneoWizard({ onFinish, initialData = null }) {
       doc.setFont("helvetica", "bold");
       doc.text(cat.nombre, 14, currentY);
       
-      const rows = [];
-      // Generar filas (emparejamientos básicos para el borrador)
-      for (let i = 0; i < tList.length - 1; i += 2) {
-        rows.push([
-          `Jornada ${Math.floor(i/2) + 1}`, 
-          tList[i].name, 
-          "VS", 
-          tList[i+1].name
-        ]);
-      }
+      const rows = previewFixture(structures[cat.id], tList).flatMap((round, i) =>
+        round.map(m => [`Jornada ${i + 1}`, m.home.name, "VS", m.away.name])
+      );
 
       autoTable(doc, {
         startY: currentY + 5,
@@ -1322,29 +1291,10 @@ export default function CrearTorneoWizard({ onFinish, initialData = null }) {
     doc.text(`Temporada: ${data.temporada} | Inicio: ${data.fechaInicio}`, 15, 52);
 
     let currentY = 65;
-    const startDate = data.fechaInicio ? new Date(data.fechaInicio) : new Date();
-    const activeHorarios = (data.horarios || []).filter(h => h.activo === true);
+    const arbitrosList = data.arbitros || [];
 
-    // Calculate max rounds
-    let maxRounds = 1;
-    data.categorias.forEach(cat => {
-      const tCount = teams[cat.id]?.length || 0;
-      const s = structures[cat.id] || {};
-      let rounds = 1;
-      if (s.format === 'todos_contra_todos') rounds = tCount % 2 === 0 ? tCount - 1 : tCount;
-      else {
-        const teamsInGroup = Math.ceil(tCount / (s.groupsCount || 1));
-        const groupRounds = teamsInGroup % 2 === 0 ? teamsInGroup - 1 : teamsInGroup;
-        const playoffRounds = s.faseFinal === 'cuartos' ? 3 : s.faseFinal === 'semis' ? 2 : 1;
-        rounds = groupRounds + playoffRounds;
-      }
-      if (rounds > maxRounds) maxRounds = rounds;
-    });
-
-    for (let i = 0; i < Math.min(maxRounds, 15); i++) {
-      const j = i + 1;
-      const jDate = new Date(startDate);
-      jDate.setDate(startDate.getDate() + (i * 7));
+    for (const jornada of estimate.windows.slice(0, 15)) {
+      const j = jornada.jornada;
 
       if (currentY > 250) {
         doc.addPage();
@@ -1354,53 +1304,21 @@ export default function CrearTorneoWizard({ onFinish, initialData = null }) {
       doc.setFontSize(12);
       doc.setFont("helvetica", "bold");
       doc.setTextColor(...primaryColor);
-      doc.text(`JORNADA ${j} - SEMANA DEL ${jDate.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}`, 15, currentY);
-      
+      doc.text(`JORNADA ${j} - SEMANA DEL ${jornada.start ? parseDateOnly(jornada.start).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' }) : "--"}`, 15, currentY);
+
       const rows = [];
-      const numCanchas = data.numCanchas || 1;
-      const duracion = data.duracionPartido || 60;
-      const margen = data.margenEntrePartidos || 0;
-      const slotTotal = duracion + margen;
-      const arbitrosList = data.arbitros || [];
-
-      data.categorias.forEach(cat => {
-        const tList = teams[cat.id] || [];
-        const mCount = Math.floor(tList.length / 2);
-        if (mCount === 0) return;
-
-        for (let m = 0; m < mCount; m++) {
-          let remaining = m;
-          let dayInfo = { dia: "---", inicio: "--:--", cancha: 1 };
-          
-          for (const h of activeHorarios) {
-            const [h1, m1] = h.inicio.split(":").map(Number);
-            const [h2, m2] = h.fin.split(":").map(Number);
-            const totalMins = (h2 * 60 + m2) - (h1 * 60 + m1);
-            const slotsPerDay = Math.max(1, Math.floor(totalMins / slotTotal));
-            const capacityPerDay = slotsPerDay * numCanchas;
-
-            if (remaining < capacityPerDay) {
-              const timeSlotIdx = Math.floor(remaining / numCanchas);
-              const fieldIdx = (remaining % numCanchas) + 1;
-              const startMins = h1 * 60 + m1 + (timeSlotIdx * slotTotal);
-              const hh = Math.floor(startMins / 60);
-              const mm = startMins % 60;
-              dayInfo = { dia: h.dia, inicio: `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`, cancha: fieldIdx };
-              break;
-            }
-            remaining -= capacityPerDay;
-          }
-
-          const arb = arbitrosList.length > 0 ? arbitrosList[m % arbitrosList.length].name : "Pendiente";
-          
+      data.categorias.forEach((cat, catIndex) => {
+        for (let m = 0; m < (estimate.categories[catIndex].matchesByRound[j - 1] ?? 0); m++) {
+          const slot = slotForMatch(estimate, j, catIndex, m);
+          const match = fixtures[catIndex][j - 1]?.[m];
           rows.push([
-            dayInfo.dia,
-            dayInfo.inicio,
-            `C${dayInfo.cancha}`,
+            slot ? slotDayLabel(slot) : "---",
+            slot?.inicio ?? "--:--",
+            slot ? `C${slot.cancha}` : "-",
             cat.nombre,
-            tList[m*2]?.name || "-",
-            tList[m*2+1]?.name || "-",
-            arb
+            match?.home.name ?? "Por definir",
+            match?.away.name ?? "Por definir",
+            arbitrosList.length > 0 ? arbitrosList[m % arbitrosList.length].name : "Pendiente"
           ]);
         }
       });
@@ -1614,13 +1532,7 @@ export default function CrearTorneoWizard({ onFinish, initialData = null }) {
   const totalLoaded   = Object.values(teams).flat().length;
   const totalExpected = data.categorias.reduce((acc, c) => acc + (parseInt(c.teams) || 0), 0) || (data.categorias.length * 2);
 
-  const totalMatches = data.categorias.reduce((acc, c) => {
-    const s = structures[c.id] || {};
-    const tCount = teams[c.id]?.length || 0;
-    if (tCount < 2) return acc;
-    const math = calculateTournamentMath(s, tCount);
-    return acc + math.totalMatches;
-  }, 0);
+  const totalMatches = estimate.totalMatches;
 
   const requiredInformation = [data.nombre, data.temporada, data.fechaInicio, data.fechaFin, data.organizador, data.sedePrincipal];
   const completedRequiredInformation = requiredInformation.filter(value => String(value ?? "").trim()).length;
@@ -1756,47 +1668,31 @@ export default function CrearTorneoWizard({ onFinish, initialData = null }) {
                   setData(prevData => {
                     let nextData = { ...prevData };
                     
-                    showSuggestModal.forEach((s, idx) => {
-                      const cb = document.getElementById(`sug-${idx}`);
-                      if (cb && cb.checked) {
-                        // Recalcular stats con los datos más recientes (incluyendo cambios previos en el loop)
-                        const currentStats = calculateSchedulingStats(
-                          nextData.horarios, 
-                          totalMatches, 
-                          nextData.numCanchas, 
-                          nextData.duracionPartido,
-                          nextData.margenEntrePartidos
-                        );
+                    const selected = showSuggestModal.filter((_, idx) => document.getElementById(`sug-${idx}`)?.checked);
 
-                        if (s.action === "ajustar_fecha") {
-                          nextData.fechaFin = estimateProjectedEndDate(nextData.fechaInicio, currentStats.estimatedWeeks);
-                        }
-                        
-                        if (s.action === "agregar_canchas") {
-                          const start = new Date(nextData.fechaInicio);
-                          const end = new Date(nextData.fechaFin);
-                          const availableWeeks = Math.max(1, Math.ceil((end - start) / (1000 * 60 * 60 * 24 * 7)));
-                          
-                          // Calcular capacidad necesaria para las semanas disponibles
-                          const neededCapacity = Math.ceil(currentStats.estimatedWeeks * currentStats.weeklyCapacity / availableWeeks);
-                          const matchesPerCancha = currentStats.weeklyCapacity / nextData.numCanchas || 1;
-                          nextData.numCanchas = Math.ceil(neededCapacity / matchesPerCancha);
-                        }
-                        
-                        if (s.action === "activar_dias") {
-                          const hCopy = [...nextData.horarios];
-                          const inactiveIdx = hCopy.findIndex(h => !h.activo);
-                          if (inactiveIdx !== -1) {
-                            hCopy[inactiveIdx] = { ...hCopy[inactiveIdx], activo: true };
-                            nextData.horarios = hCopy;
-                          }
-                        }
+                    selected.forEach(s => {
+                      if (s.action === "agregar_canchas") {
+                        nextData.numCanchas = s.value;
+                      }
 
-                        if (s.action === "ir_a_paso_4") {
-                          setStep(4);
+                      if (s.action === "activar_dias") {
+                        const hCopy = [...nextData.horarios];
+                        const inactiveIdx = hCopy.findIndex(h => !h.activo);
+                        if (inactiveIdx !== -1) {
+                          hCopy[inactiveIdx] = { ...hCopy[inactiveIdx], activo: true };
+                          nextData.horarios = hCopy;
                         }
                       }
+
+                      if (s.action === "ir_a_paso_4") {
+                        setStep(4);
+                      }
                     });
+
+                    // La fecha final va al último: depende de las canchas y días ya aplicados.
+                    if (selected.some(s => s.action === "ajustar_fecha")) {
+                      nextData.fechaFin = estimateFor(nextData, teams, structures).projectedEndDate ?? nextData.fechaFin;
+                    }
                     
                     return nextData;
                   });
@@ -1823,7 +1719,7 @@ export default function CrearTorneoWizard({ onFinish, initialData = null }) {
       }>
       <WizardHeader subtitle="Configura la competencia paso a paso" />
 
-      <WizardStepper step={step} labels={STEP_LABELS} onStepClick={setStep} />
+      <WizardStepper step={step} labels={STEP_LABELS} onStepClick={goToStep} />
 
       <AnimatePresence mode="wait">
         
@@ -1878,8 +1774,8 @@ export default function CrearTorneoWizard({ onFinish, initialData = null }) {
 
         {step === 3 && (
           <motion.div key="step3" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
-            <SummaryBar data={data} totalLoaded={totalLoaded} teams={teams} structures={structures} />
-            <div style={{ display: "grid", gridTemplateColumns: "240px 1fr 340px", gap: 24, alignItems: "start" }}>
+            <SummaryBar data={data} totalLoaded={totalLoaded} estimate={estimate} />
+            <div className={`${layouts.panes3} ${layouts.panes3Side340}`}>
               
               {/* SIDEBAR - CATEGORIAS */}
               <motion.div 
@@ -2097,6 +1993,7 @@ export default function CrearTorneoWizard({ onFinish, initialData = null }) {
                       <GroupsPlusFinalConfig
                         s={s}
                         tCount={tCount}
+                        math={estimate.categories.find(c => c.id === catId)?.math}
                         onUpdate={patch => updateStruct(catId, { ...patch, status: "configured" })}
                       />
                     )}
@@ -2108,8 +2005,10 @@ export default function CrearTorneoWizard({ onFinish, initialData = null }) {
               {(() => {
                 const tCount = teams[catId]?.length || 0;
                 if (tCount < 2) return <div />;
-                const s = structures[catId] || { format: "grupos_playoffs", groupsCount: 1, groupLegs: 1, qualifyPerGroup: 2, playoffLegs: 1, finalLegs: 1 };
-                const math = calculateTournamentMath(s, tCount);
+                const catEstimate = estimate.categories.find(c => c.id === catId);
+                const math = catEstimate?.math;
+                if (!math) return <div />;
+                const s = catEstimate.structure;
                 
                 return (
                   <div style={{ background: CARD, borderRadius: 20, border: `1px solid ${PALETTE.amberBorder}`, padding: 24 }}>
@@ -2142,27 +2041,26 @@ export default function CrearTorneoWizard({ onFinish, initialData = null }) {
 
                     {/* CALENDAR IMPACT */}
                     <div style={{ borderTop: "1px solid #F5E6D3", paddingTop: 16, marginTop: 16 }}>
-                      <div style={{ fontSize: 12, fontWeight: 700, color: MUTED, marginBottom: 12 }}>IMPACTO EN CALENDARIO</div>
-                      {(() => {
-                        const stats = calculateSchedulingStats(data.horarios, math.totalMatches);
-                        return (
-                          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                             <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}>
-                               <span style={{ color: HINT }}>Partidos / semana:</span>
-                               <span style={{ fontWeight: 700 }}>{stats.weeklyCapacity}</span>
-                             </div>
-                             <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}>
-                               <span style={{ color: HINT }}>Semanas estimadas:</span>
-                               <span style={{ fontWeight: 700 }}>{stats.estimatedWeeks}</span>
-                             </div>
-                             {stats.estimatedWeeks > 0 && stats.estimatedWeeks !== Infinity && (
-                               <div style={{ marginTop: 8, padding: "8px 12px", background: CARD, borderRadius: 8, fontSize: 11, color: CU, fontWeight: 600 }}>
-                                 Finalización aprox: {estimateProjectedEndDate(data.fechaInicio, stats.estimatedWeeks)}
-                               </div>
-                             )}
+                      <div style={{ fontSize: 12, fontWeight: 700, color: MUTED, marginBottom: 12 }}>IMPACTO EN EL CALENDARIO DEL TORNEO</div>
+                      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}>
+                          <span style={{ color: HINT }}>Capacidad / semana:</span>
+                          <span style={{ fontWeight: 700 }}>{estimate.weeklyCapacity}</span>
+                        </div>
+                        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}>
+                          <span style={{ color: HINT }}>Jornadas:</span>
+                          <span style={{ fontWeight: 700 }}>{estimate.jornadas}</span>
+                        </div>
+                        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}>
+                          <span style={{ color: HINT }}>Semanas estimadas:</span>
+                          <span style={{ fontWeight: 700 }}>{Number.isFinite(estimate.estimatedWeeks) ? estimate.estimatedWeeks : "Sin capacidad"}</span>
+                        </div>
+                        {estimate.projectedEndDate && (
+                          <div style={{ marginTop: 8, padding: "8px 12px", background: CARD, borderRadius: 8, fontSize: 11, color: CU, fontWeight: 600 }}>
+                            Finalización aprox: {estimate.projectedEndDate}
                           </div>
-                        );
-                      })()}
+                        )}
+                      </div>
                     </div>
                   </div>
                 );
@@ -2174,9 +2072,9 @@ export default function CrearTorneoWizard({ onFinish, initialData = null }) {
 
         {step === 2 && (
           <motion.div key="step3" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
-            <SummaryBar data={data} totalLoaded={totalLoaded} teams={teams} structures={structures} />
+            <SummaryBar data={data} totalLoaded={totalLoaded} estimate={estimate} />
 
-            <div style={{ display: "grid", gridTemplateColumns: "240px 1fr 300px", gap: 24, alignItems: "start" }}>
+            <div className={`${layouts.panes3} ${layouts.panes3Side300}`}>
               <motion.div 
                 variants={ANIM_VARIANTS.container}
                 initial="hidden"
@@ -2448,7 +2346,7 @@ export default function CrearTorneoWizard({ onFinish, initialData = null }) {
 
         {step === 4 && (
           <motion.div key="stepArbitros" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
-            <SummaryBar data={data} totalLoaded={totalLoaded} teams={teams} structures={structures} />
+            <SummaryBar data={data} totalLoaded={totalLoaded} estimate={estimate} />
             <RefereesStep
               referees={data.arbitros}
               nameInputRef={refereeNameRef}
@@ -2648,7 +2546,7 @@ export default function CrearTorneoWizard({ onFinish, initialData = null }) {
 
         {step === 5 && (
           <motion.div key="stepGroups" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
-            <SummaryBar data={data} totalLoaded={totalLoaded} teams={teams} structures={structures} />
+            <SummaryBar data={data} totalLoaded={totalLoaded} estimate={estimate} />
             <div style={{ background: CARD, borderRadius: 20, border: `1px solid ${BORDER}`, padding: 32, marginBottom: 24 }}>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 32 }}>
                 <div>
@@ -2665,12 +2563,12 @@ export default function CrearTorneoWizard({ onFinish, initialData = null }) {
                 </button>
               </div>
 
-              {data.categorias.map(cat => {
-                const s = structures[cat.id] || {};
+              {data.categorias.map((cat, catIndex) => {
+                const s = estimate.categories[catIndex].structure;
                 const tList = teams[cat.id] || [];
                 if (s.format !== "grupos_playoffs") return null;
 
-                const gCount = s.groupsCount || 1;
+                const gCount = s.groupsCount;
                 const groups = Array.from({ length: gCount }, (_, i) => ({
                   name: `Grupo ${String.fromCharCode(65 + i)}`,
                   teams: tList.filter((_, idx) => idx % gCount === i)
@@ -2788,23 +2686,12 @@ export default function CrearTorneoWizard({ onFinish, initialData = null }) {
                 initial="hidden"
                 animate="visible"
               >
-                {data.categorias.map((cat) => {
-                  const s = structures[cat.id] || {};
-                  const tList = teams[cat.id] || [];
+                {data.categorias.map((cat, catIndex) => {
+                  const s = estimate.categories[catIndex].structure;
                   const isCollapsed = collapsedCats[cat.id];
                   
-                  // Simple fixture generator for preview
-                  const generatePreviewMatches = () => {
-                    if (tList.length < 2) return [];
-                    const matches = [];
-                    const shuffled = [...tList];
-                    for (let i = 0; i < Math.min(shuffled.length - 1, 6); i += 2) {
-                      matches.push({ home: shuffled[i], away: shuffled[i+1] });
-                    }
-                    return matches;
-                  };
-  
-                  const previewMatches = generatePreviewMatches();
+                  const previewRounds = fixtures[catIndex].slice(0, PREVIEW_JORNADAS);
+                  const remainingRounds = estimate.categories[catIndex].rounds - previewRounds.length;
 
                 return (
                   <motion.div key={cat.id} variants={ANIM_VARIANTS.item} style={{ marginBottom: 20 }}>
@@ -2842,14 +2729,14 @@ export default function CrearTorneoWizard({ onFinish, initialData = null }) {
 
                         {/* Fixture Preview */}
                         <div style={{ marginBottom: 32 }}>
-                          <div style={{ fontSize: 14, fontWeight: 700, color: TEXT, marginBottom: 16 }}>Enfrentamientos previstos (Fase de Grupos)</div>
+                          <div style={{ fontSize: 14, fontWeight: 700, color: TEXT, marginBottom: 16 }}>Enfrentamientos previstos ({s.format === "eliminacion" ? "Primera ronda" : s.format === "todos_contra_todos" ? "Liga" : "Fase de Grupos"})</div>
                           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                            {previewMatches.length > 0 ? (
-                              [1, 2].map(j => (
-                                <div key={j} style={{ background: CARD, borderRadius: 16, padding: "16px 24px", border: `1px solid ${BORDER}` }}>
-                                  <div style={{ fontSize: 11, fontWeight: 700, color: MUTED, marginBottom: 12, letterSpacing: "0.05em" }}>JORNADA {j}</div>
+                            {previewRounds.length > 0 ? (
+                              previewRounds.map((round, ri) => (
+                                <div key={ri} style={{ background: CARD, borderRadius: 16, padding: "16px 24px", border: `1px solid ${BORDER}` }}>
+                                  <div style={{ fontSize: 11, fontWeight: 700, color: MUTED, marginBottom: 12, letterSpacing: "0.05em" }}>JORNADA {ri + 1}</div>
                                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24 }}>
-                                    {previewMatches.map((m, mi) => (
+                                    {round.map((m, mi) => (
                                       <div key={mi} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: BG, padding: "12px 16px", borderRadius: 12, border: `1px solid ${BORDER}`, boxShadow: "0 2px 4px rgba(0,0,0,0.02)" }}>
                                         <div style={{ flex: 1, textAlign: "right", fontWeight: 700, fontSize: 13 }}>{m.home.name}</div>
                                         <div style={{ padding: "0 16px", fontWeight: 900, color: CU, fontSize: 12 }}>VS</div>
@@ -2862,7 +2749,9 @@ export default function CrearTorneoWizard({ onFinish, initialData = null }) {
                             ) : (
                               <div style={{ padding: 40, textAlign: "center", color: HINT }}>Agrega equipos para ver el fixture tentativo</div>
                             )}
-                            <div style={{ textAlign: "center", padding: 12, color: HINT, fontSize: 12, fontStyle: "italic" }}>... y más partidos estimados según la estructura elegida</div>
+                            {remainingRounds > 0 && (
+                              <div style={{ textAlign: "center", padding: 12, color: HINT, fontSize: 12, fontStyle: "italic" }}>... y {remainingRounds} jornada(s) más según la estructura elegida</div>
+                            )}
                           </div>
                         </div>
 
@@ -2872,8 +2761,8 @@ export default function CrearTorneoWizard({ onFinish, initialData = null }) {
                             <div style={{ fontSize: 14, fontWeight: 700, color: TEXT, marginBottom: 20 }}>Esquema de Fase Final (Playoffs)</div>
                             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", position: "relative" }}>
                               {[
-                                { label: "Clasificación", desc: `${s.groupsCount || 2} grupos` },
-                                { label: s.faseFinal === "cuartos" ? "Cuartos" : s.faseFinal === "semis" ? "Semis" : "Final", desc: "Eliminación directa" },
+                                { label: "Clasificación", desc: `${s.groupsCount} grupos` },
+                                { label: estimate.categories[catIndex].math?.playoffStructure?.initialRound ?? "Final", desc: "Eliminación directa" },
                                 { label: "Gran Final", desc: "Campeón" }
                               ].map((step, si, arr) => (
                                 <React.Fragment key={si}>
@@ -2902,41 +2791,14 @@ export default function CrearTorneoWizard({ onFinish, initialData = null }) {
           </motion.div>
         )}
         {step === 6 && (() => {
-          const startDate = data.fechaInicio ? new Date(data.fechaInicio) : new Date();
-          
-          let maxRounds = 1;
-          const matchesPerCat = {};
-          let totalPartidosEstimados = 0;
-          
-          data.categorias.forEach(cat => {
-            const tCount = teams[cat.id]?.length || 0;
-            const s = structures[cat.id] || {};
-            let rounds = 1;
-            let mPerRound = 0;
-
-            if (s.format === 'todos_contra_todos') {
-              rounds = tCount % 2 === 0 ? tCount - 1 : tCount;
-              mPerRound = Math.floor(tCount / 2);
-            } else {
-              const teamsInGroup = Math.ceil(tCount / (s.groupsCount || 1));
-              const groupRounds = teamsInGroup % 2 === 0 ? teamsInGroup - 1 : teamsInGroup;
-              const playoffRounds = s.faseFinal === 'cuartos' ? 3 : s.faseFinal === 'semis' ? 2 : 1;
-              rounds = groupRounds + playoffRounds;
-              mPerRound = Math.floor(tCount / 2);
-            }
-            
-            if (rounds > maxRounds) maxRounds = rounds;
-            matchesPerCat[cat.id] = { rounds, mPerRound };
-            totalPartidosEstimados += (rounds * mPerRound);
-          });
-          
-          const stats = calculateSchedulingStats(data.horarios, totalPartidosEstimados, data.numCanchas, data.duracionPartido, data.margenEntrePartidos);
+          const maxRounds = estimate.jornadas;
+          const totalPartidosEstimados = estimate.totalMatches;
 
           return (
             <motion.div key="step6" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
-              <SummaryBar data={data} totalLoaded={totalLoaded} teams={teams} structures={structures} />
+              <SummaryBar data={data} totalLoaded={totalLoaded} estimate={estimate} />
               
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 320px", gap: 24, alignItems: "start", marginBottom: 24 }}>
+              <div className={`${layouts.panes2} ${layouts.panes2Side320}`} style={{ marginBottom: 24 }}>
                 {/* SECCIÓN PRINCIPAL: CALENDARIO ESTIMADO */}
                 <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
                   <div style={{ background: CARD, borderRadius: 20, border: `1px solid ${BORDER}`, padding: 32, boxShadow: ELEV }}>
@@ -3050,15 +2912,8 @@ export default function CrearTorneoWizard({ onFinish, initialData = null }) {
                               }
 
                               const j = card.num;
-                              const date = new Date(startDate);
-                              date.setDate(startDate.getDate() + ((j - 1) * 7));
-                              const endD = new Date(date);
-                              endD.setDate(date.getDate() + 6);
-                              
-                              const matchesThisRound = data.categorias.reduce((acc, cat) => {
-                                const info = matchesPerCat[cat.id];
-                                return acc + (j <= info.rounds ? info.mPerRound : 0);
-                              }, 0);
+                              const jornadaWindow = estimate.windows[j - 1];
+                              const matchesThisRound = jornadaWindow.matches;
 
                               const isSelected = currentSelected === j;
 
@@ -3089,7 +2944,7 @@ export default function CrearTorneoWizard({ onFinish, initialData = null }) {
                                 >
                                   <div style={{ fontSize: 13, fontWeight: 700, color: isSelected ? CU : TEXT, marginBottom: 4 }}>Jornada {j}</div>
                                   <div style={{ fontSize: 10, fontWeight: 600, color: MUTED, marginBottom: 6 }}>
-                                    {date.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })} — {endD.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}
+                                    {windowLabel(jornadaWindow)}
                                   </div>
                                   <div style={{ fontSize: 10, color: HINT, lineHeight: 1.2 }}>
                                     {matchesThisRound} partidos
@@ -3135,13 +2990,7 @@ export default function CrearTorneoWizard({ onFinish, initialData = null }) {
                         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                           <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>Partidos de la Jornada {selectedJornada || 1}</h3>
                           <span style={{ fontSize: 13, color: MUTED, fontWeight: 600 }}>
-                            {(() => {
-                              const d = new Date(startDate);
-                              d.setDate(d.getDate() + (((selectedJornada || 1) - 1) * 7));
-                              const ed = new Date(d);
-                              ed.setDate(d.getDate() + 6);
-                              return `${d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })} — ${ed.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}`;
-                            })()}
+                            {windowLabel(estimate.windows[(selectedJornada || 1) - 1])}
                           </span>
                         </div>
                         <div style={{ display: "flex", gap: 8 }}>
@@ -3159,11 +3008,12 @@ export default function CrearTorneoWizard({ onFinish, initialData = null }) {
 
                       <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                         {data.categorias.map((cat, catIndex) => {
-                          const info = matchesPerCat[cat.id];
+                          const info = estimate.categories[catIndex];
                           const j = selectedJornada || 1;
-                          if (j > info.rounds) return null;
+                          const jornadaMatches = info.matchesByRound[j - 1] ?? 0;
+                          if (jornadaMatches === 0) return null;
                           
-                          const tList = teams[cat.id] || [];
+                          const fixtureRound = fixtures[catIndex][j - 1] || [];
                           const isCollapsed = collapsedCats[cat.id] === undefined ? catIndex !== 0 : collapsedCats[cat.id];
                           
                           return (
@@ -3175,16 +3025,16 @@ export default function CrearTorneoWizard({ onFinish, initialData = null }) {
                                 <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                                   <div style={{ width: 8, height: 8, borderRadius: "50%", background: CU }} />
                                   <span style={{ fontSize: 13, fontWeight: 700, color: TEXT }}>{cat.nombre}</span>
-                                  <span style={{ fontSize: 11, color: HINT }}>({info.mPerRound} partidos)</span>
+                                  <span style={{ fontSize: 11, color: HINT }}>({jornadaMatches} partidos)</span>
                                 </div>
                                 <ChevronRight size={16} color={HINT} style={{ transform: isCollapsed ? "rotate(0deg)" : "rotate(90deg)", transition: "transform 0.2s" }} />
                               </div>
 
                               {!isCollapsed && (
-                                <div style={{ background: BG }}>
+                                <div style={{ background: BG, overflowX: "auto" }}>
                                   <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
                                     <thead>
-                                      <tr style={{ textAlign: "left", color: HINT, borderBottom: `1px solid ${BORDER}`, background: "#FAFAF8" }}>
+                                      <tr style={{ textAlign: "left", color: HINT, borderBottom: `1px solid ${BORDER}`, background: PALETTE.bgElevated }}>
                                         <th style={{ padding: "10px 16px", fontWeight: 600 }}>Fecha y hora</th>
                                         <th style={{ padding: "10px 16px", fontWeight: 600 }}>Cancha</th>
                                         <th style={{ padding: "10px 16px", fontWeight: 600 }}>Local</th>
@@ -3196,65 +3046,31 @@ export default function CrearTorneoWizard({ onFinish, initialData = null }) {
                                       </tr>
                                     </thead>
                                     <tbody>
-                                      {Array.from({ length: Math.min(info.mPerRound, 5) }).map((_, mi) => {
-                                        const hIdx = (mi * 2) % tList.length;
-                                        const aIdx = (mi * 2 + 1) % tList.length;
-                                        
-                                        const currentActiveHorarios = (data.horarios || []).filter(h => h.activo === true);
-                                        const numCanchas = data.numCanchas || 1;
-                                        const duracion = data.duracionPartido || 60;
-                                        const margen = data.margenEntrePartidos || 0;
-                                        const slotTotal = duracion + margen;
-                                        
-                                        let remaining = mi;
-                                        let dayInfo = { dia: "Lun", inicio: "08:00", cancha: 1 };
-                                        
-                                        if (currentActiveHorarios.length > 0) {
-                                          for (const h of currentActiveHorarios) {
-                                            const [h1, m1] = h.inicio.split(":").map(Number);
-                                            const [h2, m2] = h.fin.split(":").map(Number);
-                                            const totalMins = (h2 * 60 + m2) - (h1 * 60 + m1);
-                                            const slotsPerDay = Math.max(1, Math.floor(totalMins / slotTotal));
-                                            const capacityPerDay = slotsPerDay * numCanchas;
-
-                                            if (remaining < capacityPerDay) {
-                                              const timeSlotIdx = Math.floor(remaining / numCanchas);
-                                              const fieldIdx = (remaining % numCanchas) + 1;
-                                              const startMins = h1 * 60 + m1 + (timeSlotIdx * slotTotal);
-                                              const hh = Math.floor(startMins / 60);
-                                              const mm = startMins % 60;
-                                              dayInfo = { dia: h.dia.slice(0,3), inicio: `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`, cancha: fieldIdx };
-                                              break;
-                                            }
-                                            remaining -= capacityPerDay;
-                                          }
-                                        }
-
-                                        const d = new Date(startDate);
-                                        d.setDate(d.getDate() + (((selectedJornada || 1) - 1) * 7));
-                                        const dateStr = d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+                                      {Array.from({ length: Math.min(jornadaMatches, 5) }).map((_, mi) => {
+                                        const slot = slotForMatch(estimate, j, catIndex, mi);
+                                        const match = fixtureRound[mi];
 
                                         return (
                                           <tr key={mi} style={{ borderBottom: `1px solid ${BORDER}` }}>
                                             <td style={{ padding: "12px 16px" }}>
-                                              <div style={{ fontWeight: 600, color: TEXT }}>{dayInfo.dia} {dateStr}</div>
-                                              <div style={{ fontWeight: 700, color: TEXT }}>{dayInfo.inicio}</div>
+                                              <div style={{ fontWeight: 600, color: TEXT }}>{slot ? slotDayLabel(slot) : "—"}</div>
+                                              <div style={{ fontWeight: 700, color: TEXT }}>{slot?.inicio ?? "--:--"}</div>
                                             </td>
                                             <td style={{ padding: "12px 16px" }}>
-                                              <div style={{ fontWeight: 700, color: TEXT }}>C{dayInfo.cancha}</div>
-                                              <div style={{ fontSize: 10, color: HINT }}>Cancha {dayInfo.cancha}</div>
+                                              <div style={{ fontWeight: 700, color: TEXT }}>{slot ? `C${slot.cancha}` : "—"}</div>
+                                              <div style={{ fontSize: 10, color: HINT }}>{slot ? `Cancha ${slot.cancha}` : "Sin cancha"}</div>
                                             </td>
                                             <td style={{ padding: "12px 16px" }}>
                                               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                                                 <div style={{ width: 20, height: 20, borderRadius: 4, background: BG, border: `1px solid ${BORDER}`, display: "flex", alignItems: "center", justifyContent: "center" }}><Shield size={10} color={CU} /></div>
-                                                <span style={{ fontWeight: 700, color: TEXT }}>{tList[hIdx]?.name || "Local"}</span>
+                                                <span style={{ fontWeight: 700, color: TEXT }}>{match?.home.name ?? "Por definir"}</span>
                                               </div>
                                             </td>
                                             <td style={{ padding: "12px 16px", textAlign: "center", fontSize: 10, fontWeight: 900, color: PALETTE.amber }}>vs</td>
                                             <td style={{ padding: "12px 16px" }}>
                                               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                                                 <div style={{ width: 20, height: 20, borderRadius: 4, background: BG, border: `1px solid ${BORDER}`, display: "flex", alignItems: "center", justifyContent: "center" }}><Shield size={10} color={CU} /></div>
-                                                <span style={{ fontWeight: 700, color: TEXT }}>{tList[aIdx]?.name || "Visitante"}</span>
+                                                <span style={{ fontWeight: 700, color: TEXT }}>{match?.away.name ?? "Por definir"}</span>
                                               </div>
                                             </td>
                                             <td style={{ padding: "12px 16px", color: MUTED, fontWeight: 600 }}>—</td>
@@ -3269,10 +3085,10 @@ export default function CrearTorneoWizard({ onFinish, initialData = null }) {
                                       })}
                                     </tbody>
                                   </table>
-                                  {info.mPerRound > 5 && (
+                                  {jornadaMatches > 5 && (
                                     <div style={{ padding: "12px", textAlign: "center", borderTop: `1px solid ${BORDER}` }}>
                                       <button style={{ background: "none", border: `1px solid ${BORDER}`, borderRadius: 8, padding: "8px 16px", fontSize: 12, fontWeight: 700, color: TEXT, cursor: "pointer", transition: "all 0.2s" }} onMouseEnter={e => e.currentTarget.style.background = BG} onMouseLeave={e => e.currentTarget.style.background = "none"}>
-                                        Ver todos los partidos de {cat.nombre} ({info.mPerRound})
+                                        Ver todos los partidos de {cat.nombre} ({jornadaMatches})
                                       </button>
                                     </div>
                                   )}
@@ -3348,15 +3164,19 @@ export default function CrearTorneoWizard({ onFinish, initialData = null }) {
                     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
                       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}>
                         <span style={{ color: MUTED, fontWeight: 600 }}>Fecha inicio torneo</span>
-                        <span style={{ fontWeight: 700, color: TEXT }}>{data.fechaInicio ? new Date(data.fechaInicio).toLocaleDateString('es-ES') : '--/--/----'}</span>
+                        <span style={{ fontWeight: 700, color: TEXT }}>{data.fechaInicio ? parseDateOnly(data.fechaInicio).toLocaleDateString('es-ES') : '--/--/----'}</span>
                       </div>
                       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}>
                         <span style={{ color: MUTED, fontWeight: 600 }}>Fecha fin torneo</span>
-                        <span style={{ fontWeight: 700, color: TEXT }}>{data.fechaFin ? new Date(data.fechaFin).toLocaleDateString('es-ES') : '--/--/----'}</span>
+                        <span style={{ fontWeight: 700, color: TEXT }}>{data.fechaFin ? parseDateOnly(data.fechaFin).toLocaleDateString('es-ES') : '--/--/----'}</span>
                       </div>
                       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}>
                         <span style={{ color: MUTED, fontWeight: 600 }}>Duración estimada</span>
-                        <span style={{ fontWeight: 700, color: TEXT }}>{stats.estimatedWeeks * 7} días</span>
+                        <span style={{ fontWeight: 700, color: TEXT }}>{estimate.durationDays} días</span>
+                      </div>
+                      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}>
+                        <span style={{ color: MUTED, fontWeight: 600 }}>Final proyectado</span>
+                        <span style={{ fontWeight: 700, color: TEXT }}>{estimate.projectedEndDate ? parseDateOnly(estimate.projectedEndDate).toLocaleDateString('es-ES') : '--/--/----'}</span>
                       </div>
                       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}>
                         <span style={{ color: MUTED, fontWeight: 600 }}>Promedio partidos por jornada</span>
@@ -3374,9 +3194,7 @@ export default function CrearTorneoWizard({ onFinish, initialData = null }) {
                     <h3 style={{ margin: "0 0 20px", fontSize: 14, fontWeight: 700, color: TEXT }}>Acciones en este paso</h3>
                     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                       {[
-                        { icon: Clock, label: "Ajustar horarios", onClick: () => setStep(5) },
-                        { icon: Zap, label: "Regenerar calendario", onClick: () => showToast("Regenerando calendario...", "info") },
-                        { icon: Save, label: "Guardar borrador", onClick: () => showToast("Borrador guardado", "success") }
+                        { icon: Clock, label: "Ajustar horarios", onClick: () => setStep(1) }
                       ].map((action, i) => (
                         <button key={i} onClick={action.onClick} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px", background: BG, borderRadius: 12, border: `1px solid ${BORDER}`, cursor: "pointer", transition: "all 0.2s" }} onMouseEnter={e => e.currentTarget.style.borderColor = CU_BOR} onMouseLeave={e => e.currentTarget.style.borderColor = BORDER}>
                           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -3410,7 +3228,7 @@ export default function CrearTorneoWizard({ onFinish, initialData = null }) {
               variants={ANIM_VARIANTS.container}
               initial="hidden"
               animate="visible"
-              style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr 1fr", gap: 12, marginBottom: 32 }}
+              className={layouts.stats}
             >
                <motion.div variants={ANIM_VARIANTS.item}><InfoBox icon={Calendar} label="Inicio" value={data.fechaInicio} /></motion.div>
                <motion.div variants={ANIM_VARIANTS.item}><InfoBox icon={Calendar} label="Finalización" value={data.fechaFin} /></motion.div>
@@ -3419,7 +3237,7 @@ export default function CrearTorneoWizard({ onFinish, initialData = null }) {
                <motion.div variants={ANIM_VARIANTS.item}><InfoBox icon={Bookmark} label="Estado" value={<span style={{ color: PALETTE.success }}>Listo para crear</span>} /></motion.div>
             </motion.div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 380px", gap: 24, alignItems: "start" }}>
+            <div className={`${layouts.panes2} ${layouts.panes2Side380}`}>
               <div style={{ background: CARD, borderRadius: 20, border: `1px solid ${BORDER}`, padding: "24px 0" }}>
                 <div style={{ padding: "0 24px", display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 20 }}>
                   <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>Resumen de categorías y estructura</h3>
@@ -3443,11 +3261,12 @@ export default function CrearTorneoWizard({ onFinish, initialData = null }) {
                       initial="hidden"
                       animate="visible"
                     >
-                      {data.categorias.map(c => {
-                        const s = structures[c.id] || {};
-                        const isConfig = s.status === "configured";
+                      {data.categorias.map((c, ci) => {
+                        const categoryEstimate = estimate.categories[ci];
+                        const s = categoryEstimate.structure;
+                        const isConfig = structures[c.id]?.status === "configured";
                         const tCount = teams[c.id]?.length || 0;
-                        const math = isConfig ? calculateTournamentMath(s, tCount) : { totalMatches: 0 };
+                        const categoryMatches = categoryEstimate.totalMatches;
                         
                         return (
                           <motion.tr 
@@ -3458,9 +3277,9 @@ export default function CrearTorneoWizard({ onFinish, initialData = null }) {
                             <td style={{ padding: "14px 24px", fontWeight: 700, color: CU, whiteSpace: "nowrap" }}>{c.nombre}</td>
                             <td style={{ padding: "14px 10px", whiteSpace: "nowrap" }}>{tCount} equipos</td>
                             <td style={{ padding: "14px 10px", whiteSpace: "nowrap" }}>{FASE_OPTIONS.find(f => f.id === s.format)?.label}</td>
-                            <td style={{ padding: "14px 10px", whiteSpace: "nowrap" }}>{s.format === "grupos_playoffs" ? `${s.groupsCount || 1} grupos` : `${s.groupLegs || 1} vuelta(s)`}</td>
-                            <td style={{ padding: "14px 10px", whiteSpace: "nowrap" }}>{s.format === "grupos_playoffs" ? `${s.qualifyPerGroup || 2} por grupo` : (s.faseFinal || "—")}</td>
-                            <td style={{ padding: "14px 10px", fontWeight: 700 }}>{math.totalMatches}</td>
+                            <td style={{ padding: "14px 10px", whiteSpace: "nowrap" }}>{s.format === "grupos_playoffs" ? `${s.groupsCount} grupos` : `${s.groupLegs} vuelta(s)`}</td>
+                            <td style={{ padding: "14px 10px", whiteSpace: "nowrap" }}>{s.format === "grupos_playoffs" ? `${s.qualifyPerGroup} por grupo` : "—"}</td>
+                            <td style={{ padding: "14px 10px", fontWeight: 700 }}>{categoryMatches}</td>
                             <td style={{ padding: "14px 24px" }}>
                               <div style={{ fontSize: 10, fontWeight: 700, background: isConfig ? PALETTE.successDim : PALETTE.amberDim, color: isConfig ? PALETTE.success : PALETTE.amber, padding: "4px 8px", borderRadius: 6, display: "inline-flex", alignItems: "center", gap: 4 }}>
                                 {isConfig ? "COMPLETA" : "FALTA CONFIG"} {isConfig && <CheckCircle size={10} />}
@@ -3486,16 +3305,16 @@ export default function CrearTorneoWizard({ onFinish, initialData = null }) {
                     <SummaryRow lab="Árbitros registrados" val={data.arbitros.length} />
                     <SummaryRow lab="Total partidos" val={totalMatches} />
                     {(() => {
-                      const stats = calculateSchedulingStats(data.horarios, totalMatches, data.numCanchas, data.duracionPartido, data.margenEntrePartidos);
-                      const projected = estimateProjectedEndDate(data.fechaInicio, stats.estimatedWeeks);
-                      const suggestions = getFeasibilitySuggestions(data, stats);
-                      const isOverdue = projected > data.fechaFin;
+                      const stats = estimate;
+                      const projected = estimate.projectedEndDate;
+                      const suggestions = getFeasibilitySuggestions(data, estimate);
+                      const isOverdue = isProjectionOverdue(estimate, data.fechaFin);
 
                       return (
                         <>
-                          <SummaryRow lab="Partidos / semana" val={stats.weeklyCapacity} />
-                          <SummaryRow lab="Duración estimada" val={`${stats.estimatedWeeks} semanas`} />
-                          <SummaryRow lab="Final proyectado" val={<span style={{ color: isOverdue ? PALETTE.danger : CU, fontWeight: 700 }}>{projected}</span>} />
+                          <SummaryRow lab="Capacidad / semana" val={stats.weeklyCapacity} />
+                          <SummaryRow lab="Duración estimada" val={Number.isFinite(stats.estimatedWeeks) ? `${stats.estimatedWeeks} semanas` : "Sin capacidad"} />
+                          <SummaryRow lab="Final proyectado" val={<span style={{ color: isOverdue ? PALETTE.danger : CU, fontWeight: 700 }}>{projected ?? "—"}</span>} />
                           <div style={{ marginTop: 12, borderTop: `1px solid ${BORDER}`, paddingTop: 12 }}>
                             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
                               <span style={{ fontSize: 13, color: MUTED }}>Capacidad de Árbitros</span>
