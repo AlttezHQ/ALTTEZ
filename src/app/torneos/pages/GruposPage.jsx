@@ -7,7 +7,7 @@ import ModuleEmptyState from "../components/shared/ModuleEmptyState";
 import { showToast } from "../../../shared/ui/Toast";
 import { calculateGroupStandings, applyTiebreakers, canCloseGroupStage, canGenerateKnockout, getQualifiedTeams, generateKnockoutBracket, DEFAULT_TIEBREAKERS, DEFAULT_POINTS_CONFIG } from "../utils/competitionEngine";
 
-const CU=PALETTE.bronce,CU_DIM=PALETTE.bronceDim,CU_BOR=PALETTE.bronceBorder,CARD=PALETTE.surface,BG=PALETTE.bg,TEXT=PALETTE.text,MUTED=PALETTE.textMuted,HINT=PALETTE.textHint,BORDER=PALETTE.border,ELEV=ELEVATION?.card??"0 10px 28px rgba(23,26,28,0.07)",FONT="'Manrope',-apple-system,sans-serif",EASE=[0.22,1,0.36,1];
+const CU=PALETTE.bronce,CU_DIM=PALETTE.bronceDim,CU_BOR=PALETTE.bronceBorder,CARD=PALETTE.surface,BG=PALETTE.bg,TEXT=PALETTE.text,MUTED=PALETTE.textMuted,HINT=PALETTE.textHint,BORDER=PALETTE.border,ELEV=ELEVATION?.card??"0 10px 28px rgba(23,26,28,0.07)",FONT="var(--font-inter), system-ui, sans-serif",EASE=[0.22,1,0.36,1];
 
 function StandingsTable({rows,qualifyCount}){
   const H=["#","Equipo","PJ","PG","PE","PP","GF","GC","DG","PTS"];

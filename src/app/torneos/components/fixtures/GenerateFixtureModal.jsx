@@ -9,7 +9,7 @@ const BG = PALETTE.bg;
 const TEXT = PALETTE.text;
 const MUTED = PALETTE.textMuted;
 const BORDER = PALETTE.border;
-const FONT = "'Manrope', -apple-system, BlinkMacSystemFont, sans-serif";
+const FONT = "var(--font-inter), system-ui, sans-serif";
 
 function estimateRoundRobinMatches(teamCount, groupCount = 1, legs = 1) {
   if (teamCount < 2) return 0;

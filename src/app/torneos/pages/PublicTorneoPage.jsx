@@ -16,7 +16,7 @@ const CARD = PALETTE.surface;
 const TEXT = PALETTE.text;
 const MUTED = PALETTE.textMuted;
 const BORDER = PALETTE.border;
-const FONT = "'Manrope', -apple-system, BlinkMacSystemFont, sans-serif";
+const FONT = "var(--font-inter), system-ui, sans-serif";
 
 function BracketNode({ match, equipos }) {
   if (!match) return <div style={{ width: 200, height: 60 }} />;

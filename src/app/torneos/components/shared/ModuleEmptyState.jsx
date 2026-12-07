@@ -7,7 +7,7 @@ const CU_DIM = PALETTE.bronceDim;
 const CU_BOR = PALETTE.bronceBorder;
 const TEXT   = PALETTE.text;
 const MUTED  = PALETTE.textMuted;
-const FONT   = "'Manrope', -apple-system, BlinkMacSystemFont, sans-serif";
+const FONT   = "var(--font-inter), system-ui, sans-serif";
 const EASE   = [0.22, 1, 0.36, 1];
 
 /**

@@ -15,7 +15,10 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check:tokens": "node scripts/check-torneos-tokens.mjs"
+    "tokens:generate": "node scripts/generate-torneos-tokens.mjs",
+    "check:tokens": "node scripts/check-torneos-tokens.mjs && node scripts/generate-torneos-tokens.mjs --check",
+    "check:colors": "node scripts/check-torneos-colors.mjs",
+    "check:torneos": "npm run check:tokens && npm run check:colors"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.106.1",

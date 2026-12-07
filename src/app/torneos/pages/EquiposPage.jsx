@@ -32,7 +32,7 @@ const TEXT = PALETTE.text;
 const MUTED = PALETTE.textMuted;
 const BORDER = PALETTE.border;
 const HINT = PALETTE.textHint;
-const FONT = "'Manrope', -apple-system, BlinkMacSystemFont, sans-serif";
+const FONT = "var(--font-inter), system-ui, sans-serif";
 const EASE = [0.22, 1, 0.36, 1];
 
 function EquipoModal({ isOpen, onClose, onSave, initialData = null }) {

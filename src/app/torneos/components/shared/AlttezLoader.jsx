@@ -1,7 +1,7 @@
 import { motion } from "framer-motion";
 import { PALETTE } from "../../../../shared/tokens/palette";
 
-const FONT = "'Manrope', -apple-system, BlinkMacSystemFont, sans-serif";
+const FONT = "var(--font-inter), system-ui, sans-serif";
 
 export default function AlttezLoader({ text = "Cargando...", fullScreen = false }) {
   const content = (

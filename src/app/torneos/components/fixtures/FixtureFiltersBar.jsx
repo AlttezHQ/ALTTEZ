@@ -5,7 +5,7 @@ const CARD = PALETTE.surface;
 const MUTED = PALETTE.textMuted;
 const BORDER = PALETTE.border;
 const BG = PALETTE.bg;
-const FONT = "'Manrope', -apple-system, BlinkMacSystemFont, sans-serif";
+const FONT = "var(--font-inter), system-ui, sans-serif";
 
 const inputStyle = {
   width: "100%",

@@ -22,7 +22,7 @@ const MUTED  = PALETTE.textMuted;
 const HINT   = PALETTE.textHint;
 const BORDER = PALETTE.border;
 const ELEV   = ELEVATION?.card ?? "0 10px 28px rgba(23,26,28,0.07)";
-const FONT   = "'Manrope', -apple-system, BlinkMacSystemFont, sans-serif";
+const FONT   = "var(--font-inter), system-ui, sans-serif";
 const EASE   = [0.22, 1, 0.36, 1];
 
 // ── MatchNode ──────────────────────────────────────────────────────────────────

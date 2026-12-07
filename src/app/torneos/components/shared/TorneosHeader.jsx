@@ -12,6 +12,7 @@ import {
   ArrowRight,
   FolderSearch,
 } from "lucide-react";
+import ThemeToggle from "../../theme/ThemeToggle";
 import { PALETTE, ELEVATION } from "../../../../shared/tokens/palette";
 
 const CARD = PALETTE.surface;
@@ -241,6 +242,8 @@ export default function TorneosHeader({
             {searchOpen ? <X size={20} /> : <Search size={20} />}
           </motion.button>
         </div>
+
+        <ThemeToggle />
 
         <div ref={notifRef} style={{ position: "relative" }}>
           <motion.button
