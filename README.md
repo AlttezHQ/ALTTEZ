@@ -1,6 +1,6 @@
 # ALTTEZ
 
-Repositorio privado del ecosistema operativo deportivo ALTTEZ.
+Repositorio del ecosistema operativo deportivo ALTTEZ. El repositorio es público: no incluyas claves, URLs privadas ni datos reales en commits, issues ni PR.
 
 ## Desarrollo Local
 
