@@ -3,6 +3,10 @@
 > Single source of truth for generating ALTTEZ screens in Google Stitch.
 > Encodes Manual de Marca ALTTEZ v1.1. Every screen — marketing site and product —
 > must obey this document. When code and this file disagree, this file wins.
+>
+> **Excepción:** en `/torneos/**`, `/t/**` y `/auth/**` (y en `/` cuando la pantalla pertenezca a Torneos)
+> prevalece `src/app/torneos/IDENTITY.md`: tema claro y oscuro, Sora + Inter + JetBrains Mono,
+> azul para acciones y cobre solo como firma. Lo que contradiga eso en este archivo no aplica a Torneos.
 
 ---
 
