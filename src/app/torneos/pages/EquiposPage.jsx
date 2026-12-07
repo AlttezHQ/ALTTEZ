@@ -10,7 +10,7 @@ import {
   Users,
   X,
 } from "lucide-react";
-import * as XLSX from "xlsx";
+import { readSpreadsheetRows, rowsToObjects, SpreadsheetError } from "../../../shared/utils/spreadsheet";
 import ConfirmModal from "../../../shared/ui/ConfirmModal";
 import { PALETTE, ELEVATION } from "../../../shared/tokens/palette";
 import { showToast } from "../../../shared/ui/Toast";
@@ -218,7 +218,7 @@ function ImportModal({ isOpen, onClose, onImport }) {
           <Upload size={32} color={CU} style={{ marginBottom: 12 }} />
           <div style={{ fontSize: 13, fontWeight: 700, color: TEXT }}>Selecciona tu archivo</div>
           <div style={{ fontSize: 11, color: MUTED, marginTop: 4 }}>Haz clic o arrastra el archivo aqui</div>
-          <input id="file-import" type="file" hidden accept=".xlsx,.xls,.csv" onChange={(event) => onImport(event.target.files?.[0])} />
+          <input id="file-import" type="file" hidden accept=".xlsx,.csv" onChange={(event) => onImport(event.target.files?.[0])} />
         </div>
 
         <div style={{ marginTop: 24, display: "flex", justifyContent: "flex-end" }}>
@@ -602,44 +602,39 @@ export default function EquiposPage({ torneoId, onGoTorneos }) {
     if (!file) return;
     showToast(`Procesando ${file.name}...`, "info");
 
-    const reader = new FileReader();
-    reader.onload = async (event) => {
-      try {
-        const data = new Uint8Array(event.target.result);
-        const workbook = XLSX.read(data, { type: "array" });
-        const firstSheetName = workbook.SheetNames[0];
-        const worksheet = workbook.Sheets[firstSheetName];
-        const json = XLSX.utils.sheet_to_json(worksheet);
+    try {
+      const json = rowsToObjects(await readSpreadsheetRows(file));
 
-        if (json.length === 0) {
-          showToast("El archivo esta vacio", "error");
-          return;
-        }
-
-        let count = 0;
-        for (const row of json) {
-          const nombre = row.Nombre || row.nombre || row.NOMBRE || row.Equipo || row.EQUIPO;
-          const grupo = row.Categoria || row["Categoría"] || row.categoria || row.Grupo || row.grupo;
-          const delegado = row.Delegado || row.delegado || row.Contacto || row.contacto;
-
-          if (nombre) {
-            await agregarEquipo(torneoActivoId, {
-              nombre: String(nombre).trim(),
-              grupo: grupo ? String(grupo).trim() : "",
-              delegado: delegado ? String(delegado).trim() : "",
-            });
-            count += 1;
-          }
-        }
-
-        setImportOpen(false);
-        showToast(`Se importaron ${count} equipos con exito`, "success");
-      } catch (error) {
-        console.error("Error importando archivo:", error);
-        showToast("Error al leer el archivo. Asegurate de que sea Excel o CSV.", "error");
+      if (json.length === 0) {
+        showToast("El archivo esta vacio", "error");
+        return;
       }
-    };
-    reader.readAsArrayBuffer(file);
+
+      let count = 0;
+      for (const row of json) {
+        const nombre = row.Nombre || row.nombre || row.NOMBRE || row.Equipo || row.EQUIPO;
+        const grupo = row.Categoria || row["Categoría"] || row.categoria || row.Grupo || row.grupo;
+        const delegado = row.Delegado || row.delegado || row.Contacto || row.contacto;
+
+        if (nombre) {
+          await agregarEquipo(torneoActivoId, {
+            nombre: String(nombre).trim(),
+            grupo: grupo ? String(grupo).trim() : "",
+            delegado: delegado ? String(delegado).trim() : "",
+          });
+          count += 1;
+        }
+      }
+
+      setImportOpen(false);
+      showToast(`Se importaron ${count} equipos con exito`, "success");
+    } catch (error) {
+      console.error("Error importando archivo:", error);
+      showToast(
+        error instanceof SpreadsheetError ? error.message : "Error al leer el archivo. Asegurate de que sea Excel o CSV.",
+        "error",
+      );
+    }
   };
 
   const handleAction = (id, action) => {
