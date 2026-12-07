@@ -119,6 +119,7 @@ export async function savePartidos(torneoId, partidos) {
   if (!isSupabaseReady) return { ok: false };
   const rows = partidos.map(p => ({
     id: p.id, torneo_id: torneoId,
+    categoria_id: p.categoriaId ?? null,
     fase: p.fase, ronda: p.ronda, grupo: p.grupo,
     equipo_local_id: p.equipoLocalId,
     equipo_visita_id: p.equipoVisitaId,
@@ -547,7 +548,8 @@ function mapEquipo(r) {
 
 function mapPartido(r) {
   return {
-    id: r.id, torneoId: r.torneo_id, fase: r.fase, ronda: r.ronda, grupo: r.grupo,
+    id: r.id, torneoId: r.torneo_id, categoriaId: r.categoria_id ?? null,
+    fase: r.fase, ronda: r.ronda, grupo: r.grupo,
     equipoLocalId: r.equipo_local_id, equipoVisitaId: r.equipo_visita_id,
     golesLocal: r.goles_local, golesVisita: r.goles_visita, estado: r.estado,
     status: normalizeMatchStatus(r.status ?? r.estado),
