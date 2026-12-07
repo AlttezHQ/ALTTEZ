@@ -34,6 +34,12 @@
   animation: sheet-in var(--tz-motion-slow) var(--tz-motion-ease);
 }
 
+/* Radix pone tabindex=-1 y index.css da inline-flex en fila a todo [tabindex]. */
+.content[tabindex] {
+  display: block;
+  min-height: 0;
+}
+
 .content[data-state="closed"] {
   animation: sheet-out var(--tz-motion-fast) var(--tz-motion-ease) forwards;
 }

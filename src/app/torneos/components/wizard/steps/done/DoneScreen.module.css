@@ -46,27 +46,35 @@
 }
 
 .metric {
-  display: flex;
+  display: grid;
   min-width: 0;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: "value icon" "label label";
   align-items: center;
-  gap: var(--tz-space-2);
+  gap: var(--tz-space-1) var(--tz-space-2);
   padding: var(--tz-space-3) var(--tz-space-3) var(--tz-space-3) 0;
 }
 
 .metricIcon {
+  grid-area: icon;
   width: 18px;
   height: 18px;
-  flex: 0 0 auto;
   color: var(--tz-text-tertiary);
 }
 
 .metricValue {
+  grid-area: value;
   color: var(--tz-signature);
   font-family: var(--tz-font-mono);
-  font-size: clamp(1.125rem, 2.6vw, 1.5rem);
+  font-size: var(--tz-text-2xl);
   font-variant-numeric: tabular-nums;
-  line-height: 1.25;
-  overflow-wrap: anywhere;
+  line-height: 1.1;
+}
+
+.metricLabel {
+  grid-area: label;
+  color: var(--tz-text-secondary);
+  font-size: var(--tz-text-sm);
 }
 
 .dateLine {

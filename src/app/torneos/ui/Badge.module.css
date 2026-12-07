@@ -49,6 +49,7 @@
 }
 
 .dot {
+  flex: none;
   width: var(--tz-space-2);
   height: var(--tz-space-2);
   margin: 0 1px;

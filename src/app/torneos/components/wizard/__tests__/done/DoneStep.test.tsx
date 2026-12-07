@@ -42,10 +42,11 @@ describe("DoneScreen", () => {
     expect(markup).not.toContain("<h1");
     expect(markup).toContain("Copa del Barrio");
     expect(markup).toContain("Borrador");
-    expect(markup).toContain("8 equipos");
-    expect(markup).toContain("2 categorías");
-    expect(markup).toContain("15 partidos");
-    expect(markup).toContain("5 jornadas");
+    const text = markup.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    expect(text).toMatch(/\b8 equipos\b/);
+    expect(text).toMatch(/\b2 categorías\b/);
+    expect(text).toMatch(/\b15 partidos\b/);
+    expect(text).toMatch(/\b5 jornadas\b/);
     expect(markup).toContain("1 mar 2027 al 30 abr 2027");
     expect(markup).toContain("Hoy solo tú puedes ver este torneo.");
     expect(markup).toContain("Publicar torneo");

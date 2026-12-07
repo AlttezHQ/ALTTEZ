@@ -2,7 +2,6 @@ import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { ArrowUpRight, CalendarDays, Copy, ExternalLink, Flag, Layers3, Trophy, Users } from "lucide-react";
 import { Badge, Button, Dialog, DialogFooter, EmptyState, Field, Input, Notice } from "../../../../ui";
-import { pluralize } from "../../../../utils/textFormat";
 import type { WizardCreated } from "../../state/types";
 import { buildWhatsAppShareUrl } from "./clipboard";
 import styles from "./DoneScreen.module.css";
@@ -98,7 +97,8 @@ export function DoneScreen({
           {metrics.map(({ key, singular, plural, Icon }) => (
             <div className={styles.metric} key={key}>
               <Icon className={styles.metricIcon} aria-hidden="true" />
-              <span className={styles.metricValue}>{pluralize(summary[key], singular, plural)}</span>
+              <span className={styles.metricValue}>{summary[key]}</span>
+              <span className={styles.metricLabel}>{summary[key] === 1 ? singular : plural}</span>
             </div>
           ))}
         </div>
