@@ -1,41 +1,31 @@
 # UI Contract — Categorías ALTTEZ
 
 ## Densidad operativa
-- El grid debe priorizar escaneo rápido.
-- Desktop: máximo 4 columnas amplias.
-- Tablet: 2 columnas.
-- Mobile: 1 columna.
+- La pantalla presenta un único flujo de lectura vertical y categorías como filas operativas.
+- La franja de estados muestra conteos compactos y se adapta al ancho disponible.
+- Las métricas usan cuatro columnas en escritorio y dos en móvil.
+- Las acciones se mantienen visibles, con cuatro columnas en pantallas amplias y dos en móvil.
 
 ## Jerarquía visual
-- Header compacto, sin widgets analíticos decorativos.
-- Card operativa con:
-  - nombre + badge
-  - 4 métricas
-  - actividad
-  - alerta principal
-  - quick actions
+- `PageContainer` + `PageHeader` proporcionan los márgenes, el ancho y el único `h1`.
+- El encabezado reúne el título, el resumen del torneo y la búsqueda, los filtros y la acción primaria.
+- Cada fila conserva nombre, estado con insignia accesible, cuatro métricas, actividad, aviso operativo y las cuatro acciones.
+- Las filas se separan con líneas sutiles; no usan gradientes, bordes tintados, tarjetas anidadas ni efectos decorativos.
 
-## Tokens de superficie
-- Radios:
-  - contenedor principal: 18-22px
-  - bloques internos: 12-15px
-  - pills/badges: 999px
-- Sombras:
-  - card base: elevación media
-  - hover: elevación media-alta, sin dramatismo
+## Estados y color
+- `categoryStateTheme.ts` asocia cada estado operativo con un tono Badge y un icono.
+- El tono nunca es la única señal: cada estado tiene icono y texto.
+- Las acciones principales usan el azul de los componentes de UI; el cobre no se usa para botones.
+- Superficies, texto, divisores, foco y bordes usan exclusivamente tokens `--tz-*`.
 
-## Semantic colors
-- `competition_active`: success
-- `needs_group_draw`: amber
-- `open_registration`: blue
-- `has_incidents`: danger
-- `paused`: muted
-- `completed`: brand bronze
+## Interacción y accesibilidad
+- Buscar filtra por nombre; Filtros conserva orden, enfoque de alertas y limpieza.
+- Los conteos por estado siguen filtrando y se indican con `aria-pressed`.
+- Los botones usan componentes UI con foco visible y objetivos táctiles de al menos 44px.
+- El nombre largo de una categoría o un partido puede envolver, sin recortar los controles.
+- Las acciones de categoría y de alerta conservan sus destinos existentes.
 
-## Interaction states
-- Hover sutil con `translateY(-1px/-2px)`
-- Focus visible
-- Alertas y quick actions siempre clickeables si son accionables
-
-## Regla de consistencia
-No volver a dashboards recargados, tablas infinitas ni cards genéricas de CRM.
+## Responsive
+- La vista conserva una sola columna de categorías a 360px y no desplaza horizontalmente la página.
+- La franja de estados se envuelve; no fuerza una cuadrícula de tarjetas ni scroll horizontal.
+- Las acciones nunca se recortan: pasan a dos columnas en anchos reducidos.
