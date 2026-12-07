@@ -115,7 +115,22 @@ function runInit() {
   return 0;
 }
 
-function runUpdate() {
+/**
+ * Colores que un archivo de origen perdió y que pueden reaparecer en archivos nuevos o más grandes
+ * en el mismo cambio (`--update --moved-from <archivo>`). El total nunca sube.
+ */
+function movedAllowance(args, baseline, counts) {
+  const index = args.indexOf("--moved-from");
+  if (index === -1) return 0;
+  const file = args[index + 1];
+  if (!file || baseline[file] === undefined) {
+    console.error("--moved-from necesita un archivo que figure en la línea base.");
+    process.exit(1);
+  }
+  return baseline[file] - (counts[file] ?? 0);
+}
+
+function runUpdate(args) {
   const baseline = readBaseline();
   if (!baseline) {
     console.error("No hay línea base. Ejecuta --init primero.");
@@ -125,7 +140,9 @@ function runUpdate() {
   const raised = Object.entries(counts)
     .filter(([file, count]) => count > (baseline[file] ?? 0))
     .map(([file, count]) => ({ file, count, base: baseline[file] ?? 0 }));
-  if (raised.length > 0) {
+  const risen = raised.reduce((total, { count, base }) => total + (count - base), 0);
+  const strictRaised = raised.filter(({ file }) => isStrict(file));
+  if (raised.length > 0 && (strictRaised.length > 0 || risen > movedAllowance(args, baseline, counts))) {
     console.error("--update solo puede bajar la línea base. Estos archivos la subirían:");
     printTable(raised, [
       ["Archivo", (o) => o.file],
@@ -178,7 +195,7 @@ function runCheck({ json }) {
 
 function main(args) {
   if (args.includes("--init")) return runInit();
-  if (args.includes("--update")) return runUpdate();
+  if (args.includes("--update")) return runUpdate(args);
   return runCheck({ json: args.includes("--json") });
 }
 

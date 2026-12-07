@@ -1,18 +1,11 @@
 "use client";
 
 import type { KeyboardEvent, RefObject } from "react";
+import type { WizardReferee } from "./state/types";
+export type { WizardReferee } from "./state/types";
 import { CheckCircle, Clock, Trash2, User, Users } from "lucide-react";
 import { motion } from "framer-motion";
 import styles from "./RefereesStep.module.css";
-
-export type WizardReferee = {
-  id: string | number;
-  name: string;
-  matches?: number;
-  photo?: string | null;
-  disponibilidad?: string;
-  [key: string]: unknown;
-};
 
 type Props = {
   referees: WizardReferee[];
