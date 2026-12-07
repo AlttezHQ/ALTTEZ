@@ -20,7 +20,7 @@ type CrearTorneoWizardProps = {
   onBack: () => void;
 };
 
-// El wizard (~4k lineas + xlsx/jspdf) se carga solo en esta ruta y bajo demanda.
+// El wizard (~4k lineas + jspdf) se carga solo en esta ruta y bajo demanda.
 // ssr:false evita renderizar/hidratar en servidor un componente cliente tan pesado.
 const CrearTorneoWizard = dynamic<CrearTorneoWizardProps>(
   () => import("../components/wizard/CrearTorneoWizard").then((mod) => mod.default as ComponentType<CrearTorneoWizardProps>),

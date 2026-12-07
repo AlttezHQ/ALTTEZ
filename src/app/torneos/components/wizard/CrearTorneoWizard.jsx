@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import * as XLSX from "xlsx";
+import { readSpreadsheetRows, SpreadsheetError } from "../../../../shared/utils/spreadsheet";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { 
@@ -1510,14 +1510,10 @@ export default function CrearTorneoWizard({ onFinish, onBack, initialData = null
   };
 
   const handleDownloadTemplate = () => {
-    const ws = XLSX.utils.aoa_to_sheet([
-      ["Equipo", "Categoría", "Delegado", "Jugadores"],
-      ["Tigres FC", data.categorias[0]?.nombre || "Sub-11", "Juan Pérez", 15],
-      ["Leones", data.categorias[0]?.nombre || "Sub-11", "Carlos Gil", 18]
-    ]);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Equipos");
-    XLSX.writeFile(wb, "plantilla_equipos.xlsx");
+    const link = document.createElement("a");
+    link.href = "/plantilla_equipos.xlsx";
+    link.download = "plantilla_equipos.xlsx";
+    link.click();
   };
 
   const handleFileChange = (e) => {
@@ -1525,14 +1521,8 @@ export default function CrearTorneoWizard({ onFinish, onBack, initialData = null
     if (!file) return;
 
     setIsImporting(true);
-    const reader = new FileReader();
-    reader.onload = (event) => {
+    readSpreadsheetRows(file).then((rows) => {
       try {
-        const dataBuffer = new Uint8Array(event.target.result);
-        const workbook = XLSX.read(dataBuffer, { type: 'array' });
-        const firstSheetName = workbook.SheetNames[0];
-        const worksheet = workbook.Sheets[firstSheetName];
-        const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
         
         if (rows.length < 2) {
           setIsImporting(false);
@@ -1609,8 +1599,12 @@ export default function CrearTorneoWizard({ onFinish, onBack, initialData = null
       }
       
       if (fileInputRef.current) fileInputRef.current.value = "";
-    };
-    reader.readAsArrayBuffer(file);
+    }, (err) => {
+      console.error("Error reading spreadsheet:", err);
+      setIsImporting(false);
+      showToast(err instanceof SpreadsheetError ? err.message : "Hubo un error leyendo el archivo. Asegúrate de usar la plantilla.", "error");
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    });
   };
 
   const resolveConflicts = (action) => {
@@ -2710,7 +2704,7 @@ export default function CrearTorneoWizard({ onFinish, onBack, initialData = null
                           },
                         });
                       }} style={{ width: "100%", padding: "12px", borderRadius: 12, background: CU, color: "#FFF", border: "none", fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}><Plus size={16} /> Nuevo equipo</button>
-                      <input type="file" accept=".xlsx,.xls,.csv" ref={fileInputRef} style={{ display: "none" }} onChange={handleFileChange} />
+                      <input type="file" accept=".xlsx,.csv" ref={fileInputRef} style={{ display: "none" }} onChange={handleFileChange} />
                       <button onClick={() => fileInputRef.current?.click()} style={{ width: "100%", padding: "12px", borderRadius: 12, background: "none", border: `1px solid ${CU_BOR}`, color: CU, fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}><Upload size={16} /> Importar Excel</button>
                       <button onClick={handleDownloadTemplate} style={{ width: "100%", padding: "12px", borderRadius: 12, background: "none", border: `1px solid ${BORDER}`, color: MUTED, fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}><Download size={16} /> Descargar plantilla</button>
                     </div>
