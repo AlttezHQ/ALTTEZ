@@ -21,4 +21,9 @@ describe("fechas solo-día del torneo", () => {
     expect(formatDateShort("2027-03-01")).toBe("1 mar 2027");
     expect(formatDateShort("2026-11-23")).toBe("23 nov 2026");
   });
+
+  it("keeps years below 100 as typed instead of mapping them to the 1900s", () => {
+    expect(formatDateOnly(parseDateOnly("0002-03-06"))).toBe("0002-03-06");
+    expect(formatDateOnly(parseDateOnly("0202-11-30"))).toBe("0202-11-30");
+  });
 });

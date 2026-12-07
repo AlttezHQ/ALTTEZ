@@ -6,7 +6,10 @@
 
 export function parseDateOnly(value: string): Date {
   const [year, month, day] = value.slice(0, 10).split("-").map(Number);
-  return new Date(year, month - 1, day);
+  // new Date(año, ...) toma los años 0 a 99 como 1900 a 1999: un campo de fecha a medio teclear ("0002-03-06") se reescribiría.
+  const date = new Date(2000, 0, 1);
+  date.setFullYear(year, month - 1, day);
+  return date;
 }
 
 export function formatDateOnly(date: Date): string {
