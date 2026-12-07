@@ -3,6 +3,8 @@ name: Bundle Check
 on:
   push:
     branches: [master]
+  pull_request:
+    branches: [master]
 
 jobs:
   check:
@@ -22,6 +24,15 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      - name: Check client bundle for server-only secrets
+        run: |
+          # Variables sin prefijo NEXT_PUBLIC_ y claves de servicio nunca deben llegar al navegador
+          if grep -rIlE "service_role|SUPABASE_SERVICE|ANTHROPIC_API_KEY|sb_secret_" .next/static; then
+            echo "SERVER-ONLY SECRET REFERENCE FOUND IN CLIENT BUNDLE"
+            exit 1
+          fi
+          echo "No server-only secrets in client bundle"
 
       - name: Check Next chunks (warn >500KB)
         run: |
