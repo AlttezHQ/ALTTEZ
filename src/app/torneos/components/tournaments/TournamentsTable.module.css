@@ -1,0 +1,14 @@
+.identity { display: grid; gap: var(--tz-space-1); justify-items: start; min-width: 180px; }
+.name { font: 600 var(--tz-text-md)/1.3 var(--tz-font-ui); color: var(--tz-text-primary); }
+.meta { font: 400 var(--tz-text-sm)/1.4 var(--tz-font-ui); color: var(--tz-text-secondary); }
+
+.actions { display: flex; align-items: center; gap: var(--tz-space-2); white-space: nowrap; }
+
+.iconButton {
+  width: var(--tz-control-height);
+  min-width: var(--tz-control-height);
+  height: var(--tz-control-height);
+  padding: 0;
+}
+
+.iconButton svg { width: 18px; height: 18px; }

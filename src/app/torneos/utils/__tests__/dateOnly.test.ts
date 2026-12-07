@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { estimateProjectedEndDate } from "../tournamentAlgorithms";
-import { formatDateOnly, parseDateOnly } from "../dateOnly";
+import { formatDateOnly, formatDateShort, parseDateOnly } from "../dateOnly";
 
 describe("fechas solo-día del torneo", () => {
   it("parseDateOnly conserva el día de calendario sin importar la zona horaria", () => {
@@ -15,5 +15,10 @@ describe("fechas solo-día del torneo", () => {
   it("estimateProjectedEndDate suma semanas exactas al día de inicio", () => {
     expect(estimateProjectedEndDate("2027-03-01", 2)).toBe("2027-03-15");
     expect(estimateProjectedEndDate("2027-02-20", 1)).toBe("2027-02-27");
+  });
+
+  it("formatDateShort muestra el día de calendario en formato corto", () => {
+    expect(formatDateShort("2027-03-01")).toBe("1 mar 2027");
+    expect(formatDateShort("2026-11-23")).toBe("23 nov 2026");
   });
 });

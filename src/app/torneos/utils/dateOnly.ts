@@ -15,3 +15,8 @@ export function formatDateOnly(date: Date): string {
   const day = String(date.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
 }
+
+/** Fecha corta de la interfaz: "1 mar 2027". */
+export function formatDateShort(value: string): string {
+  return parseDateOnly(value).toLocaleDateString("es", { day: "numeric", month: "short", year: "numeric" });
+}
