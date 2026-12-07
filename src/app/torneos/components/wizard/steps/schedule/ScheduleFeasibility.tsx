@@ -29,6 +29,7 @@ export function FeasibilityNotice({ overdue, estimate, hasSuggestions, onAdjust 
 export default function ScheduleFeasibility() {
   const { state, dispatch } = useWizard();
   const estimate = estimateFor(state.data, state.teams, state.structures);
+  const noCapacity = estimate.weeklyCapacity === 0;
   const overdue = isProjectionOverdue(estimate, state.data.fechaFin);
   const suggestions = getFeasibilitySuggestions(state.data, estimate) as Suggestion[];
   const [open, setOpen] = useState(false);
@@ -56,7 +57,9 @@ export default function ScheduleFeasibility() {
       <p><strong>{estimate.jornadas}</strong><span>{pluralize(estimate.jornadas, "jornada necesaria", "jornadas necesarias")}</span></p>
       <p><strong>{estimate.projectedEndDate ? formatDateShort(estimate.projectedEndDate) : "—"}</strong><span>fin estimado</span></p>
     </div>
-    <FeasibilityNotice overdue={overdue} estimate={estimate} hasSuggestions={suggestions.length > 0} onAdjust={openSuggestions} />
+    {noCapacity
+      ? <p className={styles.onTime}>Sin días de juego activos no se puede calcular la fecha de fin. Activa al menos un día arriba.</p>
+      : <FeasibilityNotice overdue={overdue} estimate={estimate} hasSuggestions={suggestions.length > 0} onAdjust={openSuggestions} />}
     <Dialog open={open} onOpenChange={setOpen} title="Ajustar la planificación" description="Elige qué cambios quieres aplicar.">
       <div className={styles.suggestions}>
         {suggestions.map((suggestion, index) => <Checkbox key={`${suggestion.action}-${index}`} checked={selected.has(index)} onCheckedChange={checked => setSelected(previous => {
