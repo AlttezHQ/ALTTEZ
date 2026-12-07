@@ -125,10 +125,8 @@ export async function getProposalById(id) {
   if (isSupabaseReady) {
     try {
       const { data, error } = await supabase
-        .from("propuestas")
-        .select("*")
-        .eq("id", proposalId)
-        .single();
+        .rpc("get_public_proposal", { p_id: proposalId })
+        .maybeSingle();
       if (!error && data) return data;
     } catch {
       /* fallback */
@@ -182,7 +180,7 @@ export async function insertProposal(proposal) {
 }
 
 /**
- * Actualiza campos de una propuesta (autenticado o público por UUID).
+ * Actualiza campos de una propuesta (solo autenticado; el público responde con signProposal / sendCounterProposal).
  * @param {string} id
  * @param {Partial<Proposal>} fields
  * @returns {Promise<Proposal|null>}
@@ -210,6 +208,10 @@ export async function updateProposal(id, fields) {
     }
   }
 
+  return updateLocalProposal(proposalId, id, updates);
+}
+
+function updateLocalProposal(proposalId, id, updates) {
   // Offline: actualizar en localStorage
   const all = lsRead();
   const idx = all.findIndex((p) => p.id === proposalId || p.id === id);
@@ -266,11 +268,11 @@ export async function deleteProposal(id) {
  * @returns {Promise<Proposal|null>}
  */
 export async function signProposal(id, signedName) {
-  return updateProposal(id, {
-    status: "aceptada",
-    signed_name: signedName,
-    signed_at: new Date().toISOString(),
-  });
+  return respondToProposal(
+    id,
+    { p_status: "aceptada", p_signed_name: signedName },
+    { status: "aceptada", signed_name: signedName, signed_at: new Date().toISOString() },
+  );
 }
 
 /**
@@ -280,10 +282,29 @@ export async function signProposal(id, signedName) {
  * @returns {Promise<Proposal|null>}
  */
 export async function sendCounterProposal(id, text) {
-  return updateProposal(id, {
-    status: "contrapropuesta",
-    contrapropuesta_text: text,
-  });
+  return respondToProposal(
+    id,
+    { p_status: "contrapropuesta", p_counter_text: text },
+    { status: "contrapropuesta", contrapropuesta_text: text },
+  );
+}
+
+/**
+ * Respuesta pública vía RPC `respond_to_proposal`: anon no tiene UPDATE directo
+ * sobre la tabla. Solo el modo sin Supabase y las propuestas demo usan localStorage;
+ * si el servidor rechaza la respuesta, el error llega a quien llama.
+ */
+async function respondToProposal(id, rpcArgs, localFields) {
+  const proposalId = resolveProposalId(id);
+  const isDemo = DEMO_PROPOSALS.some((p) => p.id === proposalId);
+  if (!isSupabaseReady || isDemo) {
+    return updateLocalProposal(proposalId, id, { ...localFields, updated_at: new Date().toISOString() });
+  }
+  const { data, error } = await supabase
+    .rpc("respond_to_proposal", { p_id: proposalId, ...rpcArgs })
+    .single();
+  if (error) throw new Error(error.message);
+  return data;
 }
 
 export default {
