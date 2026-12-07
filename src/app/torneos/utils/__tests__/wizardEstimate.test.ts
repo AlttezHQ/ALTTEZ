@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { parseDateOnly } from "../dateOnly";
+import { generateGroups, generateRoundRobinFixtures } from "../competitionEngine";
 import { getFeasibilitySuggestions } from "../tournamentAlgorithms";
 import {
   dateForWeekday,
   estimateWizard,
   previewFixture,
+  previewGroups,
   slotForMatch,
   slotInJornada,
   type WizardEstimateInput,
@@ -241,5 +243,101 @@ describe("previewFixture", () => {
     const firstLeg = new Set(rounds.slice(0, 3).flat().map(m => `${m.home.name}>${m.away.name}`));
     const secondLeg = rounds.slice(3).flat().map(m => `${m.away.name}>${m.home.name}`);
     expect(secondLeg.every(pair => firstLeg.has(pair))).toBe(true);
+  });
+});
+
+describe("la vista previa usa el mismo motor que la generación real", () => {
+  const teamsWithIds = (count: number) => Array.from({ length: count }, (_, i) => ({ id: `t${i + 1}`, name: `Equipo ${i + 1}` }));
+
+  /** Lo que hace FixturesPage al generar: serpentina y round robin del motor de competencia. */
+  const realGeneration = (teams: { id: string }[], groupsCount: number, groupLegs: number) => {
+    const groups = generateGroups(teams, { groupsCount, assignmentMethod: "auto_serpentina" });
+    const rounds: string[][] = [];
+    for (const match of generateRoundRobinFixtures(groups, { groupLegs }) as { ronda: number; equipoLocalId: string; equipoVisitaId: string }[]) {
+      (rounds[match.ronda - 1] ??= []).push(`${match.equipoLocalId}>${match.equipoVisitaId}`);
+    }
+    return { groups: groups.map((g: { label: string; teams: { id: string }[] }) => [g.label, g.teams.map(t => t.id)]), rounds };
+  };
+
+  const cases: [string, number, number, number][] = [
+    ["2 grupos de 4", 8, 2, 1],
+    ["3 grupos con equipos pares", 12, 3, 1],
+    ["3 grupos con cantidad impar de equipos", 11, 3, 1],
+    ["4 grupos", 16, 4, 1],
+    ["4 grupos con cantidad impar de equipos", 15, 4, 1],
+    ["grupos de tamaño impar", 10, 2, 1],
+    ["ida y vuelta", 9, 3, 2],
+    ["ida y vuelta con 4 grupos", 14, 4, 2],
+  ];
+
+  for (const [label, count, groupsCount, groupLegs] of cases) {
+    it(`${label}: mismos grupos y mismos cruces por jornada que la generación real`, () => {
+      const teams = teamsWithIds(count);
+      const structure: WizardStructure = { format: "grupos_playoffs", groupsCount, groupLegs, qualifyPerGroup: 2 };
+      const real = realGeneration(teams, groupsCount, groupLegs);
+
+      expect(previewGroups(structure, teams).map(g => [g.label, g.teams.map(t => t.id)])).toEqual(real.groups);
+      const preview = previewFixture(structure, teams).map(round => round.map(m => `${m.home.id}>${m.away.id}`));
+      expect(preview).toEqual(real.rounds);
+    });
+  }
+
+  it("reparte en serpentina: el equipo 1 y el 8 comparten grupo en 2 grupos de 4", () => {
+    const groups = previewGroups({ format: "grupos_playoffs", groupsCount: 2 }, teamsWithIds(8));
+
+    expect(groups.map(g => g.label)).toEqual(["A", "B"]);
+    expect(groups[0].teams.map(t => t.id)).toEqual(["t1", "t4", "t5", "t8"]);
+    expect(groups[1].teams.map(t => t.id)).toEqual(["t2", "t3", "t6", "t7"]);
+  });
+
+  it("con 3 grupos los equipos sobrantes caen en los últimos grupos y nadie se repite ni falta", () => {
+    const groups = previewGroups({ format: "grupos_playoffs", groupsCount: 3 }, teamsWithIds(11));
+
+    expect(groups.map(g => g.label)).toEqual(["A", "B", "C"]);
+    expect(groups.map(g => g.teams.length)).toEqual([3, 4, 4]);
+    expect(groups.flatMap(g => g.teams.map(t => t.id)).sort()).toEqual(teamsWithIds(11).map(t => t.id).sort());
+  });
+
+  it("el orden manual o aleatorio se previsualiza como serpentina", () => {
+    const teams = teamsWithIds(8);
+    const serpentine = previewGroups({ format: "grupos_playoffs", groupsCount: 2 }, teams);
+    for (const assignmentMethod of ["manual", "auto_random"]) {
+      const structure = { format: "grupos_playoffs", groupsCount: 2, assignmentMethod } as WizardStructure;
+      expect(previewGroups(structure, teams)).toEqual(serpentine);
+    }
+  });
+
+  it("un grupo con equipos impares descansa un equipo por jornada, sin partidos con BYE", () => {
+    const rounds = previewFixture({ format: "grupos_playoffs", groupsCount: 1 }, teamsWithIds(5));
+
+    expect(rounds).toHaveLength(5);
+    expect(rounds.map(r => r.length)).toEqual([2, 2, 2, 2, 2]);
+    expect(new Set(rounds.flat().map(m => [m.home.id, m.away.id].sort().join())).size).toBe(10);
+  });
+
+  it("con dos vueltas los cruces de la segunda invierten la localía y siguen las jornadas de la primera", () => {
+    const rounds = previewFixture({ format: "grupos_playoffs", groupsCount: 2, groupLegs: 2 }, teamsWithIds(8));
+
+    expect(rounds).toHaveLength(6);
+    const firstLeg = rounds.slice(0, 3).map(r => r.map(m => `${m.home.id}>${m.away.id}`));
+    const secondLeg = rounds.slice(3).map(r => r.map(m => `${m.away.id}>${m.home.id}`));
+    expect(secondLeg).toEqual(firstLeg);
+  });
+
+  it("sin equipos suficientes para todos los grupos no hay grupos ni cruces", () => {
+    const teams = teamsWithIds(3);
+
+    expect(previewGroups({ format: "grupos_playoffs", groupsCount: 4 }, teams)).toEqual([]);
+    expect(previewFixture({ format: "grupos_playoffs", groupsCount: 4 }, teams)).toEqual([]);
+    expect(previewGroups({ format: "grupos_playoffs", groupsCount: 2 }, teamsWithIds(1))).toEqual([]);
+  });
+
+  it("liga y eliminación muestran un único grupo A con todos los equipos", () => {
+    const teams = teamsWithIds(6);
+    for (const format of ["todos_contra_todos", "eliminacion"]) {
+      const groups = previewGroups({ format, groupsCount: 3 }, teams);
+      expect(groups).toEqual([{ label: "A", teams }]);
+      expect(previewGroups({ format }, teams.slice(0, 1))).toEqual([{ label: "A", teams: teams.slice(0, 1) }]);
+    }
   });
 });

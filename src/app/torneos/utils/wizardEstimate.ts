@@ -10,7 +10,11 @@
  * reparten en orden (categoría por categoría) en los días activos de la semana.
  */
 
-import { DEFAULT_GROUPS_PLUS_KNOCKOUT_CONFIG as DEFAULTS } from "./competitionEngine";
+import {
+  DEFAULT_GROUPS_PLUS_KNOCKOUT_CONFIG as DEFAULTS,
+  generateGroups,
+  generateRoundRobinFixtures,
+} from "./competitionEngine";
 import { generarFixture } from "./fixturesEngine";
 import { formatDateOnly, parseDateOnly } from "./dateOnly";
 import {
@@ -350,29 +354,77 @@ function firstKnockoutRound<T>(teams: readonly T[]): PreviewMatch<T>[] {
   return round;
 }
 
+export interface PreviewGroup<T> {
+  label: string;
+  teams: T[];
+}
+
+/** Equipo con el id que esperan `generateGroups` y `generateRoundRobinFixtures`: su posición. */
+interface IndexedTeam<T> {
+  id: number;
+  team: T;
+}
+
+interface IndexedGroup<T> {
+  label: string;
+  teams: IndexedTeam<T>[];
+}
+
 /**
- * Enfrentamientos conocidos de una categoría, jornada por jornada: liga o grupos
- * con el método del círculo de `generarFixture`, o la primera ronda en
- * eliminación directa. Los grupos se arman como en "Distribución de grupos"
- * (el equipo i va al grupo i % grupos). Las rondas de eliminatoria que dependen
- * de resultados no aparecen: la jornada i + 1 sin entrada aún no tiene cruces.
+ * Grupos de "Grupos + fase final" con el mismo `generateGroups` de la generación
+ * real. `auto_random` y `manual` se muestran como serpentina porque el orden
+ * final no se conoce de antemano. Vacío si no hay equipos para todos los grupos.
+ */
+function groupsOf<T>(config: NormalizedStructure, teams: readonly T[]): IndexedGroup<T>[] {
+  const indexed: IndexedTeam<T>[] = teams.map((team, id) => ({ id, team }));
+  return generateGroups(indexed, { groupsCount: config.groupsCount, assignmentMethod: "auto_serpentina" });
+}
+
+/**
+ * Grupos que verá la categoría: con "Grupos + fase final" los mismos que la
+ * generación real (serpentina); con cualquier otro formato un único grupo "A"
+ * con todos los equipos.
+ */
+export function previewGroups<T>(structure: WizardStructure | undefined, teams: readonly T[]): PreviewGroup<T>[] {
+  const config = normalizeStructure(structure);
+  if (config.format !== "grupos_playoffs") return [{ label: "A", teams: [...teams] }];
+  if (teams.length < 2) return [];
+  return groupsOf(config, teams).map(group => ({ label: group.label, teams: group.teams.map(entry => entry.team) }));
+}
+
+/**
+ * Enfrentamientos conocidos de una categoría, jornada por jornada. Con
+ * "Grupos + fase final" usa los mismos `generateGroups` y
+ * `generateRoundRobinFixtures` que la generación real, de modo que grupos y
+ * cruces coinciden con los que se crearán. Una liga usa el método del círculo
+ * de `generarFixture`; en eliminación directa solo aparece la primera ronda.
+ * Las rondas de eliminatoria que dependen de resultados no aparecen: la
+ * jornada i + 1 sin entrada aún no tiene cruces.
  */
 export function previewFixture<T>(structure: WizardStructure | undefined, teams: readonly T[]): PreviewMatch<T>[][] {
   if (teams.length < 2) return [];
   const config = normalizeStructure(structure);
   if (config.format === "eliminacion") return [firstKnockoutRound(teams)];
 
-  const groupCount = config.format === "grupos_playoffs" ? config.groupsCount : 1;
   const rounds: PreviewMatch<T>[][] = [];
-  for (let g = 0; g < groupCount; g++) {
-    const members = teams.filter((_, index) => index % groupCount === g);
-    const fixture = generarFixture(
-      { id: "preview", formato: "todos_contra_todos", vueltas: config.groupLegs },
-      members.map((_, index) => ({ id: index, nombre: "" }))
-    ) as { ronda: number; equipoLocalId: number; equipoVisitaId: number }[];
-    for (const match of fixture) {
-      (rounds[match.ronda - 1] ??= []).push({ home: members[match.equipoLocalId], away: members[match.equipoVisitaId] });
+  if (config.format === "grupos_playoffs") {
+    const groups = groupsOf(config, teams);
+    for (const match of generateRoundRobinFixtures(groups, { groupLegs: config.groupLegs }) as {
+      ronda: number;
+      equipoLocalId: number;
+      equipoVisitaId: number;
+    }[]) {
+      (rounds[match.ronda - 1] ??= []).push({ home: teams[match.equipoLocalId], away: teams[match.equipoVisitaId] });
     }
+    return rounds;
+  }
+
+  const fixture = generarFixture(
+    { id: "preview", formato: "todos_contra_todos", vueltas: config.groupLegs },
+    teams.map((_, index) => ({ id: index, nombre: "" }))
+  ) as { ronda: number; equipoLocalId: number; equipoVisitaId: number }[];
+  for (const match of fixture) {
+    (rounds[match.ronda - 1] ??= []).push({ home: teams[match.equipoLocalId], away: teams[match.equipoVisitaId] });
   }
   return rounds;
 }
