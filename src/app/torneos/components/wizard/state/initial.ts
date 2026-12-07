@@ -32,7 +32,7 @@ export function createInitialData(initial: WizardInitialData | null = null): Wiz
     sedePrincipal: initial?.sedePrincipal || "",
     descripcion: initial?.descripcion || "",
     formato: initial?.formato || "todos_contra_todos",
-    categorias: initial?.categorias || [],
+    categorias: initial?.categorias || (initial?.id ? [] : [{ id: "general", nombre: "General", teams: 0 }]),
     multiplesCategorias: true,
     autoBorrador: true,
     sedeUbicacion: initial?.sedeUbicacion || "",
@@ -47,7 +47,7 @@ export function createInitialData(initial: WizardInitialData | null = null): Wiz
 export function createInitialState(initial: WizardInitialData | null = null): WizardState {
   const data = createInitialData(initial);
   return {
-    step: 1,
+    step: "basics",
     data,
     structures: {},
     teams: {},
@@ -55,6 +55,8 @@ export function createInitialState(initial: WizardInitialData | null = null): Wi
     collapsedCats: {},
     step1Errors: {},
     isLoaded: false,
+    seasonTouched: Boolean(initial?.temporada),
+    created: null,
   };
 }
 
@@ -122,7 +124,7 @@ export function stateFromInitialData(initial: WizardInitialData, current: Wizard
   const target = data as unknown as Record<string, unknown>;
   EDITABLE_FIELDS.forEach(key => { if (initial[key]) target[key] = initial[key]; });
   return stateWithoutDraft(
-    { ...current, data: { ...data, categorias: sortCategories(data.categorias) }, structures, teams },
+    { ...current, data: { ...data, categorias: sortCategories(data.categorias) }, structures, teams, seasonTouched: Boolean(initial.temporada) },
     data.categorias,
   );
 }
@@ -137,12 +139,13 @@ export function stateFromDraft(draft: Partial<WizardDraft>, current: WizardState
   const firstCategory = savedCategories[0];
   return {
     ...current,
-    step: draft.step || 1,
+    step: draft.step || "basics",
     data: { ...merged, categorias: sortCategories(merged.categorias) },
     structures: { ...current.structures, ...(draft.structures || {}) },
     teams: { ...current.teams, ...(draft.teams || {}) },
     catId: firstCategory ? firstCategory.id : current.catId,
     collapsedCats: savedCategories.length > 0 ? collapseAllButFirst(savedCategories) : current.collapsedCats,
+    seasonTouched: draft.seasonTouched ?? Boolean(draft.data?.temporada),
     isLoaded: true,
   };
 }

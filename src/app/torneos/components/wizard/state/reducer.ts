@@ -1,6 +1,8 @@
 import { recommendStructure } from "../../../utils/tournamentAlgorithms";
 import { sortCategories } from "./categories";
+import { suggestSeason } from "./derived";
 import { stateFromDraft, stateFromInitialData, stateWithoutDraft } from "./initial";
+import type { WizardStepId } from "./steps";
 import type {
   CategoryId,
   CategoryStructure,
@@ -11,17 +13,17 @@ import type {
   WizardDraft,
   WizardInitialData,
   WizardState,
-  WizardStepNumber,
   WizardTeam,
+  WizardProfileDefaults,
 } from "./types";
 
 type Updater<T> = (current: T) => T;
 
 /** De dónde sale el estado inicial una vez montado el asistente (el navegador ya tiene `localStorage`). */
 export type HydrationSource =
-  | { kind: "initialData"; initialData: WizardInitialData }
-  | { kind: "draft"; draft: Partial<WizardDraft> }
-  | { kind: "none" };
+  | { kind: "initialData"; initialData: WizardInitialData; profileDefaults?: WizardProfileDefaults }
+  | { kind: "draft"; draft: Partial<WizardDraft>; profileDefaults?: WizardProfileDefaults }
+  | { kind: "none"; profileDefaults?: WizardProfileDefaults };
 
 /**
  * Las acciones con `updater` reciben funciones puras: son la vía para los cambios propios de un paso
@@ -29,7 +31,7 @@ export type HydrationSource =
  */
 export type WizardAction =
   | { type: "hydrate"; source: HydrationSource }
-  | { type: "goToStep"; step: WizardStepNumber }
+  | { type: "goToStep"; step: WizardStepId }
   | { type: "setStep1Errors"; errors: Step1Errors }
   | { type: "updateField"; key: keyof WizardData; value: unknown }
   | { type: "updateData"; updater: Updater<WizardData> }
@@ -43,20 +45,36 @@ export type WizardAction =
   | { type: "updateCollapsed"; updater: Updater<Record<string, boolean>> }
   | { type: "commitTeamCounts" }
   | { type: "configurePending"; ids: CategoryId[] }
-  | { type: "applyRecommendedToAll" };
+  | { type: "applyRecommendedToAll" }
+  | { type: "createCompleted"; created: NonNullable<WizardState["created"]> };
 
 const keyOf = (id: CategoryId) => String(id);
 
 function withData(state: WizardState, data: WizardData): WizardState {
   return { ...state, data: { ...data, categorias: sortCategories(data.categorias) } };
 }
+function applyProfileDefaults(state: WizardState, defaults: WizardProfileDefaults = {}): WizardState {
+  return {
+    ...state,
+    data: {
+      ...state.data,
+      temporada: state.seasonTouched ? state.data.temporada : suggestSeason(state.data.fechaInicio, state.data.fechaFin),
+      organizador: state.data.organizador.trim() ? state.data.organizador : defaults.organizador || "",
+      sedePrincipal: state.data.sedePrincipal.trim() ? state.data.sedePrincipal : defaults.sedePrincipal || "",
+    },
+  };
+}
 
 export function wizardReducer(state: WizardState, action: WizardAction): WizardState {
   switch (action.type) {
-    case "hydrate":
-      if (action.source.kind === "initialData") return stateFromInitialData(action.source.initialData, state);
-      if (action.source.kind === "draft") return stateFromDraft(action.source.draft, state);
-      return stateWithoutDraft(state);
+    case "hydrate": {
+      const hydrated = action.source.kind === "initialData"
+        ? stateFromInitialData(action.source.initialData, state)
+        : action.source.kind === "draft"
+          ? stateFromDraft(action.source.draft, state)
+          : stateWithoutDraft(state);
+      return applyProfileDefaults(hydrated, action.source.profileDefaults);
+    }
 
     case "goToStep":
       return { ...state, step: action.step };
@@ -66,8 +84,13 @@ export function wizardReducer(state: WizardState, action: WizardAction): WizardS
 
     case "updateField": {
       const remaining = { ...state.step1Errors };
-      delete remaining[action.key];
-      return { ...withData(state, { ...state.data, [action.key]: action.value }), step1Errors: remaining };
+      if (action.key === "nombre" || action.key === "fechaInicio" || action.key === "fechaFin") delete remaining[action.key];
+      const data = { ...state.data, [action.key]: action.value };
+      if (action.key === "temporada") return { ...withData(state, data), step1Errors: remaining, seasonTouched: true };
+      if ((action.key === "fechaInicio" || action.key === "fechaFin") && !state.seasonTouched) {
+        data.temporada = suggestSeason(data.fechaInicio, data.fechaFin);
+      }
+      return { ...withData(state, data), step1Errors: remaining };
     }
 
     case "updateData":
@@ -134,7 +157,8 @@ export function wizardReducer(state: WizardState, action: WizardAction): WizardS
     case "configurePending": {
       const structures = { ...state.structures };
       action.ids.forEach(id => {
-        structures[keyOf(id)] = { format: "grupos_playoffs", ...state.structures[keyOf(id)], status: "configured" };
+        const teamCount = state.teams[keyOf(id)]?.length || 0;
+        structures[keyOf(id)] = { ...state.structures[keyOf(id)], ...recommendStructure(teamCount), status: "configured" };
       });
       return { ...state, structures };
     }
@@ -147,5 +171,7 @@ export function wizardReducer(state: WizardState, action: WizardAction): WizardS
       });
       return { ...state, structures };
     }
+    case "createCompleted":
+      return { ...state, created: action.created, step: "done" };
   }
 }

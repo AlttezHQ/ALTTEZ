@@ -6,6 +6,7 @@ import AlttezLoader from "../shared/AlttezLoader";
 import { PALETTE } from "../../../../shared/tokens/palette";
 import { CU, MUTED } from "./parts/wizardStyle";
 import { STEP_LABELS, STEP_SUBTITLES } from "./state/constants";
+import { getStepIndex } from "./state/steps";
 import type { WizardInitialData } from "./state/types";
 import { WizardFooter, WizardFrame, WizardHeader, WizardStepper, WizardSummaryRail, WizardWorkspace } from "./WizardChrome";
 import { WizardProvider, useWizard } from "./WizardProvider";
@@ -13,10 +14,9 @@ import TextInputModal from "./modals/TextInputModal";
 import BasicsStep from "./steps/BasicsStep";
 import TeamsStep from "./steps/TeamsStep";
 import FormatStep from "./steps/FormatStep";
-import RefereesPanel from "./steps/RefereesPanel";
-import FixtureStep from "./steps/FixtureStep";
 import CalendarStep from "./steps/CalendarStep";
-import ReviewStep from "./steps/ReviewStep";
+import ScheduleStep from "./steps/ScheduleStep";
+import DoneStep from "./steps/DoneStep";
 
 interface CrearTorneoWizardProps {
   onFinish?: () => void;
@@ -26,29 +26,33 @@ interface CrearTorneoWizardProps {
 function WizardShell() {
   const { state, progress, summary, goToStep, goBack, saveDraftNow, advance, toast, isCreating, inputPrompt, requestInput } = useWizard();
   const { step, step1Errors } = state;
+  const stepIndex = getStepIndex(step) + 1;
 
   return (
     <WizardFrame progress={progress}>
       <WizardWorkspace summary={
         <WizardSummaryRail
-          step={step}
+          step={stepIndex}
           labels={STEP_LABELS}
-          description={STEP_SUBTITLES[step - 1]}
+          description={STEP_SUBTITLES[stepIndex - 1]}
           items={summary.items}
-          completed={step === 1 ? summary.requiredCompleted : Math.max(0, step - 1)}
-          total={step === 1 ? summary.requiredTotal : STEP_LABELS.length}
+          completed={step === "basics" ? summary.requiredCompleted : Math.max(0, stepIndex - 1)}
+          total={step === "basics" ? summary.requiredTotal : STEP_LABELS.length}
         />
       }>
         <WizardHeader subtitle="Configura la competencia paso a paso" />
-        <WizardStepper step={step} labels={STEP_LABELS} onStepClick={goToStep} />
+        <WizardStepper
+          step={stepIndex}
+          labels={STEP_LABELS}
+          onStepClick={index => goToStep((["basics", "teams", "format", "schedule", "calendar", "done"] as const)[index - 1])}
+        />
         <AnimatePresence mode="wait">
-          {step === 1 && <BasicsStep />}
-          {step === 2 && <TeamsStep />}
-          {step === 3 && <FormatStep />}
-          {step === 4 && <RefereesPanel />}
-          {step === 5 && <FixtureStep />}
-          {step === 6 && <CalendarStep />}
-          {step === 7 && <ReviewStep />}
+          {step === "basics" && <BasicsStep />}
+          {step === "teams" && <TeamsStep />}
+          {step === "format" && <FormatStep />}
+          {step === "schedule" && <ScheduleStep />}
+          {step === "calendar" && <CalendarStep />}
+          {step === "done" && <DoneStep />}
         </AnimatePresence>
         <style dangerouslySetInnerHTML={{ __html: `
           .modern-inp-wrap:focus-within {
@@ -74,7 +78,7 @@ function WizardShell() {
           }
         `}} />
         <WizardFooter
-          step={step}
+          step={stepIndex}
           errorCount={Object.keys(step1Errors).length}
           onPrevious={goBack}
           onSaveDraft={saveDraftNow}

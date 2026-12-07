@@ -56,7 +56,7 @@ export default function SuggestionsModal({ suggestions, onClose }: SuggestionsMo
         return nextData;
       },
     });
-    if (selected.some(s => s.action === "ir_a_paso_4")) dispatch({ type: "goToStep", step: 4 });
+    if (selected.some(s => s.action === "ir_a_paso_4")) dispatch({ type: "goToStep", step: "schedule" });
     onClose();
   };
 

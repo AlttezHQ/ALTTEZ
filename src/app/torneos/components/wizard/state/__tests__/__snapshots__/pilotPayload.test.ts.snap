@@ -82,6 +82,21 @@ exports[`pilot configuration payload > sends the same store calls for tournament
     ],
   ],
   [
+    "actualizarSchedulingConfig",
+    [
+      "torneo-piloto",
+      {
+        "diasDisponibles": [
+          6,
+          0,
+        ],
+        "duracionMin": 60,
+        "horaFin": "18:00",
+        "horaInicio": "08:00",
+      },
+    ],
+  ],
+  [
     "agregarSede",
     [
       "torneo-piloto",

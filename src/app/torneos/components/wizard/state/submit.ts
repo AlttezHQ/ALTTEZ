@@ -1,12 +1,27 @@
 import type { CategoryStructure, StructureMap, TeamMap, WizardCategory, WizardData, WizardInitialData } from "./types";
 
+export interface CreatedTournament {
+  id: string;
+  slug: string;
+  nombre: string;
+}
+
 /** Lo que el asistente necesita del store de Torneos; en las pruebas se sustituye por un doble. */
+export interface SchedulingConfigPatch {
+  diasDisponibles: number[];
+  horaInicio: string;
+  horaFin: string;
+  duracionMin: number;
+}
+
 export interface TorneosStorePort {
-  crearTorneo(data: WizardData): Promise<{ id: string }>;
+  crearTorneo(data: WizardData): Promise<CreatedTournament>;
   agregarSede(torneoId: string, sede: { nombre: string }): Promise<unknown>;
   agregarCategorias(torneoId: string, categorias: Record<string, unknown>[]): Promise<unknown>;
   agregarMuchosEquipos(torneoId: string, equipos: Record<string, unknown>[]): Promise<unknown>;
-  actualizarTorneo(torneoId: string, data: WizardData): Promise<unknown>;
+  actualizarTorneo(torneoId: string, data: WizardData | { publicado: false; estado: "borrador" }): Promise<unknown>;
+  actualizarSchedulingConfig(torneoId: string, config: SchedulingConfigPatch): Promise<unknown>;
+  publicarTorneo(torneoId: string): Promise<unknown>;
   eliminarCategoria?(id: string | number): Promise<unknown>;
   actualizarCategoria?(id: string | number, payload: Record<string, unknown>): Promise<unknown>;
   eliminarEquipo?(id: string): Promise<unknown>;
@@ -43,6 +58,33 @@ export function buildCategoryPayload(category: WizardCategory, structure: Catego
 }
 
 const categoryName = (data: WizardData, id: string) => data.categorias.find(category => String(category.id) === id)?.nombre || "General";
+const DAY_NUMBERS: Record<string, number> = {
+  Domingo: 0,
+  Lunes: 1,
+  Martes: 2,
+  Miércoles: 3,
+  Jueves: 4,
+  Viernes: 5,
+  Sábado: 6,
+};
+
+export function buildSchedulingConfig(data: WizardData): SchedulingConfigPatch {
+  const active = data.horarios.filter(day => day.activo);
+  return {
+    diasDisponibles: active.flatMap(day => DAY_NUMBERS[day.dia] === undefined ? [] : [DAY_NUMBERS[day.dia]]),
+    horaInicio: active.length ? active.map(day => day.inicio).sort()[0] : "10:00",
+    horaFin: active.length ? active.map(day => day.fin).sort().at(-1) ?? "22:00" : "22:00",
+    duracionMin: data.duracionPartido,
+  };
+}
+
+export async function publishTournament(store: TorneosStorePort, id: string): Promise<void> {
+  await store.publicarTorneo(id);
+}
+
+export async function unpublishTournament(store: TorneosStorePort, id: string): Promise<void> {
+  await store.actualizarTorneo(id, { publicado: false, estado: "borrador" });
+}
 
 /** Un equipo con id de texto ya existe en la base de datos; los nuevos llevan id numérico. */
 export const isStoredTeam = (team: { id: string | number }): boolean => typeof team.id === "string";
@@ -53,8 +95,9 @@ export function teamHasMatches(store: Pick<TorneosStorePort, "partidos">, team: 
 }
 
 /** Crea el torneo, su sede, sus categorías y sus equipos. */
-export async function createTournament(store: TorneosStorePort, { data, structures, teams }: SubmitInput): Promise<string> {
+export async function createTournament(store: TorneosStorePort, { data, structures, teams }: SubmitInput): Promise<CreatedTournament> {
   const tournament = await store.crearTorneo(data);
+  await store.actualizarSchedulingConfig(tournament.id, buildSchedulingConfig(data));
 
   if (data.sedePrincipal) await store.agregarSede(tournament.id, { nombre: data.sedePrincipal });
 
@@ -70,7 +113,7 @@ export async function createTournament(store: TorneosStorePort, { data, structur
   }
   if (flatTeams.length > 0) await store.agregarMuchosEquipos(tournament.id, flatTeams);
 
-  return tournament.id;
+  return tournament;
 }
 
 /** Sincroniza un torneo existente con lo que quedó en el asistente. */
@@ -106,4 +149,21 @@ export async function updateTournament(store: TorneosStorePort, initial: WizardI
       }
     }
   }
+}
+export type CalendarSubmitResult =
+  | { type: "created"; created: CreatedTournament }
+  | { type: "updated" };
+
+export async function submitAtCalendar(
+  store: TorneosStorePort,
+  input: SubmitInput,
+  initial: (WizardInitialData & { id?: string }) | null,
+  onFinish?: () => void,
+): Promise<CalendarSubmitResult> {
+  if (initial?.id) {
+    await updateTournament(store, { ...initial, id: initial.id }, input);
+    onFinish?.();
+    return { type: "updated" };
+  }
+  return { type: "created", created: await createTournament(store, input) };
 }

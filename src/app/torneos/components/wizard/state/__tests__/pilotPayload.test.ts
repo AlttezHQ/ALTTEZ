@@ -34,7 +34,7 @@ function recordingStore() {
   const calls: [string, unknown][] = [];
   const record = (name: string) => async (...args: unknown[]) => { calls.push([name, args]); };
   const store = {
-    crearTorneo: async (data: WizardData) => { calls.push(["crearTorneo", [data]]); return { id: "torneo-piloto", slug: "copa-piloto-abcd" }; },
+    crearTorneo: async (data: WizardData) => { calls.push(["crearTorneo", [data]]); return { id: "torneo-piloto", slug: "copa-piloto-abcd", nombre: data.nombre }; },
     agregarSede: record("agregarSede"),
     agregarCategorias: record("agregarCategorias"),
     agregarMuchosEquipos: record("agregarMuchosEquipos"),
@@ -48,7 +48,8 @@ function recordingStore() {
 describe("pilot configuration payload", () => {
   it("sends the same store calls for tournament, venue, category and teams", async () => {
     const { store, calls } = recordingStore();
-    await createTournament(store, { data: PILOT_DATA, structures: PILOT_STRUCTURES, teams: PILOT_TEAMS });
+    const created = await createTournament(store, { data: PILOT_DATA, structures: PILOT_STRUCTURES, teams: PILOT_TEAMS });
+    expect(created).toEqual({ id: "torneo-piloto", slug: "copa-piloto-abcd", nombre: "Copa Piloto" });
     expect(calls).toMatchSnapshot();
   });
 });

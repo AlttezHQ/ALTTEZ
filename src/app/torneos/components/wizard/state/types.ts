@@ -1,7 +1,7 @@
 import type { WizardHorario, WizardStructure } from "../../../utils/wizardEstimate";
+import type { WizardStepId } from "./steps";
 
 export type CategoryId = string | number;
-export type WizardStepNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
 export interface WizardCategory {
   id: CategoryId;
@@ -66,25 +66,37 @@ export type CategoryStructure = WizardStructure & {
   [key: string]: unknown;
 };
 
-export type RequiredField = "nombre" | "temporada" | "fechaInicio" | "fechaFin" | "organizador" | "sedePrincipal";
-export type Step1Errors = Partial<Record<string, boolean>>;
+export type RequiredField = "nombre" | "fechaInicio" | "fechaFin";
+export type Step1Errors = Partial<Record<RequiredField, boolean>>;
 
 export type StructureMap = Record<string, CategoryStructure>;
 export type TeamMap = Record<string, WizardTeam[]>;
 
 /** Lo único que se guarda en el navegador y se puede retomar. */
 export interface WizardDraft {
-  step: WizardStepNumber;
+  step: WizardStepId;
   data: WizardData;
   structures: StructureMap;
   teams: TeamMap;
+  seasonTouched: boolean;
+}
+
+export interface WizardCreated {
+  id: string;
+  slug: string;
+  nombre: string;
+}
+
+export interface WizardProfileDefaults {
+  organizador?: string;
+  sedePrincipal?: string;
 }
 
 export interface WizardState extends WizardDraft {
   catId: CategoryId | "";
   collapsedCats: Record<string, boolean>;
   step1Errors: Step1Errors;
-  /** Verdadero cuando el borrador o los datos iniciales ya se aplicaron; no se guarda nada antes. */
+  created: WizardCreated | null;
   isLoaded: boolean;
 }
 

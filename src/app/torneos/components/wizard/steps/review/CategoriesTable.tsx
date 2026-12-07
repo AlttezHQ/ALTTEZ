@@ -15,7 +15,7 @@ export default function CategoriesTable() {
     <div style={{ background: CARD, borderRadius: 20, border: `1px solid ${BORDER}`, padding: "24px 0" }}>
       <div style={{ padding: "0 24px", display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 20 }}>
         <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>Resumen de categorías y estructura</h3>
-        <button onClick={() => goToStep(2)} style={{ background: "none", border: "none", color: CU, fontSize: 13, fontWeight: 700, display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }}><Edit3 size={14} /> Editar estructura</button>
+        <button onClick={() => goToStep("format")} style={{ background: "none", border: "none", color: CU, fontSize: 13, fontWeight: 700, display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }}><Edit3 size={14} /> Editar estructura</button>
       </div>
       <div style={{ overflowX: "auto" }}>
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>

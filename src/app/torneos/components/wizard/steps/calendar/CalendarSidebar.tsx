@@ -35,7 +35,7 @@ export default function CalendarSidebar() {
       <div style={panel}>
         <h3 style={{ margin: "0 0 20px", fontSize: 14, fontWeight: 700, color: TEXT }}>Acciones en este paso</h3>
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <button onClick={() => goToStep(1)} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: 12, background: BG, borderRadius: 12, border: `1px solid ${BORDER}`, cursor: "pointer", transition: "all 0.2s" }} onMouseEnter={e => { e.currentTarget.style.borderColor = CU_BOR; }} onMouseLeave={e => { e.currentTarget.style.borderColor = BORDER; }}>
+          <button onClick={() => goToStep("schedule")} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: 12, background: BG, borderRadius: 12, border: `1px solid ${BORDER}`, cursor: "pointer", transition: "all 0.2s" }} onMouseEnter={e => { e.currentTarget.style.borderColor = CU_BOR; }} onMouseLeave={e => { e.currentTarget.style.borderColor = BORDER; }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}><Clock size={16} color={MUTED} /><span style={{ fontSize: 13, fontWeight: 600, color: TEXT }}>Ajustar horarios</span></div><ChevronRight size={14} color={HINT} />
           </button>
         </div>

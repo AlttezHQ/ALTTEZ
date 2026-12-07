@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createInitialState } from "../initial";
 import { wizardReducer } from "../reducer";
+import { serializeDraft } from "../draft";
 import type { WizardCategory, WizardTeam } from "../types";
 
 const category = (id: string | number, nombre: string): WizardCategory => ({ id, nombre });
@@ -67,7 +68,7 @@ describe("wizardReducer", () => {
 
     const next = wizardReducer(state, { type: "configurePending", ids: ["a"] });
 
-    expect(next.structures).toEqual({ a: { format: "liga", groupsCount: 4, status: "configured" }, b: { format: "eliminacion" } });
+    expect(next.structures).toEqual({ a: { format: "grupos_playoffs", groupsCount: 1, status: "configured" }, b: { format: "eliminacion" } });
   });
 
   it("applyRecommendedToAll configures every category for its team count", () => {
@@ -97,4 +98,33 @@ describe("wizardReducer", () => {
     expect(state.teams.a).toEqual(original);
   });
 
+  it("applies profile defaults only to empty organizer and venue values at hydration", () => {
+    const state = createInitialState({ organizador: "Guardado" });
+    const next = wizardReducer(state, {
+      type: "hydrate",
+      source: { kind: "none", profileDefaults: { organizador: "Perfil", sedePrincipal: "Cancha del club" } },
+    });
+    expect(next.data.organizador).toBe("Guardado");
+    expect(next.data.sedePrincipal).toBe("Cancha del club");
+  });
+
+  it("suggests a season from dates until the user edits the season", () => {
+    let state = createInitialState();
+    state = wizardReducer(state, { type: "updateField", key: "fechaInicio", value: "2026-12-20" });
+    state = wizardReducer(state, { type: "updateField", key: "fechaFin", value: "2027-01-10" });
+    expect(state.data.temporada).toBe("2026-2027");
+    state = wizardReducer(state, { type: "updateField", key: "temporada", value: "Liga 2026" });
+    state = wizardReducer(state, { type: "updateField", key: "fechaInicio", value: "2027-03-01" });
+    expect(state.data.temporada).toBe("Liga 2026");
+  });
+  it("keeps created tournament details out of the persisted draft", () => {
+    const state = wizardReducer(createInitialState(), {
+      type: "createCompleted",
+      created: { id: "torneo-1", slug: "copa-1", nombre: "Copa" },
+    });
+    const saved = JSON.parse(serializeDraft(state));
+    expect(state.created).toEqual({ id: "torneo-1", slug: "copa-1", nombre: "Copa" });
+    expect(state.step).toBe("done");
+    expect(saved).not.toHaveProperty("created");
+  });
 });

@@ -1,7 +1,8 @@
 import { estimateWizard, previewFixture } from "../../../utils/wizardEstimate";
+import { parseDateOnly } from "../../../utils/dateOnly";
 import type { PreviewMatch, WizardEstimate } from "../../../utils/wizardEstimate";
 import { STEP_LABELS } from "./constants";
-import { REQUIRED_STEP1 } from "./steps";
+import { WIZARD_STEPS, getStepIndex } from "./steps";
 import type { StructureMap, TeamMap, WizardData, WizardState, WizardTeam } from "./types";
 
 /** Calendario y números del torneo a partir de lo cargado hasta ahora. */
@@ -18,6 +19,13 @@ export function estimateFor(data: WizardData, teams: TeamMap, structures: Struct
     fechaFin: data.fechaFin,
   });
 }
+export function suggestSeason(fechaInicio: string, fechaFin: string): string {
+  if (!fechaInicio || !fechaFin) return "";
+  const startYear = parseDateOnly(fechaInicio).getFullYear();
+  const endYear = parseDateOnly(fechaFin).getFullYear();
+  return startYear === endYear ? String(startYear) : `${startYear}-${endYear}`;
+}
+
 
 /** Rondas de cada categoría, en el orden de `data.categorias`. */
 export function fixturesFor(data: WizardData, teams: TeamMap, structures: StructureMap): PreviewMatch<WizardTeam>[][][] {
@@ -46,9 +54,8 @@ export function calculateProgress({ data, teams, structures, step }: Pick<Wizard
   const configured = data.categorias.filter(category => structures[String(category.id)]?.status === "configured").length;
   if (data.categorias.length > 0) score += Math.floor((configured / data.categorias.length) * 20);
 
-  if (step >= 5) score += 10;
-  if (step >= 6) score += 15;
-  if (step >= 7) score += 10;
+  const index = getStepIndex(step);
+  score += Math.floor((index / (WIZARD_STEPS.length - 1)) * 35);
 
   return Math.min(100, score);
 }
@@ -63,15 +70,13 @@ export interface WizardSummary {
 
 /** Datos del panel lateral de resumen. */
 export function summarize({ data, teams, step }: Pick<WizardState, "data" | "teams" | "step">): WizardSummary {
-  const required = REQUIRED_STEP1.map(field => data[field]);
-  const items = step === 1
+  const required = (["nombre", "fechaInicio", "fechaFin"] as const).map(field => data[field]);
+  const items = step === "basics"
     ? [
-        { label: "Información básica", complete: Boolean(data.nombre && data.deporte && data.temporada) },
+        { label: "Información básica", complete: Boolean(data.nombre) },
         { label: "Fechas", complete: Boolean(data.fechaInicio && data.fechaFin) },
-        { label: "Organizador", complete: Boolean(data.organizador) },
-        { label: "Sede", complete: Boolean(data.sedePrincipal) },
       ]
-    : [{ label: STEP_LABELS[step - 1], complete: step < 7 }];
+    : [{ label: STEP_LABELS[getStepIndex(step)], complete: step !== "done" }];
   return {
     totalLoaded: loadedTeamCount(teams),
     totalExpected: expectedTeamCount(data) || data.categorias.length * 2,
