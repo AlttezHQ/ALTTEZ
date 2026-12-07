@@ -20,6 +20,12 @@ const DEFAULT_SCHEDULE = [
   { dia: "Domingo", activo: true, inicio: "08:00", fin: "18:00" },
 ];
 
+const defaultSchedule = () => DEFAULT_SCHEDULE.map(day => ({ ...day }));
+
+/** Un borrador o un torneo sin días definidos no deja activar ninguno: se parte de los valores por defecto. */
+const withSchedule = (data: WizardData): WizardData =>
+  Array.isArray(data.horarios) && data.horarios.length > 0 ? data : { ...data, horarios: defaultSchedule() };
+
 /** Valores con los que arranca el asistente, con los datos iniciales encima cuando se edita un torneo. */
 export function createInitialData(initial: WizardInitialData | null = null): WizardData {
   return {
@@ -40,7 +46,7 @@ export function createInitialData(initial: WizardInitialData | null = null): Wiz
     duracionPartido: initial?.duracionPartido || 60,
     margenEntrePartidos: initial?.margenEntrePartidos || 10,
     arbitros: initial?.arbitros || [],
-    horarios: initial?.horarios || DEFAULT_SCHEDULE.map(day => ({ ...day })),
+    horarios: initial?.horarios?.length ? initial.horarios : defaultSchedule(),
   };
 }
 
@@ -123,6 +129,7 @@ export function stateFromInitialData(initial: WizardInitialData, current: Wizard
   const data: WizardData = { ...current.data };
   const target = data as unknown as Record<string, unknown>;
   EDITABLE_FIELDS.forEach(key => { if (initial[key]) target[key] = initial[key]; });
+  data.horarios = withSchedule(data).horarios;
   return stateWithoutDraft(
     { ...current, data: { ...data, categorias: sortCategories(data.categorias) }, structures, teams, seasonTouched: Boolean(initial.temporada) },
     data.categorias,
@@ -134,7 +141,7 @@ export function stateFromInitialData(initial: WizardInitialData, current: Wizard
  * La categoría activa es la primera del borrador tal como se guardó, antes de ordenar.
  */
 export function stateFromDraft(draft: Partial<WizardDraft>, current: WizardState): WizardState {
-  const merged = { ...current.data, ...(draft.data || {}) };
+  const merged = withSchedule({ ...current.data, ...(draft.data || {}) });
   const savedCategories = draft.data?.categorias ?? [];
   const firstCategory = savedCategories[0];
   return {

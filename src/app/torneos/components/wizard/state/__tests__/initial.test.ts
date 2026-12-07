@@ -53,4 +53,14 @@ describe("wizard initial state", () => {
     expect(result.collapsedCats).toEqual({ a: false, b: true });
     expect(result.isLoaded).toBe(true);
   });
+
+  it("restores the default weekly schedule when a draft or a tournament has none", () => {
+    const current = createInitialState();
+    const fromDraft = stateFromDraft({ step: "schedule", data: { ...current.data, horarios: [] } }, current);
+    expect(fromDraft.data.horarios).toHaveLength(7);
+    expect(fromDraft.data.horarios.filter(day => day.activo).map(day => day.dia)).toEqual(["Sábado", "Domingo"]);
+
+    const fromTournament = stateFromInitialData({ id: "t1", nombre: "Copa", horarios: [] }, createInitialState());
+    expect(fromTournament.data.horarios).toHaveLength(7);
+  });
 });
