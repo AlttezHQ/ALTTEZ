@@ -28,5 +28,8 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Check CSP allows Next.js inline scripts
+        run: node scripts/check-csp-inline-scripts.mjs
+
       - name: Test
         run: npm test
