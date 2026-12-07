@@ -48,7 +48,7 @@ export default function TeamsTable({ teams, onAction }) {
                 <td className={styles.centerCell}>{team.playersCount}</td>
                 <td><TeamStatusBadge status={team.status} /></td>
                 <td className={styles.actionsCell}>
-                  <button type="button" className={styles.menuButton} onClick={() => setMenuId(menuId === team.id ? null : team.id)}>
+                  <button type="button" className={styles.menuButton} aria-label={`Acciones de ${team.name}`} aria-haspopup="menu" aria-expanded={menuId === team.id} onClick={() => setMenuId(menuId === team.id ? null : team.id)}>
                     <MoreVertical size={14} />
                   </button>
                   <AnimatePresence>

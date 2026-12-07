@@ -7,6 +7,7 @@ import {
 import { useTorneosStore } from "../store/useTorneosStore";
 import ModuleEmptyState from "../components/shared/ModuleEmptyState";
 import { PALETTE, ELEVATION } from "../../../shared/tokens/palette";
+import { capitalizeFirst } from "../utils/textFormat";
 
 const CU     = PALETTE.bronce;
 const CU_DIM = PALETTE.bronceDim;
@@ -116,7 +117,7 @@ export default function CalendarioPage({ torneoId, onGoTorneos }) {
   const grouped = {};
   for (const p of partidos) {
     const key = p.fechaHora
-      ? new Date(p.fechaHora).toLocaleDateString("es-AR", { weekday: "long", day: "2-digit", month: "short" })
+      ? capitalizeFirst(new Date(p.fechaHora).toLocaleDateString("es-AR", { weekday: "long", day: "2-digit", month: "short" }))
       : "Sin fecha";
     if (!grouped[key]) grouped[key] = [];
     grouped[key].push(p);
@@ -365,7 +366,7 @@ export default function CalendarioPage({ torneoId, onGoTorneos }) {
                 }}>
                   <div style={{
                     fontSize: 11, fontWeight: 700, color: CU,
-                    textTransform: "capitalize", letterSpacing: "0.02em",
+                    letterSpacing: "0.02em",
                   }}>
                     {dateLabel}
                   </div>

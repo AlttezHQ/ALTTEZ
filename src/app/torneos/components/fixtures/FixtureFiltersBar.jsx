@@ -48,7 +48,7 @@ export default function FixtureFiltersBar({
             color={MUTED}
             style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)" }}
           />
-          <select
+          <select aria-label="Jornada / fecha"
             value={filters.selectedRound}
             onChange={(event) => onRoundChange(event.target.value)}
             style={{ ...inputStyle, paddingLeft: 32 }}
@@ -73,7 +73,7 @@ export default function FixtureFiltersBar({
             color={MUTED}
             style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)" }}
           />
-          <input
+          <input aria-label="Buscar equipo"
             type="text"
             placeholder="Buscar equipo..."
             value={filters.searchQuery}
@@ -87,7 +87,7 @@ export default function FixtureFiltersBar({
         <label style={{ fontSize: 10, fontWeight: 700, color: MUTED, display: "block", marginBottom: 6 }}>
           ESTADO
         </label>
-        <select
+        <select aria-label="Estado"
           value={filters.selectedState}
           onChange={(event) => onStateChange(event.target.value)}
           style={inputStyle}

@@ -86,7 +86,7 @@ export default function ProgramacionPage({ torneoId, onGoTorneos }) {
         <div style={{ flex: 1 }}>
           <label style={{ ...lbl, color: CU }}>Torneo / Categoría</label>
           <div style={{ position: "relative" }}>
-            <select style={{ ...inp, appearance: "none", paddingLeft: 38, cursor: "not-allowed", border: `1px solid ${CU_BOR}`, color: TEXT }} disabled>
+            <select aria-label="Torneo / Categoría" style={{ ...inp, appearance: "none", paddingLeft: 38, cursor: "not-allowed", border: `1px solid ${CU_BOR}`, color: TEXT }} disabled>
               <option>{torneo ? torneo.nombre : "Selecciona un torneo"}</option>
             </select>
             <Trophy size={16} color={CU} style={{ position: "absolute", left: 14, top: 11 }} />
@@ -95,7 +95,7 @@ export default function ProgramacionPage({ torneoId, onGoTorneos }) {
         <div style={{ flex: 1 }}>
           <label style={{ ...lbl, color: CU }}>Fecha / Jornada</label>
           <div style={{ position: "relative" }}>
-            <select 
+            <select aria-label="Fecha / Jornada" 
               style={{ ...inp, appearance: "none", paddingLeft: 38, cursor: "pointer", border: `1px solid ${CU_BOR}`, color: TEXT }}
               value={selectedRonda || ""}
               onChange={e => setSelectedRonda(Number(e.target.value))}
@@ -136,14 +136,14 @@ export default function ProgramacionPage({ torneoId, onGoTorneos }) {
             <div>
               <label style={lbl}>Fecha</label>
               <div style={{ position: "relative" }}>
-                <input type="date" style={{ ...inp, paddingLeft: 38 }} value={form.fecha} onChange={e => update("fecha", e.target.value)} />
+                <input aria-label="Fecha" type="date" style={{ ...inp, paddingLeft: 38 }} value={form.fecha} onChange={e => update("fecha", e.target.value)} />
                 <CalendarIcon size={16} color={MUTED} style={{ position: "absolute", left: 12, top: 11 }} />
               </div>
             </div>
             <div>
               <label style={lbl}>Hora</label>
               <div style={{ position: "relative" }}>
-                <input type="time" style={{ ...inp, paddingLeft: 38 }} value={form.hora} onChange={e => update("hora", e.target.value)} />
+                <input aria-label="Hora" type="time" style={{ ...inp, paddingLeft: 38 }} value={form.hora} onChange={e => update("hora", e.target.value)} />
                 <Clock size={16} color={MUTED} style={{ position: "absolute", left: 12, top: 11 }} />
               </div>
             </div>
@@ -153,7 +153,7 @@ export default function ProgramacionPage({ torneoId, onGoTorneos }) {
             <div>
               <label style={lbl}>Sede</label>
               <div style={{ position: "relative" }}>
-                <select style={{ ...inp, paddingLeft: 38 }} value={form.sedeId} onChange={e => update("sedeId", e.target.value)}>
+                <select aria-label="Sede" style={{ ...inp, paddingLeft: 38 }} value={form.sedeId} onChange={e => update("sedeId", e.target.value)}>
                   <option value="">Seleccionar sede...</option>
                   {sedes.filter(s => s.torneoId === torneoActivoId).map(s => (
                     <option key={s.id} value={s.id}>{s.nombre}</option>
@@ -165,7 +165,7 @@ export default function ProgramacionPage({ torneoId, onGoTorneos }) {
             <div>
               <label style={lbl}>Árbitro</label>
               <div style={{ position: "relative" }}>
-                <select style={{ ...inp, paddingLeft: 38 }} value={form.arbitroId} onChange={e => update("arbitroId", e.target.value)}>
+                <select aria-label="Árbitro" style={{ ...inp, paddingLeft: 38 }} value={form.arbitroId} onChange={e => update("arbitroId", e.target.value)}>
                   <option value="">Seleccionar árbitro...</option>
                   {arbitros.filter(a => a.torneoId === torneoActivoId).map(a => (
                     <option key={a.id} value={a.id}>{a.nombre}</option>
@@ -179,7 +179,7 @@ export default function ProgramacionPage({ torneoId, onGoTorneos }) {
           <div style={{ marginBottom: 20 }}>
             <label style={lbl}>Estado</label>
             <div style={{ position: "relative" }}>
-              <select style={{ ...inp, paddingLeft: 38 }} value={form.estado} onChange={e => update("estado", e.target.value)}>
+              <select aria-label="Estado" style={{ ...inp, paddingLeft: 38 }} value={form.estado} onChange={e => update("estado", e.target.value)}>
                 <option value="propuesto">Propuesto</option>
                 <option value="programado">Programado</option>
                 <option value="aplazado">Aplazado</option>
@@ -191,7 +191,7 @@ export default function ProgramacionPage({ torneoId, onGoTorneos }) {
           {form.estado === "aplazado" && (
             <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} style={{ marginBottom: 20, padding: 12, background: "rgba(239, 68, 68, 0.05)", borderRadius: 8, border: `1px dashed rgba(239, 68, 68, 0.3)` }}>
               <label style={lbl}>Aplazamiento solicitado por:</label>
-              <select style={{ ...inp, marginBottom: 12 }} value={solicitadoPor} onChange={e => {
+              <select aria-label="Aplazamiento solicitado por" style={{ ...inp, marginBottom: 12 }} value={solicitadoPor} onChange={e => {
                 setSolicitadoPor(e.target.value);
                 setPartidoReemplazoId("");
               }}>
@@ -203,7 +203,7 @@ export default function ProgramacionPage({ torneoId, onGoTorneos }) {
               {solicitadoPor !== "ambos" && (
                 <>
                   <label style={lbl}>Adelantar partido para el equipo disponible:</label>
-                  <select style={{ ...inp }} value={partidoReemplazoId} onChange={e => setPartidoReemplazoId(e.target.value)}>
+                  <select aria-label="Adelantar partido para el equipo disponible" style={{ ...inp }} value={partidoReemplazoId} onChange={e => setPartidoReemplazoId(e.target.value)}>
                     <option value="">No adelantar (Dejar libre)</option>
                     {(() => {
                       const equipoDisponibleId = solicitadoPor === selectedPartido?.equipoLocalId ? selectedPartido?.equipoVisitaId : selectedPartido?.equipoLocalId;
@@ -231,7 +231,7 @@ export default function ProgramacionPage({ torneoId, onGoTorneos }) {
           {form.estado === "aplazado" && (
             <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} style={{ marginBottom: 20, padding: 12, background: "rgba(239, 68, 68, 0.05)", borderRadius: 8, border: `1px dashed rgba(239, 68, 68, 0.3)` }}>
               <label style={lbl}>Aplazamiento solicitado por:</label>
-              <select style={{ ...inp, marginBottom: 12 }} value={solicitadoPor} onChange={e => {
+              <select aria-label="Aplazamiento solicitado por" style={{ ...inp, marginBottom: 12 }} value={solicitadoPor} onChange={e => {
                 setSolicitadoPor(e.target.value);
                 setPartidoReemplazoId("");
               }}>
@@ -243,7 +243,7 @@ export default function ProgramacionPage({ torneoId, onGoTorneos }) {
               {solicitadoPor !== "ambos" && (
                 <>
                   <label style={lbl}>Adelantar partido para el equipo disponible:</label>
-                  <select style={{ ...inp }} value={partidoReemplazoId} onChange={e => setPartidoReemplazoId(e.target.value)}>
+                  <select aria-label="Adelantar partido para el equipo disponible" style={{ ...inp }} value={partidoReemplazoId} onChange={e => setPartidoReemplazoId(e.target.value)}>
                     <option value="">No adelantar (Dejar libre)</option>
                     {(() => {
                       const equipoDisponibleId = solicitadoPor === selectedPartido?.equipoLocalId ? selectedPartido?.equipoVisitaId : selectedPartido?.equipoLocalId;
@@ -271,7 +271,7 @@ export default function ProgramacionPage({ torneoId, onGoTorneos }) {
 
           <div style={{ marginBottom: 24 }}>
             <label style={lbl}>Notas (opcional)</label>
-            <textarea 
+            <textarea aria-label="Notas (opcional)" 
               style={{ ...inp, minHeight: 80, resize: "vertical" }}
               placeholder="Agregar notas del partido..."
               value={form.notas}

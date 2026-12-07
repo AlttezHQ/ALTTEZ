@@ -45,6 +45,7 @@ export default function FixturesHeader({
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 4 }}>
           <span style={{ fontSize: 13, color: MUTED }}>Categoría:</span>
           <select
+            aria-label="Categoría"
             value={activeCategory || ""}
             onChange={(event) => onCategoryChange(event.target.value)}
             style={{

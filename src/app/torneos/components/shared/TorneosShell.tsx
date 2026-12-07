@@ -198,6 +198,7 @@ export default function TorneosShell({ children }: { children: React.ReactNode }
 
   return (
     <div className={styles.shell}>
+      <a href="#torneos-contenido" className={styles.skipLink}>Saltar al contenido</a>
       <div className={styles.desktopSidebar}><TorneosSidebar
         torneoActivo={torneoActivo}
         categorias={activeCategorias}
@@ -235,7 +236,7 @@ export default function TorneosShell({ children }: { children: React.ReactNode }
           onDeleteAccount={() => setConfirmDeleteAccount(true)}
         />
 
-        <main className={styles.content}>
+        <main id="torneos-contenido" tabIndex={-1} className={styles.content}>
           {children}
         </main>
       </div>

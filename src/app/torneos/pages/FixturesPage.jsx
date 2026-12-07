@@ -406,7 +406,7 @@ export default function FixturesPage({ torneoId, onGoTorneos }) {
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6">
-        <main>
+        <section aria-label="Contenido de partidos">
           <AnimatePresence mode="wait">
             {tab === "fixture" && (
               <motion.div key="f" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
@@ -512,7 +512,7 @@ export default function FixturesPage({ torneoId, onGoTorneos }) {
               </motion.div>
             )}
           </AnimatePresence>
-        </main>
+        </section>
 
         {tab !== "programacion" && (
           <aside style={{ display: "flex", flexDirection: "column", gap: 20 }}>

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, Suspense } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { AlertTriangle, Building2 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { MotionConfig } from "framer-motion";
 import { useAuth } from "../../shared/auth";
 import { useTorneosStore } from "./store/useTorneosStore";
 import { isSupabaseReady } from "../../shared/lib/supabase";
@@ -169,12 +170,14 @@ export default function TorneosGlobalLayout({ children }: { children: React.Reac
   }
 
   return (
-    <div className={themeStyles.theme} style={{ display: "flex", flexDirection: "column" }}>
-      <ToastContainer />
-      {isDemoMode && <DemoBadge />}
-      <TorneosShell>
-        {children}
-      </TorneosShell>
-    </div>
+    <MotionConfig reducedMotion="user">
+      <div className={themeStyles.theme} style={{ display: "flex", flexDirection: "column" }}>
+        <ToastContainer />
+        {isDemoMode && <DemoBadge />}
+        <TorneosShell>
+          {children}
+        </TorneosShell>
+      </div>
+    </MotionConfig>
   );
 }

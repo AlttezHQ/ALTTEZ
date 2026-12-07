@@ -10,6 +10,15 @@ const MUTED  = PALETTE.textMuted;
 const FONT   = "'Manrope', -apple-system, BlinkMacSystemFont, sans-serif";
 const EASE   = [0.22, 1, 0.36, 1];
 
+/**
+ * @param {{
+ *   icon: import("react").ComponentType<{ size?: number, color?: string }>,
+ *   title: string,
+ *   subtitle: string,
+ *   ctaLabel?: string | null,
+ *   onCta?: (() => void) | null,
+ * }} props
+ */
 export default function ModuleEmptyState({ icon: Icon, title, subtitle, ctaLabel = null, onCta = null }) {
   return (
     <motion.div

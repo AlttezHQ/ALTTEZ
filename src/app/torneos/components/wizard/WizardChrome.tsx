@@ -154,11 +154,11 @@ export function WizardFooter({ step, errorCount, onPrevious, onSaveDraft, onNext
 
 export function WizardFrame({ progress, children }: { progress: number; children: ReactNode }) {
   return (
-    <main className={styles.frame}>
+    <div className={styles.frame}>
       <div className={styles.progressTrack} aria-hidden="true">
         <div className={styles.progressValue} style={{ width: `${progress}%` }} />
       </div>
       {children}
-    </main>
+    </div>
   );
 }

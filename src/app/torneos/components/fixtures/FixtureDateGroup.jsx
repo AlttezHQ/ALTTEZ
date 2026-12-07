@@ -46,7 +46,6 @@ export default function FixtureDateGroup({
             fontSize: 15,
             fontWeight: 800,
             color: TEXT,
-            textTransform: "capitalize",
             letterSpacing: "-0.01em",
           }}
         >
@@ -154,6 +153,7 @@ export default function FixtureDateGroup({
                       </td>
                       <td style={{ padding: "12px 0", textAlign: "center" }}>
                         <button
+                          aria-label={`Ver detalle del partido ${match.localName} contra ${match.visitaName}`}
                           style={{ background: "none", border: "none", color: MUTED, cursor: "pointer" }}
                           onClick={(event) => {
                             event.stopPropagation();

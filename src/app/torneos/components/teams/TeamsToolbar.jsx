@@ -27,7 +27,7 @@ export default function TeamsToolbar({
 
       <div className={styles.filter}>
         <Filter size={16} />
-        <select value={statusFilter} onChange={(event) => onStatusFilterChange(event.target.value)}>
+        <select aria-label="Filtrar por estado" value={statusFilter} onChange={(event) => onStatusFilterChange(event.target.value)}>
           <option value="todos">Todos los estados</option>
           <option value="active">Activos</option>
           <option value="pending">Pendientes</option>

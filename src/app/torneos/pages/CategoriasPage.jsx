@@ -6,6 +6,7 @@ import { selectCategoriesPageViewModel } from "../domain/categories/categorySele
 import { CATEGORY_STATES } from "../domain/constants/categoryStates";
 import CategoryCard from "../components/categories/CategoryCard";
 import GlobalStateCard from "../components/categories/GlobalStateCard";
+import { pluralize } from "../utils/textFormat";
 import CategoriesToolbar from "../components/categories/CategoriesToolbar";
 import styles from "./CategoriasPage.module.css";
 
@@ -62,9 +63,9 @@ export default function CategoriasPage({ torneoId, onGoTorneos, onNavigate }) {
     <section className={styles.shell}>
       <header className={styles.header}>
         <div>
-          <h2 className={styles.title}>Categorias</h2>
+          <h2 className={styles.title}>Categorías</h2>
           <p className={styles.subtitle}>
-            {viewModel.summary.totalCategories} categorias · {viewModel.summary.totalTeams} equipos · {viewModel.summary.categoriesWithIncidents} con incidencias
+            {pluralize(viewModel.summary.totalCategories, "categoría", "categorías")} · {pluralize(viewModel.summary.totalTeams, "equipo", "equipos")} · {viewModel.summary.categoriesWithIncidents} con incidencias
           </p>
         </div>
 
@@ -137,9 +138,9 @@ export default function CategoriasPage({ torneoId, onGoTorneos, onNavigate }) {
       </section>
 
       <section className={styles.resultsMeta}>
-        <span>{viewModel.categories.length} categorias visibles</span>
+        <span>{pluralize(viewModel.categories.length, "categoría visible", "categorías visibles")}</span>
         <span>{viewModel.categories.filter((category) => category.states.includes(CATEGORY_STATES.COMPETITION_ACTIVE)).length} activas ahora</span>
-        <span>{viewModel.categories.filter((category) => category.alerts.length > 0).length} requieren atencion</span>
+        <span>{viewModel.categories.filter((category) => category.alerts.length > 0).length} requieren atención</span>
       </section>
 
       <section className={styles.grid}>
@@ -152,8 +153,8 @@ export default function CategoriasPage({ torneoId, onGoTorneos, onNavigate }) {
         <div className={styles.emptyFilterState}>
           <Search size={18} />
           <div>
-            <strong>No encontramos categorias para este filtro</strong>
-            <p>Ajusta la busqueda o limpia los filtros para volver al panorama completo.</p>
+            <strong>No encontramos categorías para este filtro</strong>
+            <p>Ajusta la búsqueda o limpia los filtros para volver al panorama completo.</p>
           </div>
         </div>
       )}

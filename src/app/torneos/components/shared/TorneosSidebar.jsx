@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Trophy, Shirt, Network, CalendarDays, BarChart2, Table, Settings, LayoutDashboard, Globe, ChevronLeft, ChevronRight, X, User, ChevronDown, LogOut, Trash2 } from "lucide-react";
+import { Trophy, Shirt, Network, CalendarDays, BarChart2, Table, Settings, LayoutDashboard, ChevronLeft, ChevronRight, X, User, ChevronDown, LogOut, Trash2 } from "lucide-react";
 import { PALETTE, ELEVATION } from "../../../../shared/tokens/palette";
 import { APP_CONFIG } from "../../../../shared/tokens/config";
 
@@ -21,7 +21,6 @@ const BASE_NAV_ITEMS = [
   { id: "categorias",    icon: Network,         label: "Categorías" },
   { id: "fixtures",      icon: CalendarDays,    label: "Gestión de Partidos" },
   { id: "estadisticas",  icon: BarChart2,       label: "Estadísticas" },
-  { id: "publica",       icon: Globe,           label: "Vista pública" },
   { id: "ajustes",       icon: Settings,        label: "Configuración" },
 ];
 
@@ -300,6 +299,7 @@ export default function TorneosSidebar({
         {!isMobileDrawer && (
           <button
             onClick={onToggle}
+            aria-label={collapsed ? "Expandir menú lateral" : "Contraer menú lateral"}
             style={{ background: "transparent", border: "none", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: 4, color: MUTED }}
           >
             {collapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}

@@ -1,3 +1,4 @@
+import { cloneElement, isValidElement, useId } from "react";
 import { motion } from "framer-motion";
 import {
   Check,
@@ -63,10 +64,17 @@ function SectionCard({ icon: Icon, title, children, titleOnly = false }) {
   );
 }
 
+const NATIVE_CONTROLS = new Set(["input", "select", "textarea"]);
+
 function Field({ label, children, icon: Icon }) {
+  const generatedId = useId();
+  const isNativeControl = isValidElement(children) && NATIVE_CONTROLS.has(children.type);
+  const controlId = isNativeControl && children.props.id ? children.props.id : generatedId;
+  const control = isNativeControl && !children.props.id ? cloneElement(children, { id: controlId }) : children;
   return (
     <div>
       <label
+        htmlFor={isNativeControl ? controlId : undefined}
         style={{
           fontSize: 11,
           fontWeight: 600,
@@ -85,7 +93,7 @@ function Field({ label, children, icon: Icon }) {
           label
         )}
       </label>
-      {children}
+      {control}
     </div>
   );
 }
@@ -295,6 +303,7 @@ export function SettingsMediaPanel({
               <input
                 ref={perfilInputRef}
                 type="file"
+                aria-label="Subir logo o foto de perfil"
                 accept="image/*"
                 disabled={uploading.perfil}
                 onChange={onProfileSelect}
@@ -331,6 +340,7 @@ export function SettingsMediaPanel({
               <input
                 ref={portadaInputRef}
                 type="file"
+                aria-label="Subir foto de portada"
                 accept="image/*"
                 disabled={uploading.portada}
                 onChange={onCoverSelect}
@@ -444,7 +454,7 @@ export function SettingsDetailsPanel({
                 No se ha subido reglamento.
               </span>
             )}
-            <input type="file" onChange={onRulebookSelect} style={{ fontSize: 10 }} />
+            <input type="file" aria-label="Subir reglamento" onChange={onRulebookSelect} style={{ fontSize: 10 }} />
           </div>
         </Field>
       </div>
@@ -510,7 +520,7 @@ export function SettingsSponsorsPanel({
           }}
         >
           <Plus size={20} />
-          <input type="file" accept="image/*" style={{ display: "none" }} onChange={onAddSponsor} />
+          <input type="file" accept="image/*" aria-label="Agregar patrocinador" style={{ display: "none" }} onChange={onAddSponsor} />
         </label>
       </div>
 

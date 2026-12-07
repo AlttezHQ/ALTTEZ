@@ -95,7 +95,7 @@ export default function SchedulingPanel({
                 {scheduling.scheduledDates.map((dateGroup) => (
                   <div key={dateGroup.key} style={{ background: BG, borderRadius: 12, border: `1px solid ${BORDER}`, overflow: "hidden" }}>
                     <div style={{ padding: "10px 14px", borderBottom: `1px solid ${BORDER}`, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                      <span style={{ fontSize: 12, fontWeight: 700, color: CU, textTransform: "capitalize" }}>{dateGroup.label}</span>
+                      <span style={{ fontSize: 12, fontWeight: 700, color: CU }}>{dateGroup.label}</span>
                       <span style={{ fontSize: 10, fontWeight: 700, color: MUTED, background: CARD, border: `1px solid ${BORDER}`, borderRadius: 10, padding: "2px 8px" }}>
                         {dateGroup.count} partido{dateGroup.count !== 1 ? "s" : ""}
                       </span>
@@ -268,7 +268,7 @@ export default function SchedulingPanel({
             <div style={{ background: BG, borderRadius: 12, padding: 16, marginBottom: 12 }}>
               <div style={{ marginBottom: 12 }}>
                 <label style={{ fontSize: 10, fontWeight: 700, color: MUTED }}>SELECCIONAR FECHA (RONDA)</label>
-                <select value={schedRound} onChange={(event) => onRoundChange(event.target.value)} style={{ ...inputStyle, marginTop: 4 }}>
+                <select aria-label="Seleccionar fecha (ronda)" value={schedRound} onChange={(event) => onRoundChange(event.target.value)} style={{ ...inputStyle, marginTop: 4 }}>
                   {scheduling.roundsOptions.map((round) => (
                     <option key={round} value={round}>Fecha {round}</option>
                   ))}
@@ -277,11 +277,11 @@ export default function SchedulingPanel({
               <div style={{ display: "flex", gap: 8 }}>
                 <div style={{ flex: 1 }}>
                   <label style={{ fontSize: 10, fontWeight: 700, color: MUTED }}>DESDE</label>
-                  <input type="date" value={schedFrom} onChange={(event) => onFromChange(event.target.value)} style={inputStyle} />
+                  <input aria-label="Desde" type="date" value={schedFrom} onChange={(event) => onFromChange(event.target.value)} style={inputStyle} />
                 </div>
                 <div style={{ flex: 1 }}>
                   <label style={{ fontSize: 10, fontWeight: 700, color: MUTED }}>HASTA</label>
-                  <input type="date" value={schedTo} onChange={(event) => onToChange(event.target.value)} style={inputStyle} />
+                  <input aria-label="Hasta" type="date" value={schedTo} onChange={(event) => onToChange(event.target.value)} style={inputStyle} />
                 </div>
               </div>
               <button onClick={onScheduleRound} style={{ width: "100%", marginTop: 14, background: CU, color: "#FFF", border: "none", borderRadius: 8, padding: 10, fontWeight: 700, fontSize: 12, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
