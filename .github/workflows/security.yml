@@ -5,6 +5,8 @@ on:
     - cron: '0 8 * * 1' # Lunes 8am UTC
   push:
     branches: [master]
+  pull_request:
+    branches: [master]
 
 jobs:
   audit:
@@ -21,8 +23,12 @@ jobs:
       - name: Install dependencies
         run: npm ci --legacy-peer-deps
 
-      - name: Audit (high severity)
-        run: npm audit --audit-level=high || true
+      - name: Audit production dependencies (high severity)
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Audit all dependencies (high severity, weekly)
+        if: github.event_name == 'schedule'
+        run: npm audit --audit-level=high
 
   secrets-scan:
     name: Secrets Scan
@@ -35,8 +41,14 @@ jobs:
         run: |
           # Buscar patrones de API keys / secrets en src/
           # password\s*=\s*['"][^ '"] excluye strings con espacios (mensajes UI, no credenciales)
-          if grep -rPn "sk_live|sk_test|AKIA|(?<!errs\.)(?<!errors\.)(?<!form\.)password\s*=\s*['\"][^ '\"]{6,}['\"]" src/ --include="*.js" --include="*.jsx"; then
+          set +e
+          grep -rPn "sk_live|sk_test|AKIA|(?<!errs\.)(?<!errors\.)(?<!form\.)password\s*=\s*['\"][^ '\"]{6,}['\"]" src/ --include="*.js" --include="*.jsx" --include="*.ts" --include="*.tsx"
+          rc=$?
+          if [ "$rc" -eq 0 ]; then
             echo "SECRETS FOUND IN CODE"
             exit 1
+          elif [ "$rc" -ne 1 ]; then
+            echo "Secrets scan failed to run (grep exit $rc)"
+            exit "$rc"
           fi
           echo "No secrets found"
