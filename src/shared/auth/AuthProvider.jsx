@@ -28,6 +28,7 @@
 
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { isSupabaseReady, supabase, getStoredSession } from "../lib/supabase";
+import { isDemoMode, DEMO_USER, DEMO_PROFILE } from "../lib/demoMode";
 import {
   signIn as authSignIn,
   signUp as authSignUp,
@@ -51,9 +52,9 @@ export default function AuthProvider({ children }) {
 
   // undefined = checking initial session, null = no session, object = authenticated
   // Si ya habia usuario guardado, arrancamos con el user pre-cargado (sin flicker).
-  const [user, setUser] = useState(storedUser ?? (isSupabaseReady ? undefined : null));
+  const [user, setUser] = useState(isDemoMode ? DEMO_USER : storedUser ?? (isSupabaseReady ? undefined : null));
   const [session, setSession] = useState(null);
-  const [profile, setProfile] = useState(null);
+  const [profile, setProfile] = useState(isDemoMode ? DEMO_PROFILE : null);
 
   // Granular loading states
   // Si ya habia sesion guardada, no necesitamos bloquear la UI con loadingAuth.

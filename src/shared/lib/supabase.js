@@ -12,12 +12,14 @@
  */
 
 import { createClient } from "@supabase/supabase-js";
+import { isDemoMode } from "./demoMode";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 // Export status
-export const isSupabaseReady = !!(supabaseUrl && supabaseKey);
+// En modo demo no se crea el cliente: ninguna accion puede llegar a un backend real.
+export const isSupabaseReady = !isDemoMode && !!(supabaseUrl && supabaseKey);
 
 export const supabase = isSupabaseReady
   ? createClient(supabaseUrl, supabaseKey)

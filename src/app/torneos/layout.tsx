@@ -7,6 +7,7 @@ import type { LucideIcon } from "lucide-react";
 import { useAuth } from "../../shared/auth";
 import { useTorneosStore } from "./store/useTorneosStore";
 import { isSupabaseReady } from "../../shared/lib/supabase";
+import { isDemoMode } from "../../shared/lib/demoMode";
 import AlttezLoader from "./components/shared/AlttezLoader";
 import ToastContainer from "../../shared/ui/Toast";
 import TorneosOnboarding from "./TorneosOnboarding";
@@ -43,6 +44,17 @@ function TorneosStatusScreen({ icon: Icon, title, subtitle }: { icon: LucideIcon
   );
 }
 
+function DemoBadge() {
+  return (
+    <div
+      role="status"
+      style={{ position: "fixed", right: 12, bottom: 12, zIndex: 1000, padding: "6px 10px", borderRadius: 8, background: "#C8A84B", color: "#171A1C", font: "700 11px/1 sans-serif", letterSpacing: "0.08em", pointerEvents: "none" }}
+    >
+      MODO DEMO · los cambios no se guardan
+    </div>
+  );
+}
+
 export default function TorneosGlobalLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -67,7 +79,7 @@ export default function TorneosGlobalLayout({ children }: { children: React.Reac
 
     async function init() {
       try {
-        if (!isSupabaseReady) throw new Error("Supabase no está configurado para cargar ALTTEZ Torneos");
+        if (!isSupabaseReady && !isDemoMode) throw new Error("Supabase no está configurado para cargar ALTTEZ Torneos");
         
         if (auth.loadingAuth || auth.loadingProfile) return;
         
@@ -159,6 +171,7 @@ export default function TorneosGlobalLayout({ children }: { children: React.Reac
   return (
     <div className={themeStyles.theme} style={{ display: "flex", flexDirection: "column" }}>
       <ToastContainer />
+      {isDemoMode && <DemoBadge />}
       <TorneosShell>
         {children}
       </TorneosShell>

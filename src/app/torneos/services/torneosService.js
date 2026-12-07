@@ -5,6 +5,7 @@
  */
 
 import { isSupabaseReady, supabase } from "../../../shared/lib/supabase";
+import { isDemoMode } from "../../../shared/lib/demoMode";
 import { MATCH_STATUS, normalizeMatchStatus, toLegacyMatchStatus } from "../domain/fixtureState";
 
 const QUERY_TIMEOUT_MS = 12000;
@@ -58,6 +59,7 @@ export async function deleteTorneoRemote(id) {
 // ── Equipos ───────────────────────────────────────────────────────────────────
 
 export async function saveEquipos(torneoId, equipos) {
+  if (isDemoMode) return { ok: true };
   if (!isSupabaseReady) return { ok: false, error: { message: "Supabase not configured" } };
   
   const { data: { user } } = await supabase.auth.getUser();
@@ -373,6 +375,10 @@ export async function getTorneoPublico(slug) {
 }
 
 export async function fetchAllTorneos() {
+  if (isDemoMode) {
+    const { buildDemoRows } = await import("./demoData");
+    return buildDemoRows().map(mapTorneoRows);
+  }
   if (!isSupabaseReady) return [];
   const { data: { user }, error: userError } = await withTimeout(
     supabase.auth.getUser(),
@@ -418,19 +424,30 @@ export async function fetchAllTorneos() {
     if (arbitrosError && !arbitrosMissing) throw arbitrosError;
     if (categoriasError && !categoriasMissing) throw categoriasError;
 
-    results.push({
-      torneo: mapTorneo(t),
-      equipos: (equiposRows ?? []).map(mapEquipo),
-      partidos: (partidosRows ?? []).map(mapPartido),
-      sedes: sedesMissing ? [] : (sedesRows ?? []).map(mapSede),
-      arbitros: arbitrosMissing ? [] : (arbitrosRows ?? []).map(mapArbitro),
-      categorias: categoriasMissing ? [] : (categoriasRows ?? []).map(mapCategoria),
-    });
+    results.push(mapTorneoRows({
+      torneo: t,
+      equipos: equiposRows,
+      partidos: partidosRows,
+      sedes: sedesMissing ? [] : sedesRows,
+      arbitros: arbitrosMissing ? [] : arbitrosRows,
+      categorias: categoriasMissing ? [] : categoriasRows,
+    }));
   }
   return results;
 }
 
 // ── Mappers (snake_case → camelCase) ─────────────────────────────────────────
+
+function mapTorneoRows({ torneo, equipos, partidos, sedes, arbitros, categorias }) {
+  return {
+    torneo: mapTorneo(torneo),
+    equipos: (equipos ?? []).map(mapEquipo),
+    partidos: (partidos ?? []).map(mapPartido),
+    sedes: (sedes ?? []).map(mapSede),
+    arbitros: (arbitros ?? []).map(mapArbitro),
+    categorias: (categorias ?? []).map(mapCategoria),
+  };
+}
 
 function withTimeout(promise, label) {
   let timeoutId;
