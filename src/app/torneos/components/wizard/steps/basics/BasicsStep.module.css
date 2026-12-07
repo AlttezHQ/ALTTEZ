@@ -1,0 +1,47 @@
+.content {
+  display: grid;
+  gap: 2rem;
+  min-width: 0;
+}
+
+
+.section {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.section h3 {
+  font: 600 1.125rem/1.3 var(--font-sora), Sora, sans-serif;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 1.25rem 1rem;
+  min-width: 0;
+}
+
+.optional {
+  border-top: 1px solid var(--tz-border-subtle);
+  padding-top: 1rem;
+}
+
+.optional summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  color: var(--tz-text-secondary);
+  cursor: pointer;
+  font-size: 0.875rem;
+}
+
+.optional[open] .fields {
+  margin-top: 1rem;
+}
+
+@media (max-width: 640px) {
+  .content { gap: 1.5rem; }
+  .fields { grid-template-columns: minmax(0, 1fr); }
+}

@@ -38,7 +38,7 @@ const validators: Record<WizardStepId, WizardStepDefinition["validate"]> = {
 };
 
 export const WIZARD_STEPS: readonly WizardStepDefinition[] = [
-  { id: "basics", label: "Lo basico", subtitle: "Datos generales del torneo", validate: validators.basics },
+  { id: "basics", label: "Lo básico", subtitle: "Datos generales del torneo", validate: validators.basics },
   { id: "teams", label: "Equipos", subtitle: "Agrega las categorías y sus equipos", validate: validators.teams },
   { id: "format", label: "Formato", subtitle: "Elige cómo se jugará cada categoría", validate: validators.format },
   { id: "schedule", label: "Horarios", subtitle: "Define los días y horarios de juego", validate: validators.schedule },

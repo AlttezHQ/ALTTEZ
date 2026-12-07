@@ -5,7 +5,7 @@ import { WIZARD_STEPS, canJumpToStep, getNextStep, getPreviousStep } from "../st
 describe("wizard step registry", () => {
   it("declares the six stable Spanish steps and navigates by id", () => {
     expect(WIZARD_STEPS.map(({ id, label }) => [id, label])).toEqual([
-      ["basics", "Lo basico"], ["teams", "Equipos"], ["format", "Formato"],
+      ["basics", "Lo básico"], ["teams", "Equipos"], ["format", "Formato"],
       ["schedule", "Horarios"], ["calendar", "Calendario"], ["done", "Listo"],
     ]);
     expect(getNextStep("schedule")).toBe("calendar");

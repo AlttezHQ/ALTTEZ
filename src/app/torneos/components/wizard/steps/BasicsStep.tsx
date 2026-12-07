@@ -1,75 +1,99 @@
-"use client";
+ "use client";
 
-import { useRef, useState } from "react";
-import CategoryModal from "../modals/CategoryModal";
-import TournamentBasicsStep from "../TournamentBasicsStep";
+import { useState } from "react";
+import { suggestSeason } from "../state/derived";
 import { SPORTS } from "../state/constants";
-import type { WizardData } from "../state/types";
+import { Field, Input, NativeSelect, Textarea } from "../../../ui";
+import type { WizardData, RequiredField } from "../state/types";
+import { formatDateOnly, parseDateOnly } from "../../../utils/dateOnly";
 import { useWizard } from "../WizardProvider";
+import styles from "./basics/BasicsStep.module.css";
+
 
 export default function BasicsStep() {
-  const { state, dispatch, update, requestInput } = useWizard();
+  const { state, update, profileDefaults } = useWizard();
   const { data } = state;
-  const startRef = useRef<HTMLInputElement>(null);
-  const endRef = useRef<HTMLInputElement>(null);
-  const [showCategoryModal, setShowCategoryModal] = useState(false);
+  const [touched, setTouched] = useState<Partial<Record<RequiredField, boolean>>>({});
+  const [showOptional, setShowOptional] = useState(false);
+
+  const fieldError = (field: RequiredField): string | undefined => {
+    if (field === "fechaFin" && data.fechaInicio && data.fechaFin &&
+      parseDateOnly(data.fechaFin).getTime() < parseDateOnly(data.fechaInicio).getTime()) {
+      return "La fecha de fin debe ser posterior a la fecha de inicio.";
+    }
+    if (!touched[field] && !state.step1Errors[field]) return undefined;
+    if (data[field].trim()) return undefined;
+    switch (field) {
+      case "nombre": return "Escribe el nombre del torneo";
+      case "fechaInicio": return "Elige la fecha de inicio";
+      case "fechaFin": return "Elige la fecha de fin";
+    }
+  };
+  const dateValue = (value: string) => value ? formatDateOnly(parseDateOnly(value)) : "";
+  const updateDate = (field: "fechaInicio" | "fechaFin", value: string) =>
+    update(field, value ? formatDateOnly(parseDateOnly(value)) : "");
+  const change = <K extends keyof WizardData>(field: K, value: WizardData[K]) => update(field, value);
+  const onBlur = (field: RequiredField) => setTouched(previous => ({ ...previous, [field]: true }));
+  const seasonSuggestion = suggestSeason(data.fechaInicio, data.fechaFin);
+  const organizerFromProfile = Boolean(profileDefaults.organizador && data.organizador === profileDefaults.organizador);
+  const venueFromProfile = Boolean(profileDefaults.sedePrincipal && data.sedePrincipal === profileDefaults.sedePrincipal);
 
   return (
-    <>
-      <TournamentBasicsStep
-        value={data}
-        errors={state.step1Errors}
-        currentYear={new Date().getFullYear()}
-        sports={SPORTS}
-        startDateRef={startRef}
-        endDateRef={endRef}
-        onFieldChange={(key, value) => update(key as keyof WizardData, value)}
-        onRequestVenueLocation={() => {
-          requestInput({
-            title: "Ubicación de la sede",
-            fields: [{ id: "url", label: "Google Maps o dirección", value: data.sedeUbicacion, autoFocus: true }],
-            onSubmit: values => update("sedeUbicacion", values.url),
-          });
-        }}
-        onRequestAddCategories={() => setShowCategoryModal(true)}
-        onRemoveCategory={categoryId => dispatch({
-          type: "updateData",
-          updater: previous => ({ ...previous, categorias: previous.categorias.filter(category => category.id !== categoryId) }),
-        })}
-        onSingleCategoryNameChange={name => dispatch({
-          type: "updateData",
-          updater: previous => {
-            const categories = [...previous.categorias];
-            if (categories.length === 0) categories.push({ id: Date.now(), nombre: name, teams: 0 });
-            else categories[0] = { ...categories[0], nombre: name };
-            return { ...previous, categorias: categories };
-          },
-        })}
-        onMultipleCategoriesChange={active => {
-          update("multiplesCategorias", active);
-          if (!active && data.categorias.length > 1) {
-            dispatch({ type: "updateData", updater: previous => ({ ...previous, categorias: [previous.categorias[0]] }) });
-          }
-        }}
-        onAutoDraftChange={active => update("autoBorrador", active)}
-        onToggleScheduleDay={index => update("horarios", data.horarios.map((schedule, position) => (position === index ? { ...schedule, activo: !schedule.activo } : schedule)))}
-        onScheduleTimeChange={(day, field, nextValue) => update("horarios", data.horarios.map(schedule => (schedule.dia === day ? { ...schedule, [field]: nextValue } : schedule)))}
-        onApplyFirstScheduleToAll={() => {
-          const first = data.horarios.find(schedule => schedule.activo);
-          if (first) update("horarios", data.horarios.map(schedule => ({ ...schedule, inicio: first.inicio, fin: first.fin })));
-        }}
-      />
+    <div className={styles.content}>
 
-      {showCategoryModal && (
-        <CategoryModal
-          existing={data.categorias}
-          onClose={() => setShowCategoryModal(false)}
-          onSave={categories => {
-            dispatch({ type: "updateData", updater: previous => ({ ...previous, categorias: [...previous.categorias, ...categories] }) });
-            setShowCategoryModal(false);
-          }}
-        />
-      )}
-    </>
+
+      <section className={styles.section} aria-labelledby="basics-tournament">
+        <h3 id="basics-tournament">Torneo</h3>
+        <div className={styles.fields}>
+          <Field label="Nombre del torneo" required error={fieldError("nombre")}>
+            <Input value={data.nombre} onChange={event => change("nombre", event.target.value)} onBlur={() => onBlur("nombre")} />
+          </Field>
+          <Field label="Deporte">
+            <NativeSelect value={data.deporte} onChange={event => change("deporte", event.target.value)}>
+              {SPORTS.map(sport => <option key={sport} value={sport}>{sport}</option>)}
+            </NativeSelect>
+          </Field>
+        </div>
+      </section>
+
+      <section className={styles.section} aria-labelledby="basics-dates">
+        <h3 id="basics-dates">Fechas</h3>
+        <div className={styles.fields}>
+          <Field label="Fecha de inicio" required error={fieldError("fechaInicio")}>
+            <Input type="date" value={dateValue(data.fechaInicio)} onChange={event => updateDate("fechaInicio", event.target.value)} onBlur={() => onBlur("fechaInicio")} />
+          </Field>
+          <Field label="Fecha de fin" required error={fieldError("fechaFin")}>
+            <Input type="date" value={dateValue(data.fechaFin)} onChange={event => updateDate("fechaFin", event.target.value)} onBlur={() => onBlur("fechaFin")} />
+          </Field>
+          <Field label="Temporada" hint={seasonSuggestion ? `Sugerida desde las fechas: ${seasonSuggestion}` : "Sugerida desde las fechas"}>
+            <Input value={data.temporada} onChange={event => change("temporada", event.target.value)} />
+          </Field>
+        </div>
+      </section>
+
+      <section className={styles.section} aria-labelledby="basics-organization">
+        <h3 id="basics-organization">Organización</h3>
+        <div className={styles.fields}>
+          <Field label="Organizador" hint={organizerFromProfile ? "Desde tu perfil" : undefined}>
+            <Input value={data.organizador} onChange={event => change("organizador", event.target.value)} />
+          </Field>
+          <Field label="Sede principal" hint={venueFromProfile ? "Desde tu perfil" : undefined}>
+            <Input value={data.sedePrincipal} onChange={event => change("sedePrincipal", event.target.value)} />
+          </Field>
+        </div>
+      </section>
+
+      <details className={styles.optional} open={showOptional} onToggle={event => setShowOptional(event.currentTarget.open)}>
+        <summary>Agregar descripción y ubicación de la sede</summary>
+        <div className={styles.fields}>
+          <Field label="Descripción">
+            <Textarea value={data.descripcion} maxLength={300} showCount onChange={event => change("descripcion", event.target.value)} />
+          </Field>
+          <Field label="Ubicación de la sede">
+            <Input value={data.sedeUbicacion} onChange={event => change("sedeUbicacion", event.target.value)} />
+          </Field>
+        </div>
+      </details>
+    </div>
   );
 }

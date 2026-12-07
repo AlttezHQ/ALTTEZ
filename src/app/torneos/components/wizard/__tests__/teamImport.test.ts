@@ -23,6 +23,10 @@ describe("team import", () => {
     expect(plan.conflicts).toHaveLength(1);
     expect(plan.teams.sub11).toEqual([{ ...imported("Halcones"), id: 14, status: "Completo" }]);
   });
+  it("keeps imported team IDs unique when the factory repeats or collides", () => {
+    const plan = planImport([imported("Uno"), imported("Dos")], snapshot({ sub11: [{ id: 7, name: "Existente" }] }), () => 7);
+    expect(plan.teams.sub11.map(team => team.id)).toEqual([7, 8, 9]);
+  });
 
   it("groups orphan teams by normalized category and creates their category on resolution", () => {
     const plan = planImport([imported("Uno", "Femenino"), imported("Dos", "feme nino"), imported("Tres")], snapshot(), () => 1);
@@ -32,7 +36,7 @@ describe("team import", () => {
     expect(result.data.categorias.at(-1)).toEqual({ id: "female", nombre: "Femenino", teams: 0 });
     expect(result.teams.female).toEqual([
       { ...imported("Uno", "Femenino"), id: 5, status: "Completo" },
-      { ...imported("Dos", "feme nino"), id: 5, status: "Completo" },
+      { ...imported("Dos", "feme nino"), id: 6, status: "Completo" },
     ]);
     expect(result.structures.female).toMatchObject({ format: "liguilla", vueltas: 1, faseFinal: "final", status: "configured" });
   });

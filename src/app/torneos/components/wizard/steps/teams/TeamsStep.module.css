@@ -1,0 +1,300 @@
+.root {
+  display: grid;
+  gap: var(--tz-space-3);
+  min-width: 0;
+  color: var(--tz-text-primary);
+}
+
+.categorySection,
+.pastePanel,
+.teamList,
+.importPanel {
+  display: grid;
+  gap: var(--tz-space-4);
+  min-width: 0;
+}
+
+.categorySection {
+  padding-bottom: var(--tz-space-2);
+  border-bottom: 1px solid var(--tz-border-subtle);
+}
+
+.categoryHeader,
+.categoryActions,
+.addCategory,
+.quickPicks,
+.primaryActions,
+.secondaryActions,
+.listHeader,
+.showMore {
+  display: flex;
+  align-items: center;
+  gap: var(--tz-space-2);
+  min-width: 0;
+}
+
+.categoryHeader {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.categoryHeader > :first-child {
+  min-width: 0;
+  flex: 1 1 300px;
+}
+
+.categoryActions {
+  flex-wrap: wrap;
+}
+
+.tabCount,
+.count {
+  display: inline-grid;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+  place-items: center;
+  margin-left: var(--tz-space-2);
+  border-radius: var(--tz-radius-pill);
+  background: var(--tz-surface-2);
+  color: var(--tz-text-secondary);
+  font-family: var(--tz-font-mono);
+  font-size: var(--tz-text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.addCategory {
+  align-items: end;
+  flex-wrap: wrap;
+}
+
+.addCategory > :first-child {
+  flex: 1 1 220px;
+}
+
+.quickPicks,
+.secondaryActions {
+  flex-wrap: wrap;
+}
+
+.categoryActions > button,
+.quickPicks > button,
+.primaryActions > button,
+.secondaryActions > button,
+.showMore > button {
+  min-height: var(--tz-control-height);
+}
+
+.categoryActions > button[aria-label] {
+  min-width: var(--tz-control-height);
+}
+
+
+.pastePanel {
+  max-width: 52rem;
+  padding: var(--tz-space-4);
+  border: 1px solid var(--tz-border-subtle);
+  border-radius: var(--tz-radius-panel);
+  background: var(--tz-surface-1);
+}
+
+.preview {
+  display: grid;
+  gap: var(--tz-space-2);
+  color: var(--tz-text-secondary);
+  font-size: var(--tz-text-sm);
+}
+
+.preview strong {
+  color: var(--tz-text-primary);
+}
+
+.preview ul {
+  display: grid;
+  gap: var(--tz-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.preview li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--tz-space-3);
+  padding: var(--tz-space-2) 0;
+  border-bottom: 1px solid var(--tz-border-subtle);
+  overflow-wrap: anywhere;
+}
+
+.primaryActions,
+.secondaryActions {
+  flex-wrap: wrap;
+}
+
+.primaryActions > span {
+  color: var(--tz-text-secondary);
+  font-size: var(--tz-text-xs);
+}
+
+.listHeader {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.listHeader h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--tz-space-2);
+  margin: 0;
+  font-size: var(--tz-text-lg);
+}
+
+.listHeader > :last-child {
+  flex: 1 1 220px;
+  max-width: 22rem;
+}
+
+.searchControl {
+  display: flex;
+  align-items: center;
+  gap: var(--tz-space-2);
+}
+
+.searchControl svg {
+  flex: 0 0 auto;
+  width: 1rem;
+  height: 1rem;
+  color: var(--tz-text-tertiary);
+}
+
+.searchControl input {
+  min-width: 0;
+}
+
+.showMore {
+  justify-content: center;
+}
+
+.noResults {
+  margin: 0;
+  padding: var(--tz-space-4);
+  color: var(--tz-text-secondary);
+}
+
+.importPanel {
+  max-width: 52rem;
+  padding: var(--tz-space-4);
+  border: 1px solid var(--tz-border-subtle);
+  border-radius: var(--tz-radius-panel);
+  background: var(--tz-surface-1);
+}
+
+.importPanel ul {
+  max-height: 18rem;
+  overflow: auto;
+  padding-left: var(--tz-space-5);
+}
+
+.importPanel li {
+  padding: var(--tz-space-2) 0;
+}
+
+.importActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tz-space-2);
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 640px) {
+  .categoryHeader,
+  .categoryActions,
+  .listHeader,
+  .addCategory {
+    align-items: center;
+  }
+
+  .categoryHeader > :first-child {
+    flex: 1 1 0;
+  }
+
+  .categoryActions {
+    flex: 0 0 auto;
+  }
+
+  .pastePanel {
+    padding: var(--tz-space-3);
+  }
+
+  .primaryActions > button,
+  .secondaryActions > button {
+    flex: 1 1 100%;
+  }
+
+  .teamList table,
+  .teamList thead,
+  .teamList tbody,
+  .teamList tr,
+  .teamList th,
+  .teamList td {
+    display: block;
+    width: 100%;
+  }
+
+  .teamList thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+
+  .teamList tbody {
+    display: grid;
+    gap: var(--tz-space-2);
+    padding: var(--tz-space-2);
+  }
+
+  .teamList tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 var(--tz-space-3);
+    padding: var(--tz-space-2);
+    border: 1px solid var(--tz-border-subtle);
+    border-radius: var(--tz-radius-control);
+  }
+
+  .teamList tbody tr > * {
+    min-width: 0;
+    padding: var(--tz-space-2) 0;
+    border: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .teamList tbody tr > :first-child {
+    grid-column: 1 / -1;
+    font-weight: 600;
+  }
+
+  .teamList tbody td::before {
+    display: block;
+    margin-bottom: var(--tz-space-1);
+    color: var(--tz-text-tertiary);
+    content: attr(data-label);
+    font-size: var(--tz-text-xs);
+  }
+
+  .teamList tbody tr > :last-child {
+    grid-column: 1 / -1;
+  }
+}

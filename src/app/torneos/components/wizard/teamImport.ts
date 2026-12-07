@@ -1,5 +1,8 @@
 import * as XLSX from "xlsx";
 import type { CategoryStructure, StructureMap, TeamMap, WizardCategory, WizardData, WizardTeam } from "./state/types";
+import { normalizeName } from "./teamNames";
+import type { PastedTeam } from "./pasteParser";
+export { normalizeName } from "./teamNames";
 
 // ---------------------------------------------------------------------------
 // Límite con la librería de hojas de cálculo: son las únicas funciones que
@@ -68,6 +71,26 @@ export type ConflictAction = "replace" | "skip";
 export type IdFactory = () => number;
 const defaultTeamId: IdFactory = () => Date.now() + Math.random();
 const defaultCategoryId = (): string => Date.now() + Math.random().toString();
+const uniqueTeamId = (newId: IdFactory, usedIds: Set<string | number>): number => {
+  let id = newId();
+  while (usedIds.has(id)) id += 1;
+  usedIds.add(id);
+  return id;
+};
+
+export function createPastedTeamRecords(
+  teams: PastedTeam[],
+  existingTeams: WizardTeam[],
+  newId: IdFactory = defaultTeamId,
+): WizardTeam[] {
+  const usedIds = new Set(existingTeams.map(team => team.id));
+  return teams.map(team => ({
+    ...team,
+    id: uniqueTeamId(newId, usedIds),
+    players: 0,
+    status: "Completo",
+  }));
+}
 
 /** Ejemplo que lleva la plantilla descargable. */
 export function templateRows(firstCategoryName?: string): (string | number)[][] {
@@ -81,8 +104,6 @@ export function templateRows(firstCategoryName?: string): (string | number)[][] 
 
 const cellText = (value: unknown): string => (value == null ? "" : String(value).trim());
 
-/** Ignora mayúsculas, espacios y guiones: «Sub 11» y «sub-11» son la misma categoría. */
-export const normalizeName = (value: unknown): string => (value ? String(value).trim().toLowerCase().replace(/[\s-]/g, "") : "");
 
 /** Lee las filas del archivo: busca las columnas por el texto de la cabecera y descarta filas sin nombre. */
 export function parseImportRows(rows: unknown[][]): ParsedRows {
@@ -115,6 +136,7 @@ export function parseImportRows(rows: unknown[][]): ParsedRows {
  */
 export function planImport(imported: ImportedTeam[], current: Pick<ImportSnapshot, "data" | "teams">, newId: IdFactory = defaultTeamId): ImportPlan {
   const teams: TeamMap = { ...current.teams };
+  const usedIds = new Set(Object.values(current.teams).flatMap(categoryTeams => categoryTeams.map(team => team.id)));
   const copied = new Set<string>();
   const conflicts: ImportConflict[] = [];
   const orphans: string[] = [];
@@ -135,7 +157,7 @@ export function planImport(imported: ImportedTeam[], current: Pick<ImportSnapsho
     }
     const exists = teams[key].find(t => normalizeName(t.name) === normalizeName(item.name));
     if (exists) conflicts.push({ category: category.nombre, teamName: item.name, newData: item, existingId: exists.id });
-    else teams[key].push({ ...item, id: newId(), status: "Completo" });
+    else teams[key].push({ ...item, id: uniqueTeamId(newId, usedIds), status: "Completo" });
   });
 
   const orphanTeams = imported.filter(item => !findCategory(item.category));
@@ -160,12 +182,13 @@ export function resolveImport(
   const categorias: WizardCategory[] = [...current.data.categorias];
   const structures: StructureMap = { ...current.structures };
   const teams: TeamMap = { ...plan.teams };
+  const usedIds = new Set(Object.values(plan.teams).flatMap(categoryTeams => categoryTeams.map(team => team.id)));
 
   plan.orphans.forEach(name => {
     const id = newCategoryId();
     categorias.push({ id, nombre: name, teams: 0 });
     structures[id] = { format: "liguilla", vueltas: 1, faseFinal: "final", status: "configured" } as CategoryStructure;
-    teams[id] = plan.orphanTeams.filter(team => normalizeName(team.category) === normalizeName(name)).map(team => ({ ...team, id: newTeamId(), status: "Completo" }));
+    teams[id] = plan.orphanTeams.filter(team => normalizeName(team.category) === normalizeName(name)).map(team => ({ ...team, id: uniqueTeamId(newTeamId, usedIds), status: "Completo" }));
   });
 
   if (action === "replace") {

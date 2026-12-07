@@ -17,6 +17,7 @@ export const STRICT_PATHS = [
   "src/app/torneos/theme/",
   "src/app/torneos/components/page/",
   "src/app/torneos/components/tournaments/",
+  "src/app/torneos/components/wizard/",
   "src/app/torneos/pages/TorneosListPage",
   "src/app/torneos/pages/AjustesPage",
   "src/app/torneos/components/settings/",

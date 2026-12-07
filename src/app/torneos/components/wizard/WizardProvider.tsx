@@ -50,6 +50,8 @@ export interface WizardContextValue {
   unpublish: () => Promise<void>;
   saveDraftNow: () => void;
   applyRecommendedToAll: () => void;
+  savedAt: number | null;
+  isOnline: boolean;
 }
 
 const WizardContext = createContext<WizardContextValue | null>(null);
@@ -73,6 +75,8 @@ export function WizardProvider({ initialData = null, onFinish, children }: Wizar
   const [toast, setToast] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const [inputPrompt, requestInput] = useState<InputPrompt | null>(null);
+  const [savedAt, setSavedAt] = useState<number | null>(null);
+  const [isOnline, setIsOnline] = useState(true);
   const profile = auth.profile as {
     organization_name?: unknown;
     full_name?: unknown;
@@ -112,7 +116,20 @@ export function WizardProvider({ initialData = null, onFinish, children }: Wizar
   }, [toast]);
 
   useEffect(() => {
-    if (state.isLoaded && !isEditMode && !state.created) saveDraft(window.localStorage, state);
+    const updateConnection = () => setIsOnline(window.navigator.onLine);
+    updateConnection();
+    window.addEventListener("online", updateConnection);
+    window.addEventListener("offline", updateConnection);
+    return () => {
+      window.removeEventListener("online", updateConnection);
+      window.removeEventListener("offline", updateConnection);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!state.isLoaded || isEditMode || state.created) return;
+    saveDraft(window.localStorage, state);
+    queueMicrotask(() => setSavedAt(Date.now()));
   }, [state, isEditMode]);
 
   const estimate = useMemo(() => estimateFor(state.data, state.teams, state.structures), [state.data, state.teams, state.structures]);
@@ -137,6 +154,7 @@ export function WizardProvider({ initialData = null, onFinish, children }: Wizar
 
   const saveDraftNow = useCallback(() => {
     saveDraft(window.localStorage, state);
+    setSavedAt(Date.now());
     showToast("Borrador guardado correctamente", "success");
   }, [state]);
 
@@ -184,8 +202,8 @@ export function WizardProvider({ initialData = null, onFinish, children }: Wizar
   const value = useMemo<WizardContextValue>(() => ({
     state, dispatch, estimate, fixtures, progress, summary, isEditMode, isCreating, profileDefaults,
     isPublished, publicUrl, toast, setToast, inputPrompt, requestInput, update, goToStep, goBack,
-    advance, publish, unpublish, saveDraftNow, applyRecommendedToAll,
-  }), [state, estimate, fixtures, progress, summary, isEditMode, isCreating, profileDefaults, isPublished, publicUrl, toast, inputPrompt, update, goToStep, goBack, advance, publish, unpublish, saveDraftNow, applyRecommendedToAll]);
+    advance, publish, unpublish, saveDraftNow, applyRecommendedToAll, savedAt, isOnline,
+  }), [state, estimate, fixtures, progress, summary, isEditMode, isCreating, profileDefaults, isPublished, publicUrl, toast, inputPrompt, update, goToStep, goBack, advance, publish, unpublish, saveDraftNow, applyRecommendedToAll, savedAt, isOnline]);
 
   return <WizardContext.Provider value={value}>{children}</WizardContext.Provider>;
 }

@@ -1,61 +1,95 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo } from "react";
 import { motion } from "framer-motion";
-import SummaryBar from "../parts/SummaryBar";
-import layouts from "../WizardLayouts.module.css";
+import { Field, Skeleton } from "../../../ui";
 import { useWizard } from "../WizardProvider";
-import { CARD, BORDER, CU, CU_BOR, ELEV, MUTED } from "../parts/wizardStyle";
-import CategorySidebar from "./teams/CategorySidebar";
-import TeamList from "./teams/TeamList";
+import { createPastedTeamRecords, normalizeName } from "../teamImport";
+import type { PastedTeam } from "../pasteParser";
+import CategoryTabs from "./teams/CategoryTabs";
 import ImportConflictPanel from "./teams/ImportConflictPanel";
-import QuickActions from "./teams/QuickActions";
+import PasteTeamsPanel from "./teams/PasteTeamsPanel";
+import TeamsTable from "./teams/TeamsTable";
 import WithdrawalModal from "./teams/WithdrawalModal";
 import { useTeamImport } from "./teams/useTeamImport";
 import { useTeamWithdrawal } from "./teams/useTeamWithdrawal";
+import styles from "./teams/TeamsStep.module.css";
 
 export default function TeamsStep() {
-  const { state, estimate, summary, requestInput, dispatch } = useWizard();
-  const [searchTerm, setSearchTerm] = useState("");
+  const { state, dispatch, requestInput, setToast } = useWizard();
   const importer = useTeamImport();
   const withdrawal = useTeamWithdrawal();
+  const catId = state.catId || state.data.categorias[0]?.id || "";
+  const categoryTeams = useMemo(() => state.teams[String(catId)] ?? [], [state.teams, catId]);
+  const addTeams = (teams: PastedTeam[]) => {
+    dispatch({
+      type: "updateTeams",
+      updater: current => {
+        const key = String(catId);
+        const currentTeams = current[key] ?? [];
+        const names = new Set(currentTeams.map(team => normalizeName(team.name)));
+        const uniqueTeams = teams.filter(team => {
+          const name = normalizeName(team.name);
+          if (names.has(name)) return false;
+          names.add(name);
+          return true;
+        }).slice(0, Math.max(0, 80 - currentTeams.length));
+        const additions = createPastedTeamRecords(uniqueTeams, currentTeams);
+        return { ...current, [key]: [...currentTeams, ...additions] };
+      },
+    });
+  };
+  const addOneTeam = () => requestInput({
+    title: "Agregar equipo",
+    fields: [
+      { id: "name", label: "Nombre del equipo", required: true, autoFocus: true },
+      { id: "delegate", label: "Delegado", placeholder: "Opcional" },
+    ],
+    onSubmit: values => {
+      const name = values.name.trim();
+      const current = state.teams[String(catId)] ?? [];
+      if (!name || current.some(team => normalizeName(team.name) === normalizeName(name))) {
+        setToast(name ? "Ese equipo ya está en la categoría." : "Escribe el nombre del equipo.");
+        return;
+      }
+      if (current.length >= 80) {
+        setToast("Esta categoría ya llegó al máximo de 80 equipos.");
+        return;
+      }
+      const id = Date.now() + Math.random();
+      dispatch({ type: "updateTeams", updater: teams => ({
+        ...teams,
+        [String(catId)]: [...(teams[String(catId)] ?? []), {
+          id,
+          name,
+          delegate: (values.delegate ?? "").trim(),
+          players: 0,
+          status: "Completo",
+        }],
+      }) });
+    },
+  });
 
-  return (
-    <motion.div key="step3" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
-      <SummaryBar data={state.data} totalLoaded={summary.totalLoaded} estimate={estimate} />
-      <div className={`${layouts.panes3} ${layouts.panes3Side300}`}>
-        <CategorySidebar />
-        <div style={{ background: CARD, borderRadius: 20, border: `1px solid ${BORDER}`, boxShadow: ELEV, padding: "24px 0", minHeight: 400, display: "flex", flexDirection: "column" }}>
-          {importer.importPlan ? <ImportConflictPanel plan={importer.importPlan} /> : importer.isImporting ? (
-            <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", padding: 40 }}>
-              <div style={{ width: 60, height: 60, borderRadius: "50%", border: `4px solid ${CU_BOR}`, borderTopColor: CU, margin: "0 auto 24px", animation: "spin 1s linear infinite" }} />
-              <h3 style={{ margin: "0 0 8px", fontSize: 18, fontWeight: 700 }}>Procesando archivo...</h3>
-              <p style={{ margin: 0, fontSize: 14, color: MUTED, maxWidth: 300 }}>Estamos organizando tus equipos y validando las categorías cargadas.</p>
-            </div>
-          ) : <TeamList searchTerm={searchTerm} onSearchChange={setSearchTerm} onRemoveTeam={team => withdrawal.removeTeam(state.catId, team)} />}
-        </div>
-        <QuickActions
-          importing={importer.isImporting}
-          plan={importer.importPlan}
-          fileInputRef={importer.fileInputRef}
-          onImport={importer.handleFileChange}
-          onDownload={importer.downloadTemplate}
-          onResolve={importer.resolveConflicts}
-          onCancel={importer.cancelImport}
-          onAddTeam={() => requestInput({
-            title: "Nuevo equipo",
-            fields: [
-              { id: "name", label: "Nombre del equipo", required: true, autoFocus: true },
-              { id: "delegate", label: "Delegado", placeholder: "Opcional" },
-            ],
-            onSubmit: values => dispatch({ type: "updateTeams", updater: teams => ({
-              ...teams,
-              [String(state.catId)]: [...(teams[String(state.catId)] || []), { id: Date.now() + Math.random(), name: values.name.trim(), delegate: (values.delegate ?? "").trim(), players: 0, status: "Completo" }],
-            }) }),
-          })}
-        />
-      </div>
-      <WithdrawalModal pending={withdrawal.pending} onCancel={withdrawal.cancelWithdrawal} onConfirm={withdrawal.confirmWithdrawal} />
-    </motion.div>
-  );
+  if (!state.isLoaded) return <motion.div className={styles.root} role="status" aria-label="Cargando equipos"><Skeleton /><Skeleton /><Skeleton /></motion.div>;
+
+  return <motion.div className={styles.root} key="teams" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
+    <CategoryTabs />
+    {importer.importPlan ? <ImportConflictPanel plan={importer.importPlan} onResolve={importer.resolveConflicts} onCancel={importer.cancelImport} /> : importer.isImporting ? (
+      <div className={styles.importPanel} role="status" aria-label="Importando equipos"><Skeleton /><Skeleton /><Skeleton /></div>
+    ) : <>
+      {categoryTeams.length > 0 && <TeamsTable key={String(catId)} catId={catId} onRemoveTeam={team => withdrawal.removeTeam(catId, team)} />}
+      <PasteTeamsPanel
+        key={`paste-${String(catId)}`}
+        currentTeams={categoryTeams}
+        onAddTeams={addTeams}
+        onImportExcel={() => importer.fileInputRef.current?.click()}
+        onDownloadTemplate={importer.downloadTemplate}
+        onAddOne={addOneTeam}
+      />
+    </>}
+    <Field label="Importar archivo de Excel" className={styles.visuallyHidden}>
+      {({ id }) => <input id={id} ref={importer.fileInputRef} type="file" accept=".xlsx,.xls,.csv" onChange={importer.handleFileChange} />}
+    </Field>
+    <WithdrawalModal pending={withdrawal.pending} onCancel={withdrawal.cancelWithdrawal} onConfirm={withdrawal.confirmWithdrawal} />
+  </motion.div>;
 }

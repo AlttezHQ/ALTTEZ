@@ -2,9 +2,11 @@ import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { slotForMatch } from "../../../utils/wizardEstimate";
 import type { PreviewMatch, WizardEstimate } from "../../../utils/wizardEstimate";
-import { parseDateOnly } from "../../../utils/dateOnly";
-import { slotDayLabel } from "../parts/wizardStyle";
+import { formatDateShort } from "../../../utils/dateOnly";
 import type { WizardData, WizardTeam } from "../state/types";
+
+const slotDayLabel = (slot: { dia: string; fecha?: string | null }) =>
+  (slot.fecha ? `${slot.dia.slice(0, 3)} ${formatDateShort(slot.fecha)}` : slot.dia);
 
 /** jspdf-autotable deja la última tabla dibujada en el documento. */
 type DocWithTable = jsPDF & { lastAutoTable: { finalY: number } };
@@ -49,7 +51,7 @@ export function downloadCalendarPdf({ data, estimate, fixtures }: CalendarPdfInp
   doc.text(data.nombre, 15, 45);
 
   doc.setFontSize(10);
-  doc.text(`Temporada: ${data.temporada} | Inicio: ${data.fechaInicio}`, 15, 52);
+  doc.text(`Temporada: ${data.temporada} | Inicio: ${formatDateShort(data.fechaInicio)}`, 15, 52);
 
   let currentY = 65;
   const arbitrosList = data.arbitros || [];
@@ -65,7 +67,7 @@ export function downloadCalendarPdf({ data, estimate, fixtures }: CalendarPdfInp
     doc.setFontSize(12);
     doc.setFont("helvetica", "bold");
     doc.setTextColor(...PRIMARY_COLOR);
-    doc.text(`JORNADA ${j} - SEMANA DEL ${jornada.start ? parseDateOnly(jornada.start).toLocaleDateString("es-ES", { day: "numeric", month: "long" }) : "--"}`, 15, currentY);
+    doc.text(`JORNADA ${j} - SEMANA DEL ${jornada.start ? formatDateShort(jornada.start) : "--"}`, 15, currentY);
 
     const rows: string[][] = [];
     data.categorias.forEach((cat, catIndex) => {
