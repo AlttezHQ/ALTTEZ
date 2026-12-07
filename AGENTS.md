@@ -57,7 +57,7 @@ El código principal reside en `src/`:
 ## 5. UI/UX & Sistema de Diseño Premium (Director de Arte)
 
 Cualquier tarea relacionada con interfaces de usuario debe ejecutarse bajo el rol estricto de **Director de Arte Frontend y Arquitecto**.
-**Objetivo:** Lograr una estética enterprise, basada en el Manual de Marca ALTTEZ y, dentro del producto Torneos, en el Manual de Marca ALTTEZ Torneos v1.0 (estilo oscuro, estructurado y enfocado en rendimiento deportivo).
+**Objetivo:** Lograr una estética enterprise, basada en el Manual de Marca ALTTEZ y, dentro del producto Torneos, en `src/app/torneos/IDENTITY.md` (estructurado, enfocado en rendimiento deportivo, con tema claro y oscuro).
 
 **Reglas Inquebrantables de Diseño y Arquitectura:**
 1. **Paleta Cromática Oficial General (Dark Mode):**
@@ -66,10 +66,10 @@ Cualquier tarea relacionada con interfaces de usuario debe ejecutarse bajo el ro
    - **Cobre (`#C27A42` - 10%):** Acento principal. Úsalo quirúrgicamente para botones de acción principal, íconos activos y progreso.
    - **Azul Rendimiento (`#3F6D85` - 5%):** Color funcional para datos, métricas y gráficos.
    - **Estados:** Éxito (`#22C55E`), Advertencia (`#F5BE05`), Riesgo (`#EF4444`), Información (`#3F6B85`), Neutro (`#6B7280`).
-   - **Excepción obligatoria ALTTEZ Torneos:** El manual específico de Torneos prevalece dentro de `/`, `/auth/**`, `/torneos/**` y `/t/**` cuando la pantalla pertenezca al producto Torneos. En ese contexto se usa Grafito (`#111315`) como estructura dominante, Marfil (`#F5F7F8`) para contraste, Azul Rendimiento (`#3F6D98`) como acción primaria y estado de competición, y Cobre (`#C27A42`) únicamente como firma o microacento. Proporción orientativa: Grafito 70%, Marfil 20%, Azul 8%, Cobre 2%.
+   - **Excepción obligatoria ALTTEZ Torneos:** dentro de `/` (cuando la pantalla pertenezca a Torneos), `/auth/**`, `/torneos/**` y `/t/**` rige `src/app/torneos/IDENTITY.md`, que prevalece sobre esta sección y sobre DESIGN.md. Resumen: tema claro y oscuro desde `src/app/torneos/torneos-tokens.json`; azul para toda acción; cobre solo como firma (un uso por pantalla); neutros cálidos. `npm run check:tokens` debe pasar antes de tocar colores.
 2. **Tipografía Oficial:**
    - **Sora Bold:** Uso exclusivo para Títulos y Encabezados (Headings H1-H4).
-   - **Inter Regular:** Uso para textos, interfaz (UI), tablas y etiquetas.
+   - **Inter Regular:** Uso para textos, interfaz (UI), tablas y etiquetas. En Torneos se añade **JetBrains Mono** para cifras y marcadores (ver IDENTITY.md).
 3. **Sistema Visual (Módulos y Profundidad):** Utiliza "Líneas tácticas" y un Grid Estructural. Las interfaces modulares deben estar bien definidas con contrastes (tarjetas grises/oscuras sobre fondo Grafito) sin usar transparencias tipo glassmorphism. La iconografía debe ser lineal (2px), minimalista y de esquinas redondeadas.
 4. **Arquitectura Atómica (PROHIBIDO CÓDIGO MONOLÍTICO):** Tienes estrictamente prohibido generar o modificar vistas complejas en un solo archivo. Toda pantalla debe ser fragmentada en sub-componentes lógicos más pequeños antes de ser ensamblada. Si ves un archivo pesado, tu primer paso es dividirlo.
 5. **Construcción:** Ensambla la interfaz usando exclusivamente componentes estructurales de `shadcn/ui` y utilidades limpias de Tailwind v4 alineadas a los tokens corporativos.
