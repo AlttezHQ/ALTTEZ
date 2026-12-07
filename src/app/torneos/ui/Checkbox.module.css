@@ -1,0 +1,83 @@
+.root {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--tz-control-height);
+  height: var(--tz-control-height);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--tz-on-action);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.root::before {
+  content: "";
+  position: absolute;
+  box-sizing: border-box;
+  width: var(--tz-space-5);
+  height: var(--tz-space-5);
+  border: 2px solid var(--tz-border-default);
+  border-radius: calc(var(--tz-radius-control) / 2);
+  background: var(--tz-surface-1);
+  transition:
+    background-color var(--tz-motion-fast) var(--tz-motion-ease),
+    border-color var(--tz-motion-fast) var(--tz-motion-ease);
+}
+
+.root:hover:not(:disabled)::before {
+  border-color: var(--tz-border-strong);
+}
+
+.root[data-state="checked"]::before,
+.root[data-state="indeterminate"]::before {
+  border-color: var(--tz-action);
+  background: var(--tz-action);
+}
+
+.root[aria-invalid="true"]::before {
+  border-color: var(--tz-danger);
+}
+
+.root:active:not(:disabled)::before {
+  background: var(--tz-surface-2);
+}
+
+.root[data-state="checked"]:active:not(:disabled)::before {
+  background: var(--tz-action-active);
+}
+
+.root:focus-visible {
+  outline: none;
+}
+
+.root:focus-visible::before {
+  outline: 2px solid var(--tz-focus);
+  outline-offset: 2px;
+}
+
+.root:disabled {
+  cursor: not-allowed;
+}
+
+.root:disabled::before {
+  border-color: var(--tz-border-subtle);
+  background: var(--tz-surface-2);
+}
+
+.root:disabled[data-state="checked"] {
+  color: var(--tz-text-tertiary);
+}
+
+.indicator {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.indicator > svg {
+  width: var(--tz-text-md);
+  height: var(--tz-text-md);
+}

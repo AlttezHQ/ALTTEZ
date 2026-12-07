@@ -84,7 +84,7 @@ type TorneosHeaderProps = {
 const TorneosSidebar = TorneosSidebarComponent as ComponentType<TorneosSidebarProps>;
 const TorneosHeader = TorneosHeaderComponent as ComponentType<TorneosHeaderProps>;
 
-const RESERVED_SEGMENTS = new Set(["crear", "lista"]);
+const RESERVED_SEGMENTS = new Set(["crear", "lista", "ui-kit"]);
 
 export default function TorneosShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();

@@ -1,0 +1,52 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--tz-space-3);
+  box-sizing: border-box;
+  padding: var(--tz-space-7) var(--tz-space-5);
+  border: 1px dashed var(--tz-border-default);
+  border-radius: var(--tz-radius-panel);
+  text-align: center;
+  font-family: var(--tz-font-ui);
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: var(--tz-space-7);
+  height: var(--tz-space-7);
+  border-radius: var(--tz-radius-pill);
+  background: var(--tz-surface-2);
+  color: var(--tz-action-text);
+}
+
+.icon > svg {
+  width: var(--tz-text-xl);
+  height: var(--tz-text-xl);
+}
+
+.title {
+  margin: 0;
+  color: var(--tz-text-primary);
+  font-family: var(--tz-font-heading);
+  font-size: var(--tz-text-lg);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.description {
+  max-width: 48ch;
+  margin: 0;
+  color: var(--tz-text-secondary);
+  font-size: var(--tz-text-md);
+  line-height: 1.5;
+}
+
+.action {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--tz-space-3);
+  margin-top: var(--tz-space-2);
+}

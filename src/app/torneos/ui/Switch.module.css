@@ -1,0 +1,88 @@
+.root {
+  position: relative;
+  flex: none;
+  width: calc(var(--tz-control-height) + var(--tz-space-2));
+  height: var(--tz-control-height);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.root::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: var(--tz-space-1);
+  box-sizing: border-box;
+  width: var(--tz-control-height);
+  height: calc(var(--tz-space-5) + var(--tz-space-1));
+  margin-top: calc((var(--tz-space-5) + var(--tz-space-1)) / -2);
+  border: 2px solid var(--tz-border-default);
+  border-radius: var(--tz-radius-pill);
+  background: var(--tz-surface-2);
+  transition:
+    background-color var(--tz-motion-base) var(--tz-motion-ease),
+    border-color var(--tz-motion-base) var(--tz-motion-ease);
+}
+
+.root:hover:not(:disabled)::before {
+  border-color: var(--tz-border-strong);
+}
+
+.root[data-state="checked"]::before {
+  border-color: var(--tz-action);
+  background: var(--tz-action);
+}
+
+.root[data-state="checked"]:active:not(:disabled)::before {
+  border-color: var(--tz-action-active);
+  background: var(--tz-action-active);
+}
+
+.root[aria-invalid="true"]::before {
+  border-color: var(--tz-danger);
+}
+
+.root:focus-visible {
+  outline: none;
+}
+
+.root:focus-visible::before {
+  outline: 2px solid var(--tz-focus);
+  outline-offset: 2px;
+}
+
+.root:disabled {
+  cursor: not-allowed;
+}
+
+.root:disabled::before {
+  border-color: var(--tz-border-subtle);
+  background: var(--tz-surface-2);
+}
+
+.thumb {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--tz-space-1) * 2 + 2px);
+  display: block;
+  width: var(--tz-text-md);
+  height: var(--tz-text-md);
+  margin-top: calc(var(--tz-text-md) / -2);
+  border-radius: var(--tz-radius-pill);
+  background: var(--tz-text-secondary);
+  transition:
+    transform var(--tz-motion-base) var(--tz-motion-ease),
+    background-color var(--tz-motion-base) var(--tz-motion-ease);
+}
+
+.thumb[data-state="checked"] {
+  background: var(--tz-on-action);
+  transform: translateX(var(--tz-space-4));
+}
+
+.root:disabled .thumb {
+  background: var(--tz-text-tertiary);
+}
