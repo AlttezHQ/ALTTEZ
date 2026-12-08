@@ -1,4 +1,4 @@
-import { parseDateOnly } from "./dateOnly";
+import { isRealDateOnly, toDateOnly } from "./dateOnly";
 
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -9,9 +9,9 @@ const toMinutes = (time: string): number => {
 
 export function dateRangeError(inicio: string | null | undefined, fin: string | null | undefined): string | null {
   if (!inicio || !fin) return null;
-  const start = parseDateOnly(inicio).getTime();
-  const end = parseDateOnly(fin).getTime();
-  if (Number.isNaN(start) || Number.isNaN(end)) return "Las fechas no son válidas.";
+  const start = toDateOnly(inicio);
+  const end = toDateOnly(fin);
+  if (!start || !end || !isRealDateOnly(start) || !isRealDateOnly(end)) return "Las fechas no son válidas.";
   return end < start ? "La fecha de fin debe ser posterior a la fecha de inicio." : null;
 }
 

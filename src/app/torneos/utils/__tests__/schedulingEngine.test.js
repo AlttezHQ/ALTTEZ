@@ -176,3 +176,34 @@ describe("autoSchedule per-day hours", () => {
     expect(() => run({ horariosPorDia: [{ dia: 6, inicio: "20:00", fin: "17:00" }] })).toThrow(/hora/i);
   });
 });
+
+describe("autoSchedule tournament dates", () => {
+  const scheduleWith = (fechaInicio, fechaFin) =>
+    autoSchedule({
+      partidos,
+      sedes: [],
+      arbitros: [],
+      torneo: { ...torneo({}), fechaInicio, fechaFin },
+    });
+
+  it("schedules the same matches from timestamp dates as from date-only dates", () => {
+    const fromDateOnly = scheduleWith("2027-03-06", "2027-03-07");
+    const fromTimestamps = scheduleWith("2027-03-06T00:00:00+00:00", "2027-03-07T00:00:00+00:00");
+
+    expect(fromDateOnly).toHaveLength(2);
+    expect(fromTimestamps).toEqual(fromDateOnly);
+  });
+
+  it("rejects a start date after the end date with the date range message", () => {
+    expect(() => scheduleWith("2027-03-08", "2027-03-06")).toThrow("La fecha de fin debe ser posterior a la fecha de inicio.");
+  });
+
+  it("rejects an impossible calendar date", () => {
+    expect(() => scheduleWith("2027-03-01", "2027-02-30")).toThrow("Las fechas no son válidas.");
+  });
+
+  it("falls back to today and a year when the tournament has no dates", () => {
+    expect(scheduleWith(null, null)).toHaveLength(2);
+    expect(scheduleWith("", "")).toHaveLength(2);
+  });
+});

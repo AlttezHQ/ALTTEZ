@@ -4,7 +4,8 @@
  * → [{ id, fechaHora, sedeId, lugar, arbitroId }]
  */
 
-import { matchDurationError, timeRangeError } from "./scheduleValidation";
+import { dateRangeError, matchDurationError, timeRangeError } from "./scheduleValidation";
+import { toDateOnly } from "./dateOnly";
 import { DEFAULT_SCHEDULING_CONFIG, slotMinutes, windowForWeekday } from "./scheduleWindows";
 
 const DAY_MS = 86_400_000;
@@ -38,12 +39,15 @@ export function autoSchedule({ partidos, sedes, arbitros, torneo }) {
     null;
   if (configError) throw new Error(configError);
 
+  const dateError = dateRangeError(torneo.fechaInicio, torneo.fechaFin);
+  if (dateError) throw new Error(dateError);
+
   const startDate = torneo.fechaInicio
-    ? new Date(torneo.fechaInicio + "T00:00:00")
+    ? new Date(toDateOnly(torneo.fechaInicio) + "T00:00:00")
     : new Date();
 
   const endDate = torneo.fechaFin
-    ? new Date(torneo.fechaFin + "T23:59:59")
+    ? new Date(toDateOnly(torneo.fechaFin) + "T23:59:59")
     : new Date(startDate.getTime() + 365 * DAY_MS);
 
   // Build all valid dates (up to endDate)

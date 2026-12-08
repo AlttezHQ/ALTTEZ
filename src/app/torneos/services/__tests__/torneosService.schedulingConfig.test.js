@@ -70,3 +70,29 @@ describe("tournament scheduling config persistence", () => {
     expect((await reloaded()).schedulingConfig).toEqual(edited);
   });
 });
+
+describe("tournament date persistence", () => {
+  beforeEach(() => {
+    db.tables = {};
+  });
+
+  it("rehydrates timestamptz dates as date-only strings", async () => {
+    await saveTorneo(torneo({ fechaInicio: "2026-03-07", fechaFin: "2026-03-29" }));
+    Object.assign(db.tables.torneos[0], {
+      fecha_inicio: "2026-03-07T00:00:00+00:00",
+      fecha_fin: "2026-03-29T00:00:00+00:00",
+    });
+
+    const reloadedTorneo = await reloaded();
+    expect(reloadedTorneo.fechaInicio).toBe("2026-03-07");
+    expect(reloadedTorneo.fechaFin).toBe("2026-03-29");
+  });
+
+  it("keeps missing dates as null", async () => {
+    await saveTorneo(torneo({ fechaInicio: null, fechaFin: null }));
+
+    const reloadedTorneo = await reloaded();
+    expect(reloadedTorneo.fechaInicio).toBeNull();
+    expect(reloadedTorneo.fechaFin).toBeNull();
+  });
+});
