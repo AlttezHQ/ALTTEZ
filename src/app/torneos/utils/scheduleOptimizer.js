@@ -51,21 +51,23 @@ export function buildScheduleOptimizationInput({
 }
 
 export function localHeuristicScheduleOptimizer(input) {
+  const partidos = input.partidos ?? input.matchesRaw ?? [];
   const patches = autoSchedule({
-    partidos: input.partidos ?? input.matchesRaw ?? [],
+    partidos,
     equipos: input.equipos ?? input.teamsRaw ?? [],
     sedes: input.sedes ?? input.venuesRaw ?? [],
     arbitros: input.arbitros ?? input.refereesRaw ?? [],
     torneo: input.torneo ?? input.tournamentRaw ?? {},
   });
+  const unscheduledCount = Math.max(0, partidos.length - patches.length);
 
   return {
     kind: SCHEDULE_OPTIMIZER_KIND.LOCAL_HEURISTIC,
-    feasible: true,
+    feasible: unscheduledCount === 0,
     patches,
     diagnostics: {
       scheduledCount: patches.length,
-      unscheduledCount: Math.max(0, (input.partidos ?? input.matchesRaw ?? []).length - patches.length),
+      unscheduledCount,
     },
   };
 }
