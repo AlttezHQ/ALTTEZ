@@ -54,8 +54,19 @@ export interface WizardData {
   horarios: WizardHorario[];
 }
 
+export interface CategoryRules {
+  pointsConfig?: { win: number; draw: number; loss: number };
+  tiebreakers?: string[];
+  allowBestThirds?: boolean;
+  bestThirdsCount?: number;
+  assignmentMethod?: string;
+  initialKnockoutRound?: string;
+  crossingMethod?: string;
+  knockoutTiebreakRule?: string;
+}
+
 /** Estructura de competencia de una categoría más los campos extra que guardan los pasos 3 y 5. */
-export type CategoryStructure = WizardStructure & {
+export type CategoryStructure = WizardStructure & CategoryRules & {
   status?: string;
   fases?: number | string;
   grupos?: number;
@@ -102,7 +113,7 @@ export interface WizardState extends WizardDraft {
 
 export interface WizardInitialData extends Partial<WizardData> {
   id?: string;
-  categorias?: (WizardCategory & { format?: string; fases?: number | string; vueltas?: number | string; grupos?: number; tpg?: number; cpg?: number; faseFinal?: string; desempate?: string; groupsCount?: number; groupLegs?: number | string; qualifyPerGroup?: number; playoffLegs?: number | string; finalLegs?: number | string })[];
+  categorias?: (WizardCategory & { format?: string; fases?: number | string; vueltas?: number | string; grupos?: number; tpg?: number; cpg?: number; faseFinal?: string; desempate?: string; groupsCount?: number; groupLegs?: number | string; qualifyPerGroup?: number; playoffLegs?: number | string; finalLegs?: number | string } & CategoryRules)[];
   equipos?: {
     id: string;
     nombre: string;

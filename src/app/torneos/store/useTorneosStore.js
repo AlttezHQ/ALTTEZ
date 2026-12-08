@@ -30,6 +30,8 @@ import { showToast } from "../../../shared/ui/Toast";
 const ID  = () => crypto.randomUUID();
 const NOW = () => new Date().toISOString();
 
+const publishing = new Map();
+
 const DEFAULT_SCHEDULING = {
   diasDisponibles: [6, 0],
   horaInicio:  "10:00",
@@ -129,14 +131,25 @@ export const useTorneosStore = create(
         set({ torneoActivoId: id });
       },
 
-      async publicarTorneo(id) {
-        set(s => ({
-          torneos: s.torneos.map(t =>
-            t.id === id ? { ...t, estado: "activo", publicado: true, updatedAt: NOW() } : t
-          ),
-        }));
-        const t = get().torneos.find(x => x.id === id);
-        if (t) await svc.saveTorneo(t);
+      publicarTorneo(id) {
+        const pending = publishing.get(id);
+        if (pending) return pending;
+        const run = (async () => {
+          const previous = get().torneos.find(t => t.id === id);
+          if (!previous) return;
+          const updated = { ...previous, estado: "activo", publicado: true, updatedAt: NOW() };
+          set(s => ({ torneos: s.torneos.map(t => t.id === id ? updated : t) }));
+          try {
+            const result = await svc.saveTorneo(updated);
+            if (result?.error) throw result.error;
+          } catch (error) {
+            const { estado, publicado, updatedAt } = previous;
+            set(s => ({ torneos: s.torneos.map(t => t.id === id ? { ...t, estado, publicado, updatedAt } : t) }));
+            throw error instanceof Error ? error : new Error(error?.message ?? String(error), { cause: error });
+          }
+        })().finally(() => publishing.delete(id));
+        publishing.set(id, run);
+        return run;
       },
 
       async actualizarSchedulingConfig(torneoId, patch) {
@@ -502,23 +515,13 @@ export const useTorneosStore = create(
         return nuevas;
       },
 
-      async actualizarCategoria(id, patch) {
-        let torneoId = null;
+      async actualizarCategoria(torneoId, id, patch) {
+        const isTarget = c => c.torneoId === torneoId && c.id === id;
+        if (!get().categorias.some(isTarget)) return;
         set(s => ({
-          categorias: s.categorias.map(c => {
-            if (c.id === id) {
-              torneoId = c.torneoId;
-              return { ...c, ...patch };
-            }
-            return c;
-          }),
+          categorias: s.categorias.map(c => (isTarget(c) ? { ...c, ...patch } : c)),
         }));
-        if (torneoId) {
-          const updatedCat = get().categorias.find(c => c.id === id);
-          if (updatedCat) {
-            await svc.saveCategorias(torneoId, [updatedCat]);
-          }
-        }
+        await svc.saveCategorias(torneoId, [get().categorias.find(isTarget)]);
       },
 
       getCategoriasByTorneo(torneoId) {
@@ -526,8 +529,8 @@ export const useTorneosStore = create(
       },
 
       /** Configuración de competencia de una categoría (merge con defaults). */
-      getCompetitionConfig(categoriaId) {
-        return selectCompetitionConfig(get(), categoriaId);
+      getCompetitionConfig(torneoId, categoriaId) {
+        return selectCompetitionConfig(get(), torneoId, categoriaId);
       },
 
       /**

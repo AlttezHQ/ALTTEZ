@@ -36,6 +36,7 @@ function recordingStore() {
   const store = {
     crearTorneo: async (data: WizardData) => { calls.push(["crearTorneo", [data]]); return { id: "torneo-piloto", slug: "copa-piloto-abcd", nombre: data.nombre }; },
     agregarSede: record("agregarSede"),
+    agregarArbitro: record("agregarArbitro"),
     agregarCategorias: record("agregarCategorias"),
     agregarMuchosEquipos: record("agregarMuchosEquipos"),
     actualizarTorneo: record("actualizarTorneo"),

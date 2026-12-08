@@ -18,13 +18,14 @@ function fakeStore() {
   const store: TorneosStorePort = {
     crearTorneo: async (data: WizardData) => { calls.push(["crearTorneo", data]); return { id: "torneo-1", slug: "copa-1", nombre: data.nombre }; },
     agregarSede: async (id, sede) => { calls.push(["agregarSede", [id, sede]]); },
+    agregarArbitro: async (id, referee) => { calls.push(["agregarArbitro", [id, referee]]); },
     agregarCategorias: async (id, categories) => { calls.push(["agregarCategorias", [id, categories]]); },
     agregarMuchosEquipos: async (id, teams) => { calls.push(["agregarMuchosEquipos", [id, teams]]); },
     actualizarTorneo: async (id, data) => { calls.push(["actualizarTorneo", [id, data]]); },
     actualizarSchedulingConfig: async (id, config) => { calls.push(["actualizarSchedulingConfig", [id, config]]); },
     publicarTorneo: async id => { calls.push(["publicarTorneo", id]); },
-    eliminarCategoria: async id => { calls.push(["eliminarCategoria", id]); },
-    actualizarCategoria: async (id, payload) => { calls.push(["actualizarCategoria", [id, payload]]); },
+    eliminarCategoria: async (torneoId, id) => { calls.push(["eliminarCategoria", [torneoId, id]]); },
+    actualizarCategoria: async (torneoId, id, payload) => { calls.push(["actualizarCategoria", [torneoId, id, payload]]); },
     eliminarEquipo: async id => { calls.push(["eliminarEquipo", id]); },
     actualizarEquipo: async (id, payload) => { calls.push(["actualizarEquipo", [id, payload]]); },
     agregarEquipo: async (id, payload) => { calls.push(["agregarEquipo", [id, payload]]); },
@@ -78,8 +79,8 @@ describe("tournament submit operations", () => {
       },
     });
 
-    expect(calls).toContainEqual(["eliminarCategoria", 8]);
-    expect(calls).toContainEqual(["actualizarCategoria", [7, expect.objectContaining({ nombre: "Sub-9", format: "liga" })]]);
+    expect(calls).toContainEqual(["eliminarCategoria", ["torneo-1", 8]]);
+    expect(calls).toContainEqual(["actualizarCategoria", ["torneo-1", 7, expect.objectContaining({ nombre: "Sub-9", format: "liga" })]]);
     expect(calls).toContainEqual(["agregarCategorias", ["torneo-1", [expect.objectContaining({ id: 9, nombre: "Sub-11", format: "eliminacion" })]]]);
     expect(calls).toContainEqual(["eliminarEquipo", "stored-delete"]);
     expect(calls).toContainEqual(["actualizarEquipo", ["stored-update", { nombre: "Actualizado", delegado: "D", grupo: "Sub-9", estado: "activo" }]]);
@@ -89,6 +90,7 @@ describe("tournament submit operations", () => {
     const { store } = fakeStore();
     const state = createInitialState();
     state.step = "calendar";
+    state.data = { ...state.data, nombre: "Copa", fechaInicio: "2027-01-01", fechaFin: "2027-02-01" };
     expect(evaluateAdvance(state).status).toBe("submit");
     const result = await submitAtCalendar(store, { data: dataWith([]), structures: {}, teams: {} }, null);
     expect(result.type).toBe("created");

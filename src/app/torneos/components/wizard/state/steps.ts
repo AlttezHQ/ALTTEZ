@@ -1,3 +1,4 @@
+import { dateRangeError, matchDurationError, timeRangeError } from "../../../utils/scheduleValidation";
 import type { WizardState } from "./types";
 
 export type WizardStepId = "basics" | "teams" | "format" | "schedule" | "calendar" | "done";
@@ -15,11 +16,14 @@ export interface WizardStepDefinition {
 const requiredText = (field: "nombre" | "fechaInicio" | "fechaFin", value: string): WizardStepIssue[] =>
   value.trim() ? [] : [{ field, message: "Este campo es obligatorio." }];
 
+const issue = (field: string, message: string | null): WizardStepIssue[] => message ? [{ field, message }] : [];
+
 const validators: Record<WizardStepId, WizardStepDefinition["validate"]> = {
   basics: state => [
     ...requiredText("nombre", state.data.nombre),
     ...requiredText("fechaInicio", state.data.fechaInicio),
     ...requiredText("fechaFin", state.data.fechaFin),
+    ...issue("fechaFin", dateRangeError(state.data.fechaInicio, state.data.fechaFin)),
   ],
   teams: state => [
     ...(state.data.categorias.length > 0 ? [] : [{ field: "categorias", message: "Agrega al menos una categoría." }]),
@@ -30,9 +34,11 @@ const validators: Record<WizardStepId, WizardStepDefinition["validate"]> = {
     ),
   ],
   format: () => [],
-  schedule: state => state.data.horarios.some(day => day.activo)
-    ? []
-    : [{ field: "horarios", message: "Activa al menos un día de juego." }],
+  schedule: ({ data }) => [
+    ...(data.horarios.some(day => day.activo) ? [] : [{ field: "horarios", message: "Activa al menos un día de juego." }]),
+    ...issue("duracionPartido", matchDurationError(data.duracionPartido)),
+    ...data.horarios.filter(day => day.activo).flatMap(day => issue(`horarios.${day.dia}`, timeRangeError(day.inicio, day.fin))),
+  ],
   calendar: () => [],
   done: () => [],
 };

@@ -197,7 +197,7 @@ export default function FixturesPage({ torneoId, onGoTorneos }: FixturesPageProp
         baseCatConfig ? { ...baseCatConfig, ...fixtureOptions } : null;
 
       if (baseCatConfig?.id && Object.keys(fixtureOptions).length > 0) {
-        await actualizarCategoria(baseCatConfig.id, fixtureOptions);
+        await actualizarCategoria(torneoActivoId, baseCatConfig.id, fixtureOptions);
       }
 
       const tempTorneo: Record<string, unknown> = { ...tournament, fechaInicio, fechaFin };
@@ -215,7 +215,7 @@ export default function FixturesPage({ torneoId, onGoTorneos }: FixturesPageProp
 
       if (catConfig?.format === "grupos_playoffs") {
         const config = {
-          ...(getCompetitionConfig(catConfig.id) ?? {}),
+          ...(getCompetitionConfig(torneoActivoId, catConfig.id) ?? {}),
           torneoId: torneoActivoId,
           categoriaId: catConfig.id,
         };
@@ -401,7 +401,13 @@ export default function FixturesPage({ torneoId, onGoTorneos }: FixturesPageProp
       return;
     }
 
-    const report = await autoSchedulePartidos(torneoActivoId);
+    let report;
+    try {
+      report = await autoSchedulePartidos(torneoActivoId);
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "No se pudo programar el torneo", "error");
+      return;
+    }
     setScheduleReport(report ?? null);
     showToast(
       `Programacion global lista: ${report?.scheduled || 0} de ${report?.total || 0} partidos asignados`,

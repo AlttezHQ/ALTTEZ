@@ -131,6 +131,15 @@ exports[`pilot configuration payload > sends the same store calls for tournament
     ],
   ],
   [
+    "agregarArbitro",
+    [
+      "torneo-piloto",
+      {
+        "nombre": "Ana Ruiz",
+      },
+    ],
+  ],
+  [
     "agregarMuchosEquipos",
     [
       "torneo-piloto",

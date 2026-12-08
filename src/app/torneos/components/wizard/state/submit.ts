@@ -1,3 +1,4 @@
+import { pickRules } from "./categories";
 import type { CategoryStructure, StructureMap, TeamMap, WizardCategory, WizardData, WizardInitialData } from "./types";
 
 export interface CreatedTournament {
@@ -17,17 +18,19 @@ export interface SchedulingConfigPatch {
 export interface TorneosStorePort {
   crearTorneo(data: WizardData): Promise<CreatedTournament>;
   agregarSede(torneoId: string, sede: { nombre: string }): Promise<unknown>;
+  agregarArbitro(torneoId: string, arbitro: { nombre: string }): Promise<unknown>;
+  eliminarArbitro?(id: string | number): Promise<unknown>;
   agregarCategorias(torneoId: string, categorias: Record<string, unknown>[]): Promise<unknown>;
   agregarMuchosEquipos(torneoId: string, equipos: Record<string, unknown>[]): Promise<unknown>;
   actualizarTorneo(torneoId: string, data: WizardData | { publicado: false; estado: "borrador" }): Promise<unknown>;
   actualizarSchedulingConfig(torneoId: string, config: SchedulingConfigPatch): Promise<unknown>;
   publicarTorneo(torneoId: string): Promise<unknown>;
-  eliminarCategoria?(id: string | number): Promise<unknown>;
-  actualizarCategoria?(id: string | number, payload: Record<string, unknown>): Promise<unknown>;
+  eliminarCategoria?(torneoId: string, id: string | number): Promise<unknown>;
+  actualizarCategoria?(torneoId: string, id: string | number, payload: Record<string, unknown>): Promise<unknown>;
   eliminarEquipo?(id: string): Promise<unknown>;
   actualizarEquipo?(id: string, payload: Record<string, unknown>): Promise<unknown>;
   agregarEquipo?(torneoId: string, payload: Record<string, unknown>): Promise<unknown>;
-  partidos: { equipoLocalId?: unknown; equipoVisitaId?: unknown }[];
+  partidos: { equipoLocalId?: unknown; equipoVisitaId?: unknown; arbitroId?: unknown }[];
 }
 
 export interface SubmitInput {
@@ -54,6 +57,7 @@ export function buildCategoryPayload(category: WizardCategory, structure: Catego
     qualifyPerGroup: s.qualifyPerGroup,
     playoffLegs: s.playoffLegs,
     finalLegs: s.finalLegs,
+    ...pickRules(s),
   };
 }
 
@@ -106,6 +110,8 @@ export async function createTournament(store: TorneosStorePort, { data, structur
     data.categorias.map(category => ({ id: category.id, ...buildCategoryPayload(category, structures[String(category.id)], data.formato) })),
   );
 
+  for (const referee of data.arbitros) await store.agregarArbitro(tournament.id, { nombre: referee.name });
+
   const flatTeams: Record<string, unknown>[] = [];
   for (const [catId, list] of Object.entries(teams)) {
     const grupo = categoryName(data, catId);
@@ -116,23 +122,37 @@ export async function createTournament(store: TorneosStorePort, { data, structur
   return tournament;
 }
 
+export class SubmitRejectedError extends Error {}
+
 /** Sincroniza un torneo existente con lo que quedó en el asistente. */
 export async function updateTournament(store: TorneosStorePort, initial: WizardInitialData & { id: string }, { data, structures, teams }: SubmitInput): Promise<void> {
   const tournamentId = initial.id;
+  const storedReferees = initial.arbitros || [];
+  const removedReferees = storedReferees.filter(stored => !data.arbitros.some(referee => referee.id === stored.id));
+  const assigned = removedReferees.filter(referee => store.partidos.some(match => match.arbitroId === referee.id));
+  if (assigned.length > 0) {
+    throw new SubmitRejectedError(`No se puede quitar a ${assigned.map(referee => referee.name).join(", ")}: tiene partidos asignados. Reasigna esos partidos antes de quitarlo.`);
+  }
+
   await store.actualizarTorneo(tournamentId, data);
 
   const storedCategories = initial.categorias || [];
   for (const stored of storedCategories) {
-    if (!data.categorias.some(category => category.id === stored.id)) await store.eliminarCategoria?.(stored.id);
+    if (!data.categorias.some(category => category.id === stored.id)) await store.eliminarCategoria?.(tournamentId, stored.id);
   }
 
   const newCategories: Record<string, unknown>[] = [];
   for (const category of data.categorias) {
     const payload = buildCategoryPayload(category, structures[String(category.id)], data.formato);
-    if (storedCategories.some(stored => stored.id === category.id)) await store.actualizarCategoria?.(category.id, payload);
+    if (storedCategories.some(stored => stored.id === category.id)) await store.actualizarCategoria?.(tournamentId, category.id, payload);
     else newCategories.push({ id: category.id, ...payload });
   }
   if (newCategories.length > 0 && store.agregarCategorias) await store.agregarCategorias(tournamentId, newCategories);
+
+  for (const stored of removedReferees) await store.eliminarArbitro?.(stored.id);
+  for (const referee of data.arbitros) {
+    if (!storedReferees.some(stored => stored.id === referee.id)) await store.agregarArbitro(tournamentId, { nombre: referee.name });
+  }
 
   const flatTeams = Object.values(teams).flat();
   for (const stored of initial.equipos || []) {
