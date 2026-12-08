@@ -64,7 +64,17 @@ export function evaluateAdvance(state: WizardState): AdvanceOutcome {
     if (firstIssue?.message) return { status: "blocked", actions, toast: { message: firstIssue.message, type: "warning" } };
   }
 
-  if (step === "calendar") return { status: "submit", actions };
+  if (step === "calendar") {
+    for (const earlier of ["basics", "schedule"] as const) {
+      const [firstIssue] = WIZARD_STEPS.find(definition => definition.id === earlier)!.validate(state);
+      if (firstIssue) {
+        const message = firstIssue.message ?? "Revisa los datos del torneo antes de crearlo.";
+        return { status: "blocked", actions: [{ type: "goToStep", step: earlier }], toast: { message, type: "warning" } };
+      }
+    }
+    return { status: "submit", actions };
+  }
+
   if (step === "done") return { status: "complete", actions };
 
   const next = getNextStep(step);
