@@ -41,7 +41,6 @@ export interface ImportConflict {
   category: string;
   teamName: string;
   newData: ImportedTeam;
-  /** Null cuando el equipo repetido es una fila anterior del archivo en una categoría nueva, que aún no tiene id. */
   existingId: WizardTeam["id"] | null;
 }
 
@@ -50,7 +49,6 @@ export interface ImportPlan {
   conflicts: ImportConflict[];
   /** Nombres de categorías del archivo que todavía no existen. */
   orphans: string[];
-  /** Equipos de las categorías nuevas sin repetidos; los repetidos quedan en `conflicts`. */
   orphanTeams: ImportedTeam[];
   /** Equipos con todo lo importable ya agregado a las categorías existentes. */
   teams: TeamMap;

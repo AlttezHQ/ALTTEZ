@@ -42,7 +42,6 @@ export function getNavItems(categories: readonly CategoryFormat[]): NavItem[] {
   return items;
 }
 
-/** Route segment after `/torneos` or `/torneos/:id` to the nav item that owns that page. */
 const ROUTE_NAV = new Map<string, NavId>([
   ["lista", "torneos"],
   ["crear", "torneos"],
