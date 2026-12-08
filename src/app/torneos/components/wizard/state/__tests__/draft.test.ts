@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { createInitialState } from "../initial";
-import { DRAFT_VERSION, parseDraft, serializeDraft } from "../draft";
+import { DRAFT_KEY, DRAFT_VERSION, createDraftStore, parseDraft, serializeDraft } from "../draft";
+
+const memoryStorage = (entries: Map<string, string>) => ({
+  getItem: (key: string) => entries.get(key) ?? null,
+  setItem: (key: string, value: string) => void entries.set(key, value),
+  removeItem: (key: string) => void entries.delete(key),
+});
 
 describe("wizard drafts", () => {
   it("migrates every unversioned v0 numeric step to a stable id", () => {
@@ -40,5 +46,24 @@ describe("wizard drafts", () => {
       seasonTouched: state.seasonTouched,
     });
     expect(parseDraft(serialized)).toMatchObject({ step: "format", data: { nombre: "Copa" } });
+  });
+
+  it("round-trips a creation draft through the create-scope store and clears it", () => {
+    const entries = new Map<string, string>();
+    const store = createDraftStore("create", () => memoryStorage(entries));
+    store.save(createInitialState({ nombre: "Copa" }));
+    expect(store.load()).toMatchObject({ data: { nombre: "Copa" } });
+    store.clear();
+    expect(entries.has(DRAFT_KEY)).toBe(false);
+  });
+
+  it("never reads, writes or clears the creation draft from an edit-scope store", () => {
+    const entries = new Map([[DRAFT_KEY, serializeDraft(createInitialState({ nombre: "Borrador" }))]]);
+    const before = entries.get(DRAFT_KEY);
+    const store = createDraftStore("edit", () => memoryStorage(entries));
+    expect(store.load()).toBeNull();
+    store.save(createInitialState({ nombre: "Edición" }));
+    store.clear();
+    expect(entries.get(DRAFT_KEY)).toBe(before);
   });
 });
