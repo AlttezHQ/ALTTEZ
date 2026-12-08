@@ -20,7 +20,7 @@ const TEXT   = PALETTE.text;
 const MUTED  = PALETTE.textMuted;
 const BORDER = PALETTE.border;
 const EASE   = [0.22, 1, 0.36, 1];
-const FONT   = "'Manrope', -apple-system, BlinkMacSystemFont, sans-serif";
+const FONT   = "var(--font-inter), system-ui, sans-serif";
 
 // ── Component ─────────────────────────────────────────────────────────────────
 

@@ -1,0 +1,31 @@
+/* Rejillas internas de los pasos. Responden al ancho de la columna principal
+   (container query), no al de la ventana: el panel de resumen también le quita
+   ancho a esa columna. */
+
+.panes3,
+.panes2,
+.stats {
+  display: grid;
+  gap: 24px;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.stats {
+  gap: 12px;
+  margin-bottom: 32px;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+
+@container (min-width: 720px) {
+  .panes3 { grid-template-columns: 240px minmax(0, 1fr); }
+  .panes3 > :nth-child(3) { grid-column: 1 / -1; }
+  .panes2Side320 { grid-template-columns: minmax(0, 1fr) 320px; }
+  .panes2Side380 { grid-template-columns: minmax(0, 1fr) 380px; }
+}
+
+@container (min-width: 1200px) {
+  .panes3Side300 { grid-template-columns: 240px minmax(0, 1fr) 300px; }
+  .panes3Side340 { grid-template-columns: 240px minmax(0, 1fr) 340px; }
+  .panes3 > :nth-child(3) { grid-column: auto; }
+}

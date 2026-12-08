@@ -1,0 +1,195 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  background: color-mix(in oklch, var(--tz-bg) 80%, transparent);
+  animation: fade var(--tz-motion-base) var(--tz-motion-ease);
+}
+
+:root[data-tz-theme="light"] .overlay {
+  background: color-mix(in oklch, var(--tz-text-primary) 45%, transparent);
+}
+
+.overlay[data-state="closed"] {
+  animation: fade var(--tz-motion-fast) var(--tz-motion-ease) reverse;
+}
+
+.content {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 401;
+  box-sizing: border-box;
+  width: 100%;
+  max-height: 90dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--tz-border-default);
+  border-bottom: 0;
+  border-radius: var(--tz-radius-panel) var(--tz-radius-panel) 0 0;
+  background: var(--tz-surface-1);
+  color: var(--tz-text-primary);
+  font-family: var(--tz-font-ui);
+  animation: sheet-in var(--tz-motion-slow) var(--tz-motion-ease);
+}
+
+/* Radix pone tabindex=-1 y index.css da inline-flex en fila a todo [tabindex]. */
+.content[tabindex] {
+  display: block;
+  min-height: 0;
+}
+
+.content[data-state="closed"] {
+  animation: sheet-out var(--tz-motion-fast) var(--tz-motion-ease) forwards;
+}
+
+:root[data-tz-theme="light"] .content {
+  box-shadow: 0 8px 32px color-mix(in oklch, var(--tz-text-primary) 16%, transparent);
+}
+
+.content:focus-visible {
+  outline: none;
+}
+
+@media (min-width: 640px) {
+  .content {
+    inset: 0;
+    width: min(calc(100% - var(--tz-space-6)), 520px);
+    height: fit-content;
+    max-height: min(90dvh, 720px);
+    margin: auto;
+    border-bottom: 1px solid var(--tz-border-default);
+    border-radius: var(--tz-radius-panel);
+    animation: dialog-in var(--tz-motion-base) var(--tz-motion-ease);
+  }
+
+  .content[data-state="closed"] {
+    animation: dialog-out var(--tz-motion-fast) var(--tz-motion-ease) forwards;
+  }
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--tz-space-3);
+  padding: var(--tz-space-5) var(--tz-space-5) var(--tz-space-3);
+}
+
+.heading {
+  display: grid;
+  gap: var(--tz-space-2);
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  color: var(--tz-text-primary);
+  font-family: var(--tz-font-heading);
+  font-size: var(--tz-text-lg);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.description {
+  margin: 0;
+  color: var(--tz-text-secondary);
+  font-size: var(--tz-text-sm);
+  line-height: 1.5;
+}
+
+.close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--tz-control-height);
+  height: var(--tz-control-height);
+  margin: calc(var(--tz-space-3) * -1) calc(var(--tz-space-3) * -1) 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--tz-radius-control);
+  background: transparent;
+  color: var(--tz-text-secondary);
+  cursor: pointer;
+  transition:
+    background-color var(--tz-motion-fast) var(--tz-motion-ease),
+    color var(--tz-motion-fast) var(--tz-motion-ease);
+}
+
+.close:hover {
+  background: var(--tz-surface-2);
+  color: var(--tz-text-primary);
+}
+
+.close:active {
+  background: var(--tz-surface-inset);
+}
+
+.close:focus-visible {
+  outline: 2px solid var(--tz-focus);
+  outline-offset: 2px;
+}
+
+.close > svg {
+  width: var(--tz-text-lg);
+  height: var(--tz-text-lg);
+}
+
+.body {
+  padding: 0 var(--tz-space-5) var(--tz-space-5);
+}
+
+.footer {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--tz-space-3);
+  margin: var(--tz-space-5) calc(var(--tz-space-5) * -1) calc(var(--tz-space-5) * -1);
+  padding: var(--tz-space-4) var(--tz-space-5);
+  border-top: 1px solid var(--tz-border-subtle);
+  background: var(--tz-surface-1);
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes sheet-out {
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--tz-space-2));
+  }
+}
+
+@keyframes dialog-out {
+  to {
+    opacity: 0;
+    transform: translateY(var(--tz-space-2));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overlay,
+  .content,
+  .content[data-state="closed"],
+  .overlay[data-state="closed"] {
+    animation: none;
+  }
+}

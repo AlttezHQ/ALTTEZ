@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "total": 63,
+  "files": {
+    "src/app/torneos/TorneosLayoutClient.tsx": 3,
+    "src/app/torneos/TorneosOnboarding.jsx": 6,
+    "src/app/torneos/auth/TorneosAuthScreen.jsx": 15,
+    "src/app/torneos/domain/fixtures/fixtureMappers.ts": 2,
+    "src/app/torneos/pages/InicioPage.jsx": 31,
+    "src/app/torneos/services/demoData.js": 6
+  }
+}

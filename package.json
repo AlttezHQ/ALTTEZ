@@ -15,7 +15,11 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check:tokens": "node scripts/check-torneos-tokens.mjs"
+    "tokens:generate": "node scripts/generate-torneos-tokens.mjs",
+    "check:tokens": "node scripts/check-torneos-tokens.mjs && node scripts/generate-torneos-tokens.mjs --check",
+    "check:colors": "node scripts/check-torneos-colors.mjs",
+    "check:torneos": "npm run check:tokens && npm run check:colors",
+    "metrics:torneos": "node scripts/torneos-metrics.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.106.1",
@@ -27,6 +31,7 @@
     "jspdf-autotable": "^5.0.8",
     "lucide-react": "^1.17.0",
     "next": "16.2.6",
+    "radix-ui": "^1.8.3",
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "xlsx": "^0.18.5",

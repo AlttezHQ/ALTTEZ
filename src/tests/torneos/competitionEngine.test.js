@@ -560,4 +560,33 @@ describe("optimizeSchedule()", () => {
     expect(result.patches).toHaveLength(1);
     expect(result.patches[0].id).toBe("m1");
   });
+
+  it("reports the run as infeasible when a match gets no slot", async () => {
+    const result = await optimizeSchedule({
+      torneo: {
+        id: "t1",
+        fechaInicio: "2026-06-06",
+        fechaFin: "2026-06-06",
+        schedulingConfig: {
+          diasDisponibles: [6],
+          horaInicio: "10:00",
+          horaFin: "11:30",
+          duracionMin: 90,
+          descansoDias: 0,
+          maxPartidosDia: 5,
+        },
+      },
+      partidos: [
+        { id: "m1", ronda: 1, orden: 1, equipoLocalId: "a", equipoVisitaId: "b" },
+        { id: "m2", ronda: 1, orden: 2, equipoLocalId: "c", equipoVisitaId: "d" },
+      ],
+      equipos: [{ id: "a" }, { id: "b" }, { id: "c" }, { id: "d" }],
+      sedes: [{ id: "s1", nombre: "Cancha 1" }],
+      arbitros: [{ id: "r1", nombre: "Árbitro 1" }],
+    });
+
+    expect(result.patches).toHaveLength(1);
+    expect(result.feasible).toBe(false);
+    expect(result.diagnostics.unscheduledCount).toBe(1);
+  });
 });

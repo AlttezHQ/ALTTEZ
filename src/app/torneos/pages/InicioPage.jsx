@@ -320,7 +320,7 @@ function ActiveDashboard({ torneo, equipos, partidos, onInfoClick, onNavigate, o
             <Trophy size={24} color={CU} />
           </div>
           <div>
-            <h2 style={{ margin: 0, fontSize: 24, fontWeight: 700, color: TEXT, letterSpacing: "-0.02em" }}>{torneo.nombre}</h2>
+            <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, color: TEXT, letterSpacing: "-0.02em" }}>{torneo.nombre}</h1>
             <div style={{ fontSize: 13, color: MUTED }}>Administrar y ver detalles del torneo</div>
           </div>
         </div>
@@ -385,7 +385,7 @@ function ActiveDashboard({ torneo, equipos, partidos, onInfoClick, onNavigate, o
           {/* Próximos Partidos Table */}
           <motion.div {...fadeUp(0.15)} style={{ background: CARD, borderRadius: 16, border: `1px solid ${BORDER}`, overflow: "hidden" }}>
             <div style={{ padding: "20px 24px", borderBottom: `1px solid ${BORDER}`, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600, color: TEXT }}>Próximos Partidos</h3>
+              <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600, color: TEXT }}>Próximos Partidos</h2>
               <button onClick={() => onNavigate("fixtures")} style={{ background: "none", border: "none", color: CU, fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: FONT }}>Ver todos</button>
             </div>
             
@@ -450,7 +450,7 @@ function ActiveDashboard({ torneo, equipos, partidos, onInfoClick, onNavigate, o
           
           {/* Estado de Configuración */}
           <div style={{ background: CARD, borderRadius: 16, border: `1px solid ${BORDER}`, padding: 20 }}>
-            <h3 style={{ margin: "0 0 16px", fontSize: 15, fontWeight: 600, color: TEXT }}>Estado de Configuración</h3>
+            <h2 style={{ margin: "0 0 16px", fontSize: 15, fontWeight: 600, color: TEXT }}>Estado de Configuración</h2>
             
             <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
               <div>
@@ -487,7 +487,7 @@ function ActiveDashboard({ torneo, equipos, partidos, onInfoClick, onNavigate, o
 
           {/* Ajustes Rápidos */}
           <div style={{ background: CARD, borderRadius: 16, border: `1px solid ${BORDER}`, padding: 20 }}>
-            <h3 style={{ margin: "0 0 16px", fontSize: 15, fontWeight: 600, color: TEXT }}>Ajustes Rápidos</h3>
+            <h2 style={{ margin: "0 0 16px", fontSize: 15, fontWeight: 600, color: TEXT }}>Ajustes Rápidos</h2>
             
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {[

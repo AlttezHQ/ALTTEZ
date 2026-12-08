@@ -1,0 +1,206 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(19rem, 0.95fr);
+  align-items: start;
+  gap: var(--tz-space-5);
+  min-width: 0;
+}
+
+.layout > * { min-width: 0; }
+.matchup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--tz-space-4);
+  margin-bottom: var(--tz-space-5);
+  min-width: 0;
+}
+
+.twoFields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--tz-space-5);
+  margin-bottom: var(--tz-space-5);
+  min-width: 0;
+}
+
+@media (max-width: 460px) {
+  .twoFields { grid-template-columns: minmax(0, 1fr); gap: var(--tz-space-3); }
+  .matchup { gap: var(--tz-space-2); }
+}
+
+@media (max-width: 767px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+}
+.filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--tz-space-5);
+  margin-bottom: var(--tz-space-6);
+  padding-bottom: var(--tz-space-5);
+  border-bottom: 1px solid var(--tz-border-subtle);
+}
+
+.layout {
+  grid-template-columns: minmax(0, 1.15fr) minmax(18rem, 0.85fr);
+  gap: var(--tz-space-6);
+}
+
+.region {
+  min-width: 0;
+  padding-top: var(--tz-space-4);
+  border-top: 1px solid var(--tz-border-subtle);
+}
+
+.regionTitle {
+  margin: 0 0 var(--tz-space-4);
+  color: var(--tz-text-primary);
+  font-size: var(--tz-text-lg);
+}
+
+.form {
+  display: grid;
+  gap: var(--tz-space-4);
+  min-width: 0;
+}
+
+.form:disabled {
+  opacity: 1;
+}
+
+.matchupName {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--tz-text-primary);
+  font-size: var(--tz-text-md);
+  font-weight: 650;
+}
+
+.versus {
+  padding: var(--tz-space-1) var(--tz-space-2);
+  border-radius: var(--tz-radius-control);
+  background: color-mix(in oklch, var(--tz-action) 14%, transparent);
+  color: var(--tz-action-text);
+  font-size: var(--tz-text-xs);
+  font-weight: 700;
+}
+
+.iconControl {
+  position: relative;
+}
+
+.iconControl > svg {
+  position: absolute;
+  top: 50%;
+  left: var(--tz-space-3);
+  color: var(--tz-text-secondary);
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.iconControl :is(input, select) {
+  padding-left: 2.5rem;
+}
+
+.fieldSet {
+  display: grid;
+  gap: var(--tz-space-4);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.fieldSet:disabled {
+  opacity: 0.68;
+}
+
+.postpone {
+  display: grid;
+  gap: var(--tz-space-3);
+  padding: var(--tz-space-3);
+  border: 1px dashed color-mix(in oklch, var(--tz-danger) 30%, transparent);
+  border-radius: var(--tz-radius-panel);
+  background: color-mix(in oklch, var(--tz-danger) 8%, transparent);
+}
+
+.hint {
+  margin: 0;
+  color: var(--tz-text-secondary);
+  font-size: var(--tz-text-sm);
+  line-height: 1.5;
+}
+
+.formActions {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--tz-space-3);
+  flex-wrap: wrap;
+}
+
+.matchList {
+  display: grid;
+  gap: var(--tz-space-2);
+  max-height: calc(100vh - 200px);
+  overflow-y: auto;
+}
+
+.matchItem {
+  display: grid;
+  gap: var(--tz-space-2);
+  min-width: 0;
+  padding: var(--tz-space-3);
+  border: 1px solid var(--tz-border-subtle);
+  border-radius: var(--tz-radius-control);
+  background: transparent;
+  color: var(--tz-text-primary);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--tz-motion-fast) var(--tz-motion-ease), border-color var(--tz-motion-fast) var(--tz-motion-ease);
+}
+
+.matchItem:hover,
+.matchItem[data-selected="true"] {
+  border-color: var(--tz-action);
+  background: color-mix(in oklch, var(--tz-action) 10%, transparent);
+}
+
+.matchItem:focus-visible {
+  outline: 2px solid var(--tz-focus);
+  outline-offset: 2px;
+}
+
+.matchMeta,
+.matchTeams {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tz-space-2);
+  min-width: 0;
+}
+
+.matchMeta {
+  color: var(--tz-text-secondary);
+  font-size: var(--tz-text-xs);
+}
+
+.matchTeams {
+  font-size: var(--tz-text-sm);
+  font-weight: 600;
+}
+
+.matchTeams > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 767px) {
+  .filters,
+  .layout,
+  .twoFields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .formActions > * {
+    flex: 1 1 100%;
+  }
+}

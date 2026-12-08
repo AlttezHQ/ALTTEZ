@@ -11,16 +11,17 @@ type TorneoDraft = {
   id: string;
   categorias?: Array<{ torneoId?: string }>;
   equipos?: Array<{ torneoId?: string }>;
+  partidos?: Array<{ torneoId?: string }>;
+  arbitros?: Array<{ id: string; name: string }>;
   [key: string]: unknown;
 };
 
 type CrearTorneoWizardProps = {
   initialData: TorneoDraft | null;
   onFinish: () => void;
-  onBack: () => void;
 };
 
-// El wizard (~4k lineas + xlsx/jspdf) se carga solo en esta ruta y bajo demanda.
+// El wizard (modulos + xlsx/jspdf) se carga solo en esta ruta y bajo demanda.
 // ssr:false evita renderizar/hidratar en servidor un componente cliente tan pesado.
 const CrearTorneoWizard = dynamic<CrearTorneoWizardProps>(
   () => import("../components/wizard/CrearTorneoWizard").then((mod) => mod.default as ComponentType<CrearTorneoWizardProps>),
@@ -34,6 +35,8 @@ function CrearTorneoContent() {
   const torneos = useTorneosStore((s) => s.torneos as TorneoDraft[]);
   const categorias = useTorneosStore((s) => s.categorias as Array<{ torneoId?: string }>);
   const equipos = useTorneosStore((s) => s.equipos as Array<{ torneoId?: string }>);
+  const arbitros = useTorneosStore((s) => s.arbitros as Array<{ id: string; torneoId?: string; nombre: string }>);
+  const partidos = useTorneosStore((s) => s.partidos as Array<{ torneoId?: string }>);
 
   const editingTorneo = useMemo(() => {
     if (!editId) return null;
@@ -44,8 +47,12 @@ function CrearTorneoContent() {
       ...torneo,
       categorias: categorias.filter((category) => category.torneoId === torneo.id),
       equipos: equipos.filter((team) => team.torneoId === torneo.id),
+      partidos: partidos.filter((match) => match.torneoId === torneo.id),
+      arbitros: arbitros
+        .filter((referee) => referee.torneoId === torneo.id)
+        .map((referee) => ({ id: referee.id, name: referee.nombre })),
     };
-  }, [categorias, editId, equipos, torneos]);
+  }, [arbitros, categorias, editId, equipos, partidos, torneos]);
 
   if (editId && torneos.length === 0) {
     return <AlttezLoader text="Cargando datos del torneo..." />;
@@ -56,7 +63,6 @@ function CrearTorneoContent() {
       <CrearTorneoWizard
         initialData={editingTorneo}
         onFinish={() => router.push("/torneos")}
-        onBack={() => router.push("/torneos")}
       />
     </div>
   );

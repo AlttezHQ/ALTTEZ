@@ -51,10 +51,10 @@ describe("selectores de torneos", () => {
   });
 
   it("mergea defaults en competition config", () => {
-    const cfg = selectCompetitionConfig(state, "c1");
+    const cfg = selectCompetitionConfig(state, "t1", "c1");
     expect(cfg.qualifyPerGroup).toBe(2);
     expect(cfg.crossingMethod).toBe("auto_position");
-    expect(selectCompetitionConfig(state, "noexiste")).toBeNull();
+    expect(selectCompetitionConfig(state, "t1", "noexiste")).toBeNull();
   });
 
   it("calcula posiciones por grupo de la categoría", () => {

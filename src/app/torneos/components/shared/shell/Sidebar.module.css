@@ -1,0 +1,270 @@
+.sidebar {
+  font-family: var(--tz-font-ui);
+  box-sizing: border-box;
+  width: 240px;
+  min-width: 0;
+  height: 100dvh;
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-right: 1px solid var(--tz-border-subtle);
+  background: var(--tz-surface-1);
+  color: var(--tz-text-primary);
+}
+
+.collapsed {
+  width: 76px;
+}
+
+.drawer {
+  width: 100%;
+  min-width: 0;
+  position: relative;
+}
+
+.brandRow {
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tz-space-2);
+  padding: var(--tz-space-3) var(--tz-space-4);
+}
+
+.brand {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--tz-space-2);
+}
+
+.brandMark {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  background: var(--tz-action);
+  mask: url(/branding/alttez-symbol-transparent.png) center / contain no-repeat;
+}
+
+.brandText {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--tz-space-1);
+  white-space: nowrap;
+}
+
+.brandText strong {
+  color: var(--tz-text-primary);
+  font-size: var(--tz-text-sm);
+  letter-spacing: 0.04em;
+}
+
+.brandText span {
+  padding: 2px 6px;
+  border: 1px solid var(--tz-border-default);
+  border-radius: 4px;
+  background: var(--tz-surface-2);
+  color: var(--tz-text-secondary);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.iconButton,
+.collapseButton {
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--tz-radius-control);
+  background: transparent;
+  color: var(--tz-text-secondary);
+  cursor: pointer;
+}
+
+.iconButton:hover,
+.collapseButton:hover {
+  background: var(--tz-surface-2);
+  color: var(--tz-text-primary);
+}
+
+.tournament {
+  min-width: 0;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 var(--tz-space-3) var(--tz-space-2);
+  padding: var(--tz-space-2) var(--tz-space-3);
+  border: 1px solid var(--tz-border-default);
+  border-radius: var(--tz-radius-control);
+  background: var(--tz-surface-2);
+  color: var(--tz-text-secondary);
+}
+
+.tournamentText {
+  min-width: 0;
+  width: 100%;
+  display: grid;
+  gap: 2px;
+}
+
+.tournamentLabel {
+  color: var(--tz-text-tertiary);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.tournamentText strong {
+  overflow: hidden;
+  color: var(--tz-text-primary);
+  font-size: var(--tz-text-xs);
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.navigation {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--tz-space-1);
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: var(--tz-space-2);
+}
+
+.navItem {
+  position: relative;
+  min-width: 44px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: var(--tz-space-2);
+  padding: 0 var(--tz-space-3);
+  border: 1px solid transparent;
+  border-radius: var(--tz-radius-control);
+  background: transparent;
+  color: var(--tz-text-secondary);
+  cursor: pointer;
+  font: 500 var(--tz-text-sm)/1.2 var(--font-inter), sans-serif;
+  text-align: left;
+}
+
+.navItem:hover:not(:disabled) {
+  background: var(--tz-surface-2);
+  color: var(--tz-text-primary);
+}
+
+.navItem:disabled {
+  cursor: not-allowed;
+  opacity: 0.56;
+}
+
+.navItem.active {
+  border-color: var(--tz-action);
+  background: color-mix(in oklch, var(--tz-action) 12%, var(--tz-surface-1));
+  color: var(--tz-text-primary);
+  font-weight: 700;
+}
+
+.navItem svg {
+  flex: none;
+}
+
+.navLabel {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.activeCheck {
+  color: var(--tz-action-text);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+.collapsed .brandRow {
+  justify-content: center;
+  padding-inline: var(--tz-space-2);
+}
+
+.collapsed .tournament {
+  margin-inline: var(--tz-space-2);
+  padding-inline: var(--tz-space-2);
+}
+
+.collapsed .navItem {
+  justify-content: center;
+  padding-inline: var(--tz-space-2);
+}
+
+.accountArea {
+  display: grid;
+  gap: var(--tz-space-2);
+  padding: var(--tz-space-3) var(--tz-space-3) var(--tz-space-2);
+  border-top: 1px solid var(--tz-border-subtle);
+}
+
+.footerRow {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tz-space-2);
+}
+
+.version {
+  overflow: hidden;
+  color: var(--tz-text-tertiary);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.collapseButton {
+  margin-left: auto;
+}
+
+.collapsed .footerRow {
+  justify-content: center;
+}
+
+.collapsed .collapseButton {
+  margin-left: 0;
+}
+
+@media (max-width: 1023px) {
+  .sidebar {
+    height: 100dvh;
+    border-right: 0;
+  }
+
+  .brandRow {
+    padding-top: calc(var(--tz-space-3) + env(safe-area-inset-top));
+  }
+
+  .drawer .accountArea {
+    padding-bottom: calc(var(--tz-space-2) + env(safe-area-inset-bottom));
+  }
+}

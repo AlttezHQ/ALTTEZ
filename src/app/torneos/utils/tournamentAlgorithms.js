@@ -3,6 +3,9 @@
  * Funciones matemáticas y algorítmicas para calcular estructuras de torneos.
  */
 
+import { formatDateOnly, parseDateOnly } from "./dateOnly";
+import { kickoffsInWindow } from "./scheduleWindows";
+
 export function isPowerOfTwo(n) {
   return n > 0 && (n & (n - 1)) === 0;
 }
@@ -93,7 +96,25 @@ export function distributeInGroups(teamsCount, groupsCount) {
 }
 
 /**
+ * Partidos de cada ronda de eliminatoria, en orden. Cada ronda se repite
+ * `playoffLegs` veces (ida y vuelta) y la final `finalLegs` veces.
+ */
+function playoffMatchesByRound(playoffStructure, playoffLegs, finalLegs) {
+  const rounds = [];
+  const pushRound = (matches, legs) => {
+    for (let leg = 0; leg < legs; leg++) rounds.push(matches);
+  };
+  if (playoffStructure.needsPreliminary) pushRound(playoffStructure.preliminaryMatches, playoffLegs);
+  for (let size = playoffStructure.mainBracketSize / 2; size >= 2; size /= 2) pushRound(size, playoffLegs);
+  pushRound(1, finalLegs);
+  return rounds;
+}
+
+/**
  * Calcula el total de partidos y rondas estimadas.
+ * `matchesByRound[i]` es el número de partidos de la jornada i + 1 de la
+ * categoría: primero las rondas de liga o grupos y luego las de eliminatoria.
+ * Su suma es `totalMatches` y su largo es `totalEstimatedRounds`.
  */
 export function calculateTournamentMath(config, teamsCount) {
   const { 
@@ -112,11 +133,13 @@ export function calculateTournamentMath(config, teamsCount) {
   let playoffStructure = null;
   let estimatedGroupRounds = 0;
   let estimatedPlayoffRounds = 0;
+  const matchesByRound = [];
 
   if (format === "todos_contra_todos") {
     // Liga pura
     groupStageMatches = (teamsCount * (teamsCount - 1)) / 2 * groupLegs;
     estimatedGroupRounds = (teamsCount % 2 === 0 ? teamsCount - 1 : teamsCount) * groupLegs;
+    for (let round = 0; round < estimatedGroupRounds; round++) matchesByRound.push(Math.floor(teamsCount / 2));
     totalQualified = 0;
   } else if (format === "grupos_playoffs") {
     // Fase de grupos
@@ -125,6 +148,7 @@ export function calculateTournamentMath(config, teamsCount) {
       groupStageMatches += ((size * (size - 1)) / 2) * groupLegs;
       const rounds = (size % 2 === 0 ? size - 1 : size) * groupLegs;
       if (rounds > estimatedGroupRounds) estimatedGroupRounds = rounds;
+      for (let round = 0; round < rounds; round++) matchesByRound[round] = (matchesByRound[round] ?? 0) + Math.floor(size / 2);
     }
     
     // Clasificados
@@ -150,6 +174,7 @@ export function calculateTournamentMath(config, teamsCount) {
       // Si N=20 (needs prelim), 19 partidos totales (a 1 juego).
       // Si es a 2 juegos: matchesBeforeFinal = 18. 18*2 + 1 = 37 partidos. Correcto.
       playoffMatches = ((totalQualified - 2) * playoffLegs) + finalLegs; 
+      matchesByRound.push(...playoffMatchesByRound(playoffStructure, playoffLegs, finalLegs));
     }
   } else if (format === "eliminacion") {
     totalQualified = teamsCount;
@@ -160,6 +185,7 @@ export function calculateTournamentMath(config, teamsCount) {
       estimatedPlayoffRounds = (prelimRounds + mainRounds) * playoffLegs + finalLegs;
 
       playoffMatches = ((totalQualified - 2) * playoffLegs) + finalLegs; 
+      matchesByRound.push(...playoffMatchesByRound(playoffStructure, playoffLegs, finalLegs));
     }
   }
 
@@ -171,7 +197,8 @@ export function calculateTournamentMath(config, teamsCount) {
     playoffStructure,
     estimatedGroupRounds,
     estimatedPlayoffRounds,
-    totalEstimatedRounds: estimatedGroupRounds + estimatedPlayoffRounds
+    totalEstimatedRounds: estimatedGroupRounds + estimatedPlayoffRounds,
+    matchesByRound
   };
 }
 
@@ -200,73 +227,96 @@ export function recommendStructure(teamsCount) {
 /**
  * Calcula la capacidad de partidos por semana según los horarios configurados.
  */
-export function calculateSchedulingStats(horarios, totalMatches, numCanchas = 1, matchDuration = 60, matchBuffer = 10) {
-  if (!horarios || !Array.isArray(horarios)) return { weeklyCapacity: 0, estimatedWeeks: 0 };
-  
-  const activeDays = horarios.filter(h => h.activo);
-  if (activeDays.length === 0) return { weeklyCapacity: 0, estimatedWeeks: Infinity };
-
-  const totalSlot = (matchDuration || 60) + (matchBuffer || 0);
+export function calculateSchedulingStats(horarios, numCanchas = 1, matchDuration = 60, matchBuffer = 10) {
+  const activeDays = Array.isArray(horarios) ? horarios.filter(h => h.activo) : [];
   let weeklyCapacity = 0;
 
   activeDays.forEach(h => {
     const [h1, m1] = h.inicio.split(":").map(Number);
     const [h2, m2] = h.fin.split(":").map(Number);
     const totalMinutes = (h2 * 60 + m2) - (h1 * 60 + m1);
-    const matchesInDay = Math.floor(totalMinutes / totalSlot);
+    const matchesInDay = kickoffsInWindow(totalMinutes, matchDuration || 60, matchBuffer);
     weeklyCapacity += Math.max(0, matchesInDay * numCanchas);
   });
-
-  const estimatedWeeks = weeklyCapacity > 0 ? Math.ceil(totalMatches / weeklyCapacity) : Infinity;
-
-  const maxSimultaneousMatches = numCanchas; // Total fields = max simultaneous games
-  const totalAssignmentsNeeded = totalMatches; // Every game needs 1 referee
 
   return {
     weeklyCapacity,
     activeDaysCount: activeDays.length,
-    estimatedWeeks,
     isFeasible: weeklyCapacity > 0,
     refereeStats: {
-      maxSimultaneousNeeded: maxSimultaneousMatches,
-      totalAssignments: totalAssignmentsNeeded
+      maxSimultaneousNeeded: numCanchas // Total fields = max simultaneous games
     }
   };
 }
 
 /**
+ * Semanas que ocupa cada jornada y total. Una jornada ocupa una semana y se
+ * extiende a más semanas solo si sus partidos no caben en la capacidad semanal.
+ * Sin capacidad el total es Infinity.
+ * @param {number[]} jornadaMatches Partidos de cada jornada, en orden.
+ * @param {number} weeklyCapacity Partidos que caben en una semana.
+ */
+export function estimateWeeks(jornadaMatches, weeklyCapacity) {
+  const weeksPerJornada = jornadaMatches.map(matches =>
+    weeklyCapacity > 0 ? Math.max(1, Math.ceil(matches / weeklyCapacity)) : 1
+  );
+  const totalWeeks = weeksPerJornada.reduce((sum, weeks) => sum + weeks, 0);
+  return {
+    weeksPerJornada,
+    estimatedWeeks: weeklyCapacity > 0 || totalWeeks === 0 ? totalWeeks : Infinity
+  };
+}
+
+/**
+ * Indica si el calendario estimado termina después de `fechaFin` o no cabe
+ * (sin capacidad). `estimate` es el resultado de `estimateWizard`.
+ */
+export function isProjectionOverdue(estimate, fechaFin) {
+  return estimate.projectedEndDate ? estimate.projectedEndDate > fechaFin : estimate.estimatedWeeks > 0;
+}
+
+/**
  * Genera sugerencias inteligentes si el torneo no es viable en las fechas propuestas.
+ * `stats` es el resultado de `estimateWizard` (wizardEstimate.ts); lee
+ * weeklyCapacity, activeDaysCount, estimatedWeeks, projectedEndDate,
+ * jornadaMatches y refereeStats.
  */
 export function getFeasibilitySuggestions(data, stats) {
-  const { fechaInicio, fechaFin, numCanchas, horarios } = data;
+  const { fechaInicio, fechaFin, numCanchas = 1, horarios } = data;
   if (!fechaInicio || !fechaFin) return [];
 
-  const start = new Date(fechaInicio);
-  const end = new Date(fechaFin);
+  const start = parseDateOnly(fechaInicio);
+  const end = parseDateOnly(fechaFin);
   const availableWeeks = Math.max(1, Math.ceil((end - start) / (1000 * 60 * 60 * 24 * 7)));
-  
+  const isOverdue = isProjectionOverdue(stats, fechaFin);
+
   const suggestions = [];
 
-  if (stats.estimatedWeeks > availableWeeks) {
-    
-    suggestions.push({
-      type: "fecha",
-      text: `Sincronizar fecha final al ${estimateProjectedEndDate(fechaInicio, stats.estimatedWeeks)}`,
-      impact: "Ajusta tu expectativa a la capacidad real.",
-      action: "ajustar_fecha"
-    });
-
-    const neededCapacity = Math.ceil(stats.estimatedWeeks * stats.weeklyCapacity / availableWeeks);
-    const matchesPerCancha = stats.weeklyCapacity / numCanchas || 1;
-    const neededCanchas = Math.ceil(neededCapacity / matchesPerCancha);
-    
-    if (neededCanchas > numCanchas) {
+  if (isOverdue) {
+    if (stats.projectedEndDate) {
       suggestions.push({
-        type: "canchas",
-        text: `Sumar ${neededCanchas - numCanchas} cancha(s) adicionales.`,
-        impact: `Subirías de ${stats.weeklyCapacity} a ${neededCapacity} partidos/semana.`,
-        action: "agregar_canchas"
+        type: "fecha",
+        text: `Sincronizar fecha final al ${stats.projectedEndDate}`,
+        impact: "Ajusta tu expectativa a la capacidad real.",
+        action: "ajustar_fecha"
       });
+    }
+
+    // Más canchas solo acortan el torneo mientras alguna jornada desborde la semana.
+    const capacityPerCancha = stats.weeklyCapacity / numCanchas;
+    const maxUsefulCanchas = capacityPerCancha > 0 ? Math.ceil(Math.max(0, ...stats.jornadaMatches) / capacityPerCancha) : 0;
+    for (let canchas = numCanchas + 1; canchas <= maxUsefulCanchas; canchas++) {
+      const capacity = canchas * capacityPerCancha;
+      if (estimateWeeks(stats.jornadaMatches, capacity).estimatedWeeks <= availableWeeks) {
+        suggestions.push({
+          type: "canchas",
+          text: `Sumar ${canchas - numCanchas} cancha(s) adicionales.`,
+          impact: `Subirías de ${stats.weeklyCapacity} a ${capacity} partidos/semana.`,
+          action: "agregar_canchas",
+          value: canchas
+        });
+        break;
+      }
     }
 
     const inactiveDays = (horarios || []).filter(h => !h.activo);
@@ -288,11 +338,11 @@ export function getFeasibilitySuggestions(data, stats) {
         action: "cambiar_formato"
       });
     }
-  } else if (stats.estimatedWeeks < availableWeeks - 1) {
+  } else if (stats.projectedEndDate && stats.estimatedWeeks < availableWeeks - 1) {
     // Escenario de optimización: termina antes de lo previsto
     suggestions.push({
       type: "fecha",
-      text: `Adelantar fecha final al ${estimateProjectedEndDate(fechaInicio, stats.estimatedWeeks)}`,
+      text: `Adelantar fecha final al ${stats.projectedEndDate}`,
       impact: `Terminarías el torneo ${availableWeeks - stats.estimatedWeeks} semanas antes.`,
       action: "ajustar_fecha"
     });
@@ -319,7 +369,7 @@ export function getFeasibilitySuggestions(data, stats) {
  */
 export function estimateProjectedEndDate(startDate, estimatedWeeks) {
   if (!startDate || estimatedWeeks === Infinity) return null;
-  const date = new Date(startDate);
+  const date = parseDateOnly(startDate);
   date.setDate(date.getDate() + (estimatedWeeks * 7));
-  return date.toISOString().split("T")[0];
+  return formatDateOnly(date);
 }

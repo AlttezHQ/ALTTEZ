@@ -1,0 +1,9 @@
+.section { display: grid; gap: var(--tz-space-3); padding: var(--tz-space-4); border: 1px solid var(--tz-border-subtle); border-radius: var(--tz-radius-panel); background: var(--tz-surface-1); }
+.section h3 { margin: 0; font-size: var(--tz-text-lg); }
+.metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--tz-space-3); }
+.metrics p { display: grid; gap: var(--tz-space-1); margin: 0; }
+.metrics strong { font: 600 var(--tz-text-lg)/1.2 var(--tz-font-mono); font-variant-numeric: tabular-nums; }
+.metrics span, .onTime { color: var(--tz-text-secondary); }
+.section :global([role="alert"]) p { margin: 0 0 var(--tz-space-3); }
+.suggestions { display: grid; gap: var(--tz-space-3); }
+@media (max-width: 600px) { .metrics { grid-template-columns: 1fr; } }

@@ -1,0 +1,16 @@
+.container {
+  width: 100%;
+  max-width: 1280px;
+  margin-inline: auto;
+  padding: var(--tz-space-5) var(--tz-space-4) var(--tz-space-7);
+}
+
+.narrow { max-width: 880px; }
+
+@media (min-width: 768px) {
+  .container { padding-inline: var(--tz-space-5); }
+}
+
+@media (min-width: 1280px) {
+  .container { padding: var(--tz-space-6) var(--tz-space-6) var(--tz-space-8); }
+}

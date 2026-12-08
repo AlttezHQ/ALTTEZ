@@ -1,0 +1,30 @@
+.root {
+  display: grid;
+  gap: var(--tz-space-6);
+  min-width: 0;
+  padding-bottom: var(--tz-space-8);
+}
+ 
+.days { display: grid; grid-template-columns: repeat(7, minmax(44px, 1fr)); gap: var(--tz-space-2); margin-bottom: var(--tz-space-4); }
+.day { min-height: 48px; display: flex; align-items: center; justify-content: center; gap: var(--tz-space-1); border: 1px solid var(--tz-border-subtle); border-radius: var(--tz-radius-control); background: var(--tz-surface-1); color: var(--tz-text-primary); font: inherit; cursor: pointer; }
+.day[aria-pressed="true"] { border-color: var(--tz-action); background: color-mix(in oklch, var(--tz-action) 14%, transparent); color: var(--tz-action-text); font-weight: 600; }
+.section h3, .planning h3 { margin: 0; font-size: var(--tz-text-lg); }
+.hint, .planning p { margin: 0; color: var(--tz-text-secondary); line-height: 1.45; }
+.scheduleRow { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: var(--tz-space-3); margin: 0; padding: var(--tz-space-4); border: 1px solid var(--tz-border-subtle); border-radius: var(--tz-radius-panel); }
+.planning { display: grid; gap: var(--tz-space-3); padding-top: var(--tz-space-4); border-top: 1px solid var(--tz-border-subtle); }
+.day:focus-visible { outline: 2px solid var(--tz-focus); outline-offset: 2px; }
+.sameSchedule { justify-self: start; min-height: 44px; margin-bottom: var(--tz-space-3); }
+.scheduleRows { display: grid; gap: var(--tz-space-3); }
+ .scheduleRow legend { padding: 0 var(--tz-space-1); font-weight: 600; }
+.range { padding-bottom: var(--tz-space-3); color: var(--tz-text-muted); }
+.durationChoices { display: grid; grid-template-columns: repeat(3, minmax(72px, max-content)) minmax(110px, 1fr); align-items: end; gap: var(--tz-space-2); }
+.durationChoices > button { min-height: 44px; }
+.planningFields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--tz-space-3); }
+.error svg { width: 20px; height: 20px; flex: 0 0 20px; }
+.srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+@media (max-width: 600px) {
+  .days { grid-template-columns: repeat(4, minmax(44px, 1fr)); }
+  .durationChoices { grid-template-columns: repeat(3, minmax(72px, 1fr)); }
+  .durationChoices > div { grid-column: 1 / -1; }
+  .planningFields { grid-template-columns: 1fr; }
+}

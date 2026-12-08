@@ -1,0 +1,84 @@
+.control {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: var(--tz-control-height);
+  padding: 0 var(--tz-space-3);
+  border: 1px solid var(--tz-border-default);
+  border-radius: var(--tz-radius-control);
+  background: var(--tz-surface-1);
+  color: var(--tz-text-primary);
+  font-family: var(--tz-font-ui);
+  font-size: var(--tz-text-md);
+  line-height: 1.4;
+  transition:
+    border-color var(--tz-motion-fast) var(--tz-motion-ease),
+    background-color var(--tz-motion-fast) var(--tz-motion-ease);
+}
+
+.control::placeholder {
+  color: var(--tz-text-tertiary);
+  opacity: 1;
+}
+
+.control:hover:not(:disabled) {
+  border-color: var(--tz-border-strong);
+}
+
+.control:focus-visible {
+  outline: 2px solid var(--tz-focus);
+  outline-offset: 2px;
+  border-color: var(--tz-focus);
+}
+
+.control[aria-invalid="true"] {
+  border-color: var(--tz-danger);
+}
+
+.control:disabled {
+  border-color: var(--tz-border-subtle);
+  background: var(--tz-surface-2);
+  color: var(--tz-text-tertiary);
+  cursor: not-allowed;
+}
+
+.textarea {
+  min-height: calc(var(--tz-control-height) * 2);
+  padding: var(--tz-space-3);
+  resize: vertical;
+}
+
+.selectWrap {
+  position: relative;
+}
+
+.select {
+  appearance: none;
+  padding-right: var(--tz-space-7);
+  cursor: pointer;
+}
+
+.select option {
+  background: var(--tz-surface-1);
+  color: var(--tz-text-primary);
+}
+
+.chevron {
+  position: absolute;
+  top: 50%;
+  right: var(--tz-space-3);
+  width: var(--tz-text-lg);
+  height: var(--tz-text-lg);
+  margin-top: calc(var(--tz-text-lg) / -2);
+  color: var(--tz-text-secondary);
+  pointer-events: none;
+}
+
+.count {
+  margin: var(--tz-space-1) 0 0;
+  color: var(--tz-text-secondary);
+  font-family: var(--tz-font-mono);
+  font-size: var(--tz-text-xs);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
