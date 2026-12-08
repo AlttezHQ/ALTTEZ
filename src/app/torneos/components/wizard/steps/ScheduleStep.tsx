@@ -13,7 +13,9 @@ export default function ScheduleStep() {
   const { state, update } = useWizard();
   const { data } = state;
   const hasActiveDay = data.horarios.some(day => day.activo);
-  const dayIssue = WIZARD_STEPS.find(step => step.id === "schedule")?.validate(state).find(issue => issue.field === "horarios");
+  const issues = WIZARD_STEPS.find(step => step.id === "schedule")?.validate(state) ?? [];
+  const issueFor = (field: string) => issues.find(issue => issue.field === field)?.message;
+  const dayIssue = issues.find(issue => issue.field === "horarios");
   const changeDay = (dia: string) => update("horarios", toggleScheduleDay(data.horarios, dia));
   const changeTime = (dia: string, field: "inicio" | "fin", value: string) => {
     update("horarios", data.horarios.map(day => day.dia === dia ? { ...day, [field]: value } : day));
@@ -40,7 +42,7 @@ export default function ScheduleStep() {
                 <legend>{day.dia}</legend>
                 <Field label={`Inicio, ${day.dia}`}><Input type="time" value={day.inicio} onChange={event => changeTime(day.dia, "inicio", event.target.value)} /></Field>
                 <span className={styles.range} aria-hidden="true">a</span>
-                <Field label={`Fin, ${day.dia}`}><Input type="time" value={day.fin} onChange={event => changeTime(day.dia, "fin", event.target.value)} /></Field>
+                <Field label={`Fin, ${day.dia}`} error={issueFor(`horarios.${day.dia}`)}><Input type="time" value={day.fin} onChange={event => changeTime(day.dia, "fin", event.target.value)} /></Field>
               </fieldset>
             ))}
           </div>
@@ -50,7 +52,7 @@ export default function ScheduleStep() {
         <h3 id="duration-title">Duración del partido</h3>
         <div className={styles.durationChoices} role="group" aria-label="Duraciones sugeridas">
           {[40, 60, 90].map(minutes => <Button key={minutes} variant={data.duracionPartido === minutes ? "primary" : "secondary"} aria-pressed={data.duracionPartido === minutes} onClick={() => update("duracionPartido", minutes)}>{minutes} min</Button>)}
-          <Field label="Otra duración, en minutos"><Input type="number" min={1} step={1} value={data.duracionPartido} onChange={event => update("duracionPartido", event.target.value === "" ? 1 : Number(event.target.value))} /></Field>
+          <Field label="Otra duración, en minutos" error={issueFor("duracionPartido")}><Input type="number" min={1} step={1} value={data.duracionPartido} onChange={event => update("duracionPartido", event.target.value === "" ? 1 : Number(event.target.value))} /></Field>
         </div>
       </section>
       <section className={styles.planning} aria-label="Datos de planificación">

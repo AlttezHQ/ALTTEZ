@@ -6,6 +6,7 @@ import { SPORTS } from "../state/constants";
 import { Field, Input, NativeSelect, Textarea } from "../../../ui";
 import type { WizardData, RequiredField } from "../state/types";
 import { formatDateOnly, parseDateOnly } from "../../../utils/dateOnly";
+import { dateRangeError } from "../../../utils/scheduleValidation";
 import { useWizard } from "../WizardProvider";
 import styles from "./basics/BasicsStep.module.css";
 
@@ -17,9 +18,9 @@ export default function BasicsStep() {
   const [showOptional, setShowOptional] = useState(false);
 
   const fieldError = (field: RequiredField): string | undefined => {
-    if (field === "fechaFin" && data.fechaInicio && data.fechaFin &&
-      parseDateOnly(data.fechaFin).getTime() < parseDateOnly(data.fechaInicio).getTime()) {
-      return "La fecha de fin debe ser posterior a la fecha de inicio.";
+    if (field === "fechaFin") {
+      const orderError = dateRangeError(data.fechaInicio, data.fechaFin);
+      if (orderError) return orderError;
     }
     if (!touched[field] && !state.step1Errors[field]) return undefined;
     if (data[field].trim()) return undefined;
