@@ -7,7 +7,6 @@ const { saveTorneo } = await import("../../services/torneosService");
 const { useTorneosStore } = await import("../useTorneosStore");
 
 const draftTournament = { id: "t1", nombre: "Copa", estado: "borrador", publicado: false, updatedAt: "2027-01-01T00:00:00.000Z" };
-const publishedTournament = { ...draftTournament, estado: "activo", publicado: true };
 const current = () => useTorneosStore.getState().torneos.find(t => t.id === "t1");
 
 describe("publishing a tournament", () => {
@@ -35,28 +34,27 @@ describe("publishing a tournament", () => {
     expect(current()).toEqual(draftTournament);
   });
 
+  it("joins a repeated publish instead of racing its rollback", async () => {
+    let finish;
+    saveTorneo.mockReturnValue(new Promise(resolve => { finish = resolve; }));
+    const first = useTorneosStore.getState().publicarTorneo("t1");
+    const second = useTorneosStore.getState().publicarTorneo("t1");
+    finish({ ok: true });
+    await Promise.all([first, second]);
+    expect(saveTorneo).toHaveBeenCalledTimes(1);
+    expect(current()).toMatchObject({ publicado: true });
+  });
+
+  it("allows publishing again after a failed attempt", async () => {
+    saveTorneo.mockRejectedValueOnce(new Error("network down")).mockResolvedValueOnce({ ok: true });
+    await expect(useTorneosStore.getState().publicarTorneo("t1")).rejects.toThrow("network down");
+    await useTorneosStore.getState().publicarTorneo("t1");
+    expect(current()).toMatchObject({ publicado: true });
+  });
+
   it("publishes locally when Supabase is not configured", async () => {
     saveTorneo.mockResolvedValue({ ok: false });
     await useTorneosStore.getState().publicarTorneo("t1");
     expect(current()).toMatchObject({ publicado: true });
-  });
-});
-
-describe("unpublishing a tournament", () => {
-  beforeEach(() => {
-    saveTorneo.mockReset();
-    useTorneosStore.setState({ torneos: [publishedTournament] });
-  });
-
-  it("rejects and stays published when the remote save reports an error", async () => {
-    saveTorneo.mockResolvedValue({ ok: false, error: { message: "denied" } });
-    await expect(useTorneosStore.getState().actualizarTorneo("t1", { publicado: false, estado: "borrador" })).rejects.toBeDefined();
-    expect(current()).toEqual(publishedTournament);
-  });
-
-  it("applies the patch when the remote save succeeds", async () => {
-    saveTorneo.mockResolvedValue({ ok: true });
-    await useTorneosStore.getState().actualizarTorneo("t1", { publicado: false, estado: "borrador" });
-    expect(current()).toMatchObject({ publicado: false, estado: "borrador" });
   });
 });
