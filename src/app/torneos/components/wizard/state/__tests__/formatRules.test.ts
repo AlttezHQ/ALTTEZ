@@ -8,7 +8,7 @@ vi.mock("../../../../services/torneosService", () => ({
 import * as svc from "../../../../services/torneosService";
 import { useTorneosStore } from "../../../../store/useTorneosStore";
 import { createInitialState, mapInitialData, stateFromInitialData } from "../initial";
-import { buildCategoryPayload, createTournament, updateTournament, type TorneosStorePort } from "../submit";
+import { buildCategoryPayload, createTournament, SubmitRejectedError, updateTournament, type TorneosStorePort } from "../submit";
 import type { CategoryStructure, WizardData } from "../types";
 
 const RULES = {
@@ -86,15 +86,15 @@ describe("removing a referee in the edit wizard", () => {
 
   it("refuses to delete a referee assigned to a match and deletes nothing", async () => {
     const { store, calls } = fakeStore([{ arbitroId: "w3" }]);
-    await expect(updateTournament(store, initial, input)).rejects.toThrow(/Quitado/);
+    await expect(updateTournament(store, initial, input)).rejects.toThrow(SubmitRejectedError);
     expect(calls.filter(([name]) => name === "eliminarArbitro")).toEqual([]);
   });
 
-  it("refuses before changing anything else when one of several removed referees is assigned", async () => {
+  it("refuses before saving anything when one of several removed referees is assigned", async () => {
     const { store, calls } = fakeStore([{ arbitroId: "w4" }]);
     const both = { ...initial, arbitros: [...initial.arbitros, { id: "w4", name: "Asignado" }] };
     await expect(updateTournament(store, both, input)).rejects.toThrow(/Asignado/);
-    expect(calls.filter(([name]) => name === "eliminarArbitro")).toEqual([]);
+    expect(calls).toEqual([]);
   });
 
   it("still deletes a removed referee that no match uses", async () => {

@@ -30,7 +30,7 @@ export interface TorneosStorePort {
   eliminarEquipo?(id: string): Promise<unknown>;
   actualizarEquipo?(id: string, payload: Record<string, unknown>): Promise<unknown>;
   agregarEquipo?(torneoId: string, payload: Record<string, unknown>): Promise<unknown>;
-  partidos: { equipoLocalId?: unknown; equipoVisitaId?: unknown }[];
+  partidos: { equipoLocalId?: unknown; equipoVisitaId?: unknown; arbitroId?: unknown }[];
 }
 
 export interface SubmitInput {
@@ -122,9 +122,19 @@ export async function createTournament(store: TorneosStorePort, { data, structur
   return tournament;
 }
 
+/** Falla de validación con un mensaje pensado para mostrarse al usuario. */
+export class SubmitRejectedError extends Error {}
+
 /** Sincroniza un torneo existente con lo que quedó en el asistente. */
 export async function updateTournament(store: TorneosStorePort, initial: WizardInitialData & { id: string }, { data, structures, teams }: SubmitInput): Promise<void> {
   const tournamentId = initial.id;
+  const storedReferees = initial.arbitros || [];
+  const removedReferees = storedReferees.filter(stored => !data.arbitros.some(referee => referee.id === stored.id));
+  const assigned = removedReferees.filter(referee => store.partidos.some(match => match.arbitroId === referee.id));
+  if (assigned.length > 0) {
+    throw new SubmitRejectedError(`No se puede quitar a ${assigned.map(referee => referee.name).join(", ")}: tiene partidos asignados. Reasigna esos partidos antes de quitarlo.`);
+  }
+
   await store.actualizarTorneo(tournamentId, data);
 
   const storedCategories = initial.categorias || [];
@@ -140,10 +150,7 @@ export async function updateTournament(store: TorneosStorePort, initial: WizardI
   }
   if (newCategories.length > 0 && store.agregarCategorias) await store.agregarCategorias(tournamentId, newCategories);
 
-  const storedReferees = initial.arbitros || [];
-  for (const stored of storedReferees) {
-    if (!data.arbitros.some(referee => referee.id === stored.id)) await store.eliminarArbitro?.(stored.id);
-  }
+  for (const stored of removedReferees) await store.eliminarArbitro?.(stored.id);
   for (const referee of data.arbitros) {
     if (!storedReferees.some(stored => stored.id === referee.id)) await store.agregarArbitro(tournamentId, { nombre: referee.name });
   }
