@@ -49,6 +49,7 @@ export interface WizardContextValue {
   publish: () => Promise<void>;
   unpublish: () => Promise<void>;
   saveDraftNow: () => void;
+  startOver: () => void;
   applyRecommendedToAll: () => void;
   savedAt: number | null;
   isOnline: boolean;
@@ -159,6 +160,11 @@ export function WizardProvider({ initialData = null, onFinish, children }: Wizar
     showToast("Borrador guardado correctamente", "success");
   }, [state, draftStore]);
 
+  const startOver = useCallback(() => {
+    draftStore.clear();
+    dispatch({ type: "reset", profileDefaults });
+  }, [draftStore, profileDefaults]);
+
   const applyRecommendedToAll = useCallback(() => {
     dispatch({ type: "applyRecommendedToAll" });
     setToast("¡Todas las categorías han sido configuradas automáticamente!");
@@ -204,8 +210,8 @@ export function WizardProvider({ initialData = null, onFinish, children }: Wizar
   const value = useMemo<WizardContextValue>(() => ({
     state, dispatch, estimate, fixtures, progress, summary, isEditMode, isCreating, profileDefaults,
     isPublished, publicUrl, toast, setToast, inputPrompt, requestInput, update, goToStep, goBack,
-    advance, publish, unpublish, saveDraftNow, applyRecommendedToAll, savedAt, isOnline,
-  }), [state, estimate, fixtures, progress, summary, isEditMode, isCreating, profileDefaults, isPublished, publicUrl, toast, inputPrompt, update, goToStep, goBack, advance, publish, unpublish, saveDraftNow, applyRecommendedToAll, savedAt, isOnline]);
+    advance, publish, unpublish, saveDraftNow, startOver, applyRecommendedToAll, savedAt, isOnline,
+  }), [state, estimate, fixtures, progress, summary, isEditMode, isCreating, profileDefaults, isPublished, publicUrl, toast, inputPrompt, update, goToStep, goBack, advance, publish, unpublish, saveDraftNow, startOver, applyRecommendedToAll, savedAt, isOnline]);
 
   return <WizardContext.Provider value={value}>{children}</WizardContext.Provider>;
 }
