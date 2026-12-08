@@ -9,7 +9,7 @@ describe("format choices", () => {
     [8, [28, 15, 7], [7, 5, 3], "grupos_playoffs"],
     [12, [66, 33, 11], [11, 7, 4], "grupos_playoffs"],
   ])("shows engine consequences for %i teams", (teamCount, matches, rounds, recommendedFormat) => {
-    const choices = getFormatChoices(teamCount, { format: "grupos_playoffs" });
+    const choices = getFormatChoices(teamCount, {});
     expect(choices.map(choice => choice.matches)).toEqual(matches);
     expect(choices.map(choice => choice.rounds)).toEqual(rounds);
     expect(choices.filter(choice => choice.recommended).map(choice => choice.id)).toEqual([recommendedFormat]);

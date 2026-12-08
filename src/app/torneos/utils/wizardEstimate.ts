@@ -23,6 +23,7 @@ import {
   calculateTournamentMath,
   estimateProjectedEndDate,
   estimateWeeks,
+  recommendStructure,
 } from "./tournamentAlgorithms";
 
 export type DateOnly = string;
@@ -205,24 +206,35 @@ const legsOf = (value: unknown, fallback: number): number => (value === "ida_vue
 const LEAGUE_FORMATS: Readonly<Record<string, true | undefined>> = { todos_contra_todos: true, liga: true, liguilla: true };
 
 /**
- * Una estructura sin campos usa los valores por defecto de "Grupos + fase final"
- * (los mismos que muestra su panel de configuración y que se guardan al crear).
+ * Una categoría sin formato elegido todavía es la que el asistente recomienda
+ * para su cantidad de equipos: es la tarjeta preseleccionada y la que se
+ * configura al avanzar. Con formato elegido la estructura se respeta tal cual.
  */
-function normalizeStructure(structure: WizardStructure = {}): NormalizedStructure {
-  const format = !structure.format ? "grupos_playoffs" : LEAGUE_FORMATS[structure.format] ? "todos_contra_todos" : structure.format;
+export function effectiveStructure<T extends WizardStructure>(structure: T | undefined, teamCount: number): T {
+  return structure?.format ? structure : { ...structure, ...recommendStructure(teamCount) } as T;
+}
+
+/**
+ * Campos numéricos explícitos de la estructura efectiva; los que falte usan los
+ * valores por defecto de "Grupos + fase final" (los mismos que muestra su panel
+ * de configuración y que se guardan al crear).
+ */
+export function resolveStructure(structure: WizardStructure | undefined, teamCount: number): NormalizedStructure {
+  const raw = effectiveStructure(structure, teamCount);
   return {
-    format,
-    groupsCount: positiveInt(structure.groupsCount, DEFAULTS.groupsCount),
-    groupLegs: legsOf(structure.groupLegs ?? structure.vueltas, DEFAULTS.groupLegs),
-    qualifyPerGroup: positiveInt(structure.qualifyPerGroup, DEFAULTS.qualifyPerGroup),
-    bestThirdsCount: Math.max(0, Math.floor(Number(structure.bestThirdsCount ?? DEFAULTS.bestThirdsCount) || 0)),
-    playoffLegs: legsOf(structure.playoffLegs, DEFAULTS.playoffLegs),
-    finalLegs: legsOf(structure.finalLegs, DEFAULTS.finalLegs),
+    format: LEAGUE_FORMATS[raw.format!] ? "todos_contra_todos" : raw.format!,
+    groupsCount: positiveInt(raw.groupsCount, DEFAULTS.groupsCount),
+    groupLegs: legsOf(raw.groupLegs ?? raw.vueltas, DEFAULTS.groupLegs),
+    qualifyPerGroup: positiveInt(raw.qualifyPerGroup, DEFAULTS.qualifyPerGroup),
+    bestThirdsCount: Math.max(0, Math.floor(Number(raw.bestThirdsCount ?? DEFAULTS.bestThirdsCount) || 0)),
+    playoffLegs: legsOf(raw.playoffLegs, DEFAULTS.playoffLegs),
+    finalLegs: legsOf(raw.finalLegs, DEFAULTS.finalLegs),
   };
 }
 
-function estimateCategory(id: string | number, teamCount: number, rawStructure?: WizardStructure): CategoryEstimate {
-  const structure = normalizeStructure(rawStructure);
+/** Cálculo de una categoría: lo usan el resumen, los pasos del asistente y las tarjetas de formato. */
+export function estimateCategory(id: string | number, teamCount: number, rawStructure?: WizardStructure): CategoryEstimate {
+  const structure = resolveStructure(rawStructure, teamCount);
   if (teamCount < 2) return { id, teamCount, structure, math: null, totalMatches: 0, matchesByRound: [], rounds: 0 };
   const math: TournamentMath = calculateTournamentMath(structure, teamCount);
   return {
@@ -386,7 +398,7 @@ function groupsOf<T>(config: NormalizedStructure, teams: readonly T[]): IndexedG
  * con todos los equipos.
  */
 export function previewGroups<T>(structure: WizardStructure | undefined, teams: readonly T[]): PreviewGroup<T>[] {
-  const config = normalizeStructure(structure);
+  const config = resolveStructure(structure, teams.length);
   if (config.format !== "grupos_playoffs") return [{ label: "A", teams: [...teams] }];
   if (teams.length < 2) return [];
   return groupsOf(config, teams).map(group => ({ label: group.label, teams: group.teams.map(entry => entry.team) }));
@@ -403,7 +415,7 @@ export function previewGroups<T>(structure: WizardStructure | undefined, teams: 
  */
 export function previewFixture<T>(structure: WizardStructure | undefined, teams: readonly T[]): PreviewMatch<T>[][] {
   if (teams.length < 2) return [];
-  const config = normalizeStructure(structure);
+  const config = resolveStructure(structure, teams.length);
   if (config.format === "eliminacion") return [firstKnockoutRound(teams)];
 
   const rounds: PreviewMatch<T>[][] = [];

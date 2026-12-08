@@ -97,20 +97,32 @@ describe("estimateWizard: un solo cálculo para todo el asistente", () => {
     expect(getFeasibilitySuggestions(short, estimateWizard(short)).some(s => s.action === "agregar_canchas")).toBe(false);
   });
 
-  it("una categoría sin campos de estructura usa 2 grupos que clasifican 2, como el panel de Grupos + fase final", () => {
-    for (const structure of [undefined, {}, { format: "grupos_playoffs" }]) {
+  it("una categoría sin formato elegido usa la estructura recomendada para su cantidad de equipos", () => {
+    for (const structure of [undefined, {}]) {
       const [category] = estimateWizard(scenario({
         categorias: [{ id: "c" }],
         teams: { c: teamNames(4) },
         structures: { c: structure },
       })).categories;
 
-      expect(category.structure).toMatchObject({ format: "grupos_playoffs", groupsCount: 2, qualifyPerGroup: 2 });
-      expect(category.math?.groupStageMatches).toBe(2);
-      expect(category.math?.totalQualified).toBe(4);
-      expect(category.matchesByRound).toEqual([2, 2, 1]);
-      expect(category.totalMatches).toBe(5);
+      expect(category.structure).toMatchObject({ format: "todos_contra_todos", groupsCount: 1 });
+      expect(category.matchesByRound).toEqual([2, 2, 2]);
+      expect(category.totalMatches).toBe(6);
     }
+  });
+
+  it("un formato de grupos sin otros campos usa 2 grupos que clasifican 2, como el panel de Grupos + fase final", () => {
+    const [category] = estimateWizard(scenario({
+      categorias: [{ id: "c" }],
+      teams: { c: teamNames(4) },
+      structures: { c: { format: "grupos_playoffs" } },
+    })).categories;
+
+    expect(category.structure).toMatchObject({ format: "grupos_playoffs", groupsCount: 2, qualifyPerGroup: 2 });
+    expect(category.math?.groupStageMatches).toBe(2);
+    expect(category.math?.totalQualified).toBe(4);
+    expect(category.matchesByRound).toEqual([2, 2, 1]);
+    expect(category.totalMatches).toBe(5);
   });
 
   it("sin días activos no hay capacidad ni fecha final y las sugerencias no se quedan colgadas", () => {
