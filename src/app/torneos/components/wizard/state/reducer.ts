@@ -1,7 +1,7 @@
 import { recommendStructure } from "../../../utils/tournamentAlgorithms";
 import { sortCategories } from "./categories";
 import { suggestSeason } from "./derived";
-import { stateFromDraft, stateFromInitialData, stateWithoutDraft } from "./initial";
+import { createInitialState, stateFromDraft, stateFromInitialData, stateWithoutDraft } from "./initial";
 import type { WizardStepId } from "./steps";
 import type {
   CategoryId,
@@ -46,7 +46,8 @@ export type WizardAction =
   | { type: "commitTeamCounts" }
   | { type: "configurePending"; ids: CategoryId[] }
   | { type: "applyRecommendedToAll" }
-  | { type: "createCompleted"; created: NonNullable<WizardState["created"]> };
+  | { type: "createCompleted"; created: NonNullable<WizardState["created"]> }
+  | { type: "reset"; profileDefaults?: WizardProfileDefaults };
 
 const keyOf = (id: CategoryId) => String(id);
 
@@ -174,5 +175,8 @@ export function wizardReducer(state: WizardState, action: WizardAction): WizardS
     }
     case "createCompleted":
       return { ...state, created: action.created, step: "done" };
+
+    case "reset":
+      return applyProfileDefaults(stateWithoutDraft(createInitialState()), action.profileDefaults);
   }
 }

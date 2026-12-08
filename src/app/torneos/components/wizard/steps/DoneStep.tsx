@@ -9,7 +9,7 @@ import { createDoneSummary } from "./done/summary";
 
 export default function DoneStep() {
   const router = useRouter();
-  const { state, summary, estimate, publicUrl, isPublished, publish, unpublish } = useWizard();
+  const { state, summary, estimate, publicUrl, isPublished, publish, unpublish, startOver } = useWizard();
   const created = state.created;
   const [copyState, setCopyState] = useState<"idle" | "success" | "failure">("idle");
   const [isCopying, setIsCopying] = useState(false);
@@ -74,7 +74,7 @@ export default function DoneStep() {
       onCancelUnpublish={() => setConfirmingUnpublish(false)}
       onConfirmUnpublish={unpublishTournament}
       onGoToTournament={() => created && router.push(`/torneos/${created.id}`)}
-      onCreateAnother={() => router.push("/torneos/crear")}
+      onCreateAnother={startOver}
     />
   );
 }
