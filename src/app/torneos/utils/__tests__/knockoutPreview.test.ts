@@ -17,7 +17,7 @@ function generate(teams: string[], legs: { playoffLegs?: number; finalLegs?: num
 }
 
 const firstRound = (matches: GeneratedMatch[]) =>
-  matches.filter(match => match.ronda === 1 && (match.legNumber ?? 1) === 1).map(match => [match.equipoLocalId, match.equipoVisitaId]);
+  matches.filter(match => match.ronda === 1).map(match => [match.equipoLocalId, match.equipoVisitaId]);
 
 describe("eliminación directa: la vista previa y la generación usan el mismo bracket", () => {
   it.each([2, 3, 4, 5, 6, 7, 8, 12])("%i equipos: la vista previa muestra los partidos reales de la primera ronda generada", count => {
@@ -26,6 +26,21 @@ describe("eliminación directa: la vista previa y la generación usan el mismo b
     const generated = firstRound(generate(teams)).filter(pairing => pairing[0] !== null && pairing[1] !== null);
 
     expect(preview).toEqual(generated);
+  });
+
+  it.each([[1, 1], [2, 1], [1, 2], [2, 2]])("2 y 4 equipos con eliminatoria a %i y final a %i: la vista previa lista todas las vueltas de la primera ronda", (playoffLegs, finalLegs) => {
+    for (const count of [2, 4]) {
+      const teams = names(count);
+      const preview = previewFixture({ format: "eliminacion", playoffLegs, finalLegs }, teams)[0].map(match => [match.home, match.away]);
+
+      expect(preview).toEqual(firstRound(generate(teams, { playoffLegs, finalLegs })));
+    }
+  });
+
+  it("2 equipos con final a dos partidos: la vista previa muestra ida y vuelta con la localía invertida", () => {
+    const preview = previewFixture({ format: "eliminacion", finalLegs: 2 }, ["A", "B"])[0].map(match => [match.home, match.away]);
+
+    expect(preview).toEqual([["A", "B"], ["B", "A"]]);
   });
 
   it("5 equipos: tres pasan directo y los otros dos juegan entre sí, sin cruces vacíos", () => {
