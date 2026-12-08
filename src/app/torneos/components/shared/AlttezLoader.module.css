@@ -1,0 +1,81 @@
+.container,
+.fullScreen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  font-family: var(--font-inter), sans-serif;
+}
+
+.container {
+  padding: var(--tz-space-6) 0;
+}
+
+.fullScreen {
+  position: fixed;
+  z-index: 9999;
+  inset: 0;
+  background: color-mix(in oklch, var(--tz-bg) 86%, transparent);
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--tz-space-4);
+}
+
+.symbolFrame {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+}
+
+.ring {
+  position: absolute;
+  inset: -8px;
+  border: 2px solid transparent;
+  border-top-color: var(--tz-action);
+  border-right-color: color-mix(in oklch, var(--tz-action) 35%, transparent);
+  border-radius: 50%;
+  opacity: 0.75;
+  animation: rotate 3s linear infinite;
+}
+
+.symbol {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  animation: breathe 1.5s ease-in-out infinite;
+}
+
+.message {
+  color: var(--tz-action-text);
+  font-size: var(--tz-text-sm);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes rotate {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes breathe {
+  50% { transform: scale(1.05); opacity: 0.8; }
+}
+
+@keyframes pulse {
+  50% { opacity: 0.55; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ring,
+  .symbol,
+  .message {
+    animation: none;
+  }
+}

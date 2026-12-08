@@ -1,22 +1,139 @@
-.shell { min-height: 100dvh; display: flex; overflow: hidden; background: var(--tz-graphite); }
-.desktopSidebar { display: flex; flex: none; }
-.workspace { min-width: 0; flex: 1; display: flex; flex-direction: column; }
-.content { min-width: 0; flex: 1; overflow-y: auto; position: relative; padding-bottom: 0; }
-/* index.css aplica display:inline-flex y centrado a todo [tabindex]; main lleva tabindex=-1 para el salto de contenido. */
-main.content { display: block; min-height: 0; }
-.mobileDrawer { display: none; }
-.mobileNav { display: none; }
-.skipLink { position: absolute; top: -64px; left: 8px; z-index: 3000; padding: 12px 16px; border: 1px solid var(--tz-border-default); border-radius: var(--tz-radius-control); background: var(--tz-surface-1); color: var(--tz-text-primary); font: 600 14px/1 var(--font-inter), sans-serif; text-decoration: none; }
-.skipLink:focus { top: 8px; }
-.content:focus { outline: none; }
+.shell {
+  width: 100%;
+  min-height: 100dvh;
+  display: flex;
+  overflow: hidden;
+  background: var(--tz-bg);
+  color: var(--tz-text-primary);
+}
 
-@media (max-width: 767px) {
-  .desktopSidebar { display: none; }
-  .content { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
-  .mobileDrawer { display: block; position: fixed; inset: 0; z-index: 100; }
-  .backdrop { position: absolute; inset: 0; border: 0; background: rgba(13,15,17,.72); }
-  .drawerPanel { position: absolute; inset: 0 auto 0 0; width: min(88vw, 340px); min-height: 100dvh; background: var(--tz-surface-1); border-right: 1px solid var(--tz-border-default); box-shadow: 16px 0 40px rgba(0,0,0,.3); }
-  .mobileNav { position: fixed; z-index: 80; inset: auto 0 0; min-height: 68px; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); background: var(--tz-surface-inset); border-top: 1px solid var(--tz-border-default); }
-  .mobileNavItem { min-width: 0; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 0; border-radius: var(--tz-radius-control); background: transparent; color: var(--tz-text-tertiary); font: 600 10px/1 var(--font-inter),sans-serif; text-decoration: none; }
-  .mobileNavItemActive { color: var(--tz-blue); background: rgba(63,109,152,.12); }
+.desktopSidebar {
+  display: flex;
+  flex: none;
+}
+
+.workspace {
+  min-width: 0;
+  min-height: 100dvh;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.content {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 0;
+}
+
+/* index.css gives every [tabindex] inline-flex; main must stay a content block. */
+main.content {
+  display: block;
+}
+
+.content:focus {
+  outline: none;
+}
+
+.mobileDrawer,
+.mobileNav {
+  display: none;
+}
+
+.skipLink {
+  position: absolute;
+  z-index: 3000;
+  top: -64px;
+  left: var(--tz-space-2);
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  padding: 0 var(--tz-space-4);
+  border: 1px solid var(--tz-border-default);
+  border-radius: var(--tz-radius-control);
+  background: var(--tz-surface-1);
+  color: var(--tz-text-primary);
+  font: 600 var(--tz-text-sm)/1 var(--font-inter), sans-serif;
+  text-decoration: none;
+}
+
+.skipLink:focus {
+  top: var(--tz-space-2);
+}
+
+@media (max-width: 1023px) {
+  .desktopSidebar {
+    display: none;
+  }
+
+  .content {
+    padding-bottom: calc(68px + env(safe-area-inset-bottom));
+  }
+
+  .mobileDrawer {
+    position: fixed;
+    z-index: 100;
+    inset: 0;
+    display: block;
+  }
+
+  .backdrop {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: color-mix(in oklch, var(--tz-bg) 76%, transparent);
+  }
+
+  .drawerPanel {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: min(88vw, 340px);
+    height: 100dvh;
+    overflow-y: auto;
+    border-right: 1px solid var(--tz-border-default);
+    background: var(--tz-surface-1);
+    box-shadow: 16px 0 40px color-mix(in oklch, var(--tz-bg) 35%, transparent);
+  }
+
+  .mobileNav {
+    position: fixed;
+    z-index: 80;
+    inset: auto 0 0;
+    min-height: calc(68px + env(safe-area-inset-bottom));
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+    padding: 6px var(--tz-space-2) calc(6px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--tz-border-default);
+    background: var(--tz-surface-inset);
+  }
+
+  .mobileNavItem {
+    min-width: 0;
+    min-height: 52px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    border: 1px solid transparent;
+    border-radius: var(--tz-radius-control);
+    background: transparent;
+    color: var(--tz-text-tertiary);
+    cursor: pointer;
+    font: 600 var(--tz-text-xs)/1.2 var(--font-inter), sans-serif;
+    text-decoration: none;
+  }
+
+  .mobileNavItemActive {
+    border-color: var(--tz-action);
+    background: color-mix(in oklch, var(--tz-action) 12%, var(--tz-surface-inset));
+    color: var(--tz-text-primary);
+  }
 }

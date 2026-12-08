@@ -1,14 +1,12 @@
 "use client";
 
 import { useState, useMemo, useEffect, useRef } from "react";
-import type { ComponentType } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useTorneosStore } from "../../store/useTorneosStore";
 import { useAuth } from "../../../../shared/auth";
-import TorneosSidebarComponent from "./TorneosSidebar";
-import TorneosHeaderComponent from "./TorneosHeader";
-import ConfirmModal from "../../../../shared/ui/ConfirmModal";
-import { PALETTE } from "../../../../shared/tokens/palette";
+import TorneosSidebar from "./shell/Sidebar";
+import TorneosHeader from "./shell/Header";
+import TorneosConfirmDialog from "./TorneosConfirmDialog";
 import { showToast } from "../../../../shared/ui/Toast";
 import TorneosMobileNav from "./TorneosMobileNav";
 import styles from "./TorneosShell.module.css";
@@ -29,8 +27,8 @@ type TournamentCategory = {
   id: string;
   torneoId?: string;
   nombre?: string;
+  format?: string;
 };
-
 type AuthUser = {
   email?: string;
 };
@@ -58,31 +56,6 @@ type ConfirmModalError = {
   message?: string;
 };
 
-type TorneosSidebarProps = {
-  torneoActivo?: Tournament;
-  categorias: TournamentCategory[];
-  isCollapsed: boolean;
-  onToggle: () => void;
-  isMobileDrawer: boolean;
-  userName: string;
-  userEmail?: string;
-  onLogout: () => void | Promise<void>;
-  onDeleteAccount: () => void;
-};
-
-type TorneosHeaderProps = {
-  userName: string;
-  userEmail?: string;
-  onMenuToggle: () => void;
-  searchItems: SearchItem[];
-  onSearchNavigate: (item: SearchItem) => void;
-  notifications: HeaderNotification[];
-  onLogout: () => void | Promise<void>;
-  onDeleteAccount: () => void;
-};
-
-const TorneosSidebar = TorneosSidebarComponent as ComponentType<TorneosSidebarProps>;
-const TorneosHeader = TorneosHeaderComponent as ComponentType<TorneosHeaderProps>;
 
 const RESERVED_SEGMENTS = new Set(["crear", "lista", "ui-kit"]);
 
@@ -233,7 +206,6 @@ export default function TorneosShell({ children }: { children: React.ReactNode }
             await auth.signOut();
             window.location.href = "/auth/login?redirect=/torneos";
           }}
-          onDeleteAccount={() => setConfirmDeleteAccount(true)}
         />
 
         <main id="torneos-contenido" tabIndex={-1} className={styles.content}>
@@ -259,12 +231,10 @@ export default function TorneosShell({ children }: { children: React.ReactNode }
       <TorneosMobileNav pathname={pathname} torneoId={urlTorneoId} onMore={() => setMobileDrawerOpen(true)} />
 
       {confirmDeleteAccount && (
-        <ConfirmModal
+        <TorneosConfirmDialog
           title="Eliminar cuenta"
-          message="Eliminar tu cuenta permanentemente? Esta accion no se puede deshacer."
+          description="Eliminar tu cuenta permanentemente? Esta accion no se puede deshacer."
           confirmLabel="Eliminar"
-          cancelLabel="Cancelar"
-          accentColor={PALETTE.danger ?? "#EF4444"}
           onCancel={() => setConfirmDeleteAccount(false)}
           onConfirm={confirmAccountDeletion}
         />
