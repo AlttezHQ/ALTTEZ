@@ -13,6 +13,12 @@
 -- intact when a category is deleted; a plain SET NULL would also
 -- null torneo_id, which is NOT NULL on torneo_partidos.
 --
+-- Partidos that point at a default 'general' row their tournament lost (the
+-- old global key let the next tournament overwrite it) get that row restored.
+-- If the tournament already owns a category named General under the wizard's
+-- normalization, the restored row is renamed 'General (restaurada)' (then
+-- ' 2', ' 3', ...) instead of aborting; renames are listed in a NOTICE.
+--
 -- Safe to rerun: every step checks the current state first, and
 -- the whole table rewrite runs inside one DO block (atomic).
 --
@@ -30,6 +36,8 @@ DECLARE
   unresolved text;
   restored_count bigint;
   restored_keys text;
+  renamed_count bigint;
+  renamed_keys text;
 BEGIN
   -- 1. torneo_id must identify the tournament. 022 declares it NOT NULL, but
   --    the table predates the migration history, so refuse to guess a
@@ -70,11 +78,24 @@ BEGIN
   --    tournament's, so older partidos point at a row owned by another
   --    tournament. That tournament's own row and its rules are gone, and
   --    copying the other tournament's values would import wrong rules and
-  --    name. Give it a fresh default 'General' category (column defaults) so
-  --    the reference stays valid and the public view keeps resolving the
-  --    category by id. Anything else that cannot be matched aborts the
-  --    migration with the keys, because it cannot be restored without a
-  --    decision from a person.
+  --    name. Give it a fresh default category (column defaults) so the
+  --    reference stays valid and the public view keeps resolving the
+  --    category by id.
+  --
+  --    The restored row is named 'General'. If the tournament already owns a
+  --    category whose name normalizes to the same thing (the wizard's
+  --    normalizeName: trim, lowercase, drop whitespace and hyphens), the
+  --    restored row is renamed instead: 'General (restaurada)', then
+  --    'General (restaurada) 2', '... 3', and so on, taking the first
+  --    candidate whose normalized name is unused in that tournament. The
+  --    choice depends only on the names the tournament already has, so it is
+  --    deterministic, and each tournament gets at most one restored row, so
+  --    restored rows never collide with each other. Every rename is reported
+  --    with RAISE NOTICE.
+  --
+  --    Anything else that cannot be matched (a non-general category id the
+  --    tournament does not own) aborts the migration with the keys, because
+  --    it cannot be restored without a decision from a person.
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint
     WHERE conrelid = 'torneo_partidos'::regclass
@@ -96,42 +117,58 @@ BEGIN
       RAISE EXCEPTION 'migration 025: torneo_partidos reference categories their tournament does not own and that cannot be restored automatically (torneo_id, categoria_id): %', unresolved;
     END IF;
 
-    SELECT string_agg(format('(%s, %s)', m.torneo_id, m.categoria_id), ', ' ORDER BY m.torneo_id)
-    INTO unresolved
-    FROM (
-      SELECT DISTINCT p.torneo_id, p.categoria_id
+    WITH missing AS (
+      SELECT DISTINCT p.torneo_id
       FROM torneo_partidos p
       WHERE p.categoria_id = 'general'
         AND NOT EXISTS (
           SELECT 1 FROM torneo_categorias c
           WHERE c.torneo_id = p.torneo_id AND c.id = p.categoria_id
         )
-        AND EXISTS (
-          SELECT 1 FROM torneo_categorias c
-          WHERE c.torneo_id = p.torneo_id AND regexp_replace(lower(c.nombre), '[\s-]', '', 'g') = 'general'
-        )
-    ) m;
-    IF unresolved IS NOT NULL THEN
-      RAISE EXCEPTION 'migration 025: cannot restore the default General category because the tournament already has another category named General (torneo_id, categoria_id): %', unresolved;
-    END IF;
-
-    WITH inserted AS (
+    ),
+    -- n existing names block at most n of the n + 2 candidates (k = 0..n + 1),
+    -- so a free one always exists.
+    candidates AS (
+      SELECT m.torneo_id, k.k,
+             CASE k.k
+               WHEN 0 THEN 'General'
+               WHEN 1 THEN 'General (restaurada)'
+               ELSE 'General (restaurada) ' || k.k
+             END AS nombre
+      FROM missing m
+      CROSS JOIN LATERAL generate_series(
+        0, (SELECT count(*) FROM torneo_categorias c WHERE c.torneo_id = m.torneo_id) + 1
+      ) AS k(k)
+    ),
+    chosen AS (
+      SELECT DISTINCT ON (cand.torneo_id) cand.torneo_id, cand.nombre
+      FROM candidates cand
+      WHERE NOT EXISTS (
+        SELECT 1 FROM torneo_categorias c
+        WHERE c.torneo_id = cand.torneo_id
+          AND regexp_replace(lower(btrim(c.nombre)), '[\s-]', '', 'g')
+            = regexp_replace(lower(btrim(cand.nombre)), '[\s-]', '', 'g')
+      )
+      ORDER BY cand.torneo_id, cand.k
+    ),
+    inserted AS (
       INSERT INTO torneo_categorias (torneo_id, id, nombre)
-      SELECT DISTINCT p.torneo_id, p.categoria_id, 'General'
-      FROM torneo_partidos p
-      WHERE p.categoria_id = 'general'
-        AND NOT EXISTS (
-          SELECT 1 FROM torneo_categorias c
-          WHERE c.torneo_id = p.torneo_id AND c.id = p.categoria_id
-        )
+      SELECT torneo_id, 'general', nombre FROM chosen
       ON CONFLICT DO NOTHING
-      RETURNING torneo_id, id
+      RETURNING torneo_id, id, nombre
     )
-    SELECT count(*), string_agg(format('(%s, %s)', torneo_id, id), ', ' ORDER BY torneo_id, id)
-    INTO restored_count, restored_keys
+    SELECT count(*),
+           string_agg(format('(%s, %s)', torneo_id, id), ', ' ORDER BY torneo_id, id),
+           count(*) FILTER (WHERE nombre <> 'General'),
+           string_agg(format('(%s, %s, %s)', torneo_id, id, nombre), ', ' ORDER BY torneo_id, id)
+             FILTER (WHERE nombre <> 'General')
+    INTO restored_count, restored_keys, renamed_count, renamed_keys
     FROM inserted;
     IF restored_count > 0 THEN
-      RAISE NOTICE 'migration 025: restored % default General categories for partidos that pointed at another tournament''s row (torneo_id, id): %', restored_count, restored_keys;
+      RAISE NOTICE 'migration 025: restored % default categories for partidos that pointed at another tournament''s row (torneo_id, id): %', restored_count, restored_keys;
+    END IF;
+    IF renamed_count > 0 THEN
+      RAISE NOTICE 'migration 025: renamed % restored default categories because the tournament already had a category named General (torneo_id, id, new name): %', renamed_count, renamed_keys;
     END IF;
 
     ALTER TABLE torneo_partidos
