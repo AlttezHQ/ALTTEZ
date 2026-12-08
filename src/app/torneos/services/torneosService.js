@@ -7,8 +7,16 @@
 import { isSupabaseReady, supabase } from "../../../shared/lib/supabase";
 import { isDemoMode } from "../../../shared/lib/demoMode";
 import { MATCH_STATUS, normalizeMatchStatus, toLegacyMatchStatus } from "../domain/fixtureState";
+import { PHASE_ORDER } from "../utils/knockoutBracket";
 
 const QUERY_TIMEOUT_MS = 12000;
+
+const KNOCKOUT_PHASES = new Set([...PHASE_ORDER, "tercer_puesto"]);
+
+/** Knockout matches stay knockout even when their stored source is the column default. */
+function sourceOfPhase(fase, stored) {
+  return KNOCKOUT_PHASES.has(fase) ? "knockout" : (stored ?? "group");
+}
 
 // ── Torneos ───────────────────────────────────────────────────────────────────
 
@@ -124,6 +132,8 @@ export async function savePartidos(torneoId, partidos) {
     id: p.id, torneo_id: torneoId,
     categoria_id: p.categoriaId ?? null,
     fase: p.fase, ronda: p.ronda, grupo: p.grupo,
+    leg_number: p.legNumber ?? 1,
+    source: sourceOfPhase(p.fase, p.source),
     equipo_local_id: p.equipoLocalId,
     equipo_visita_id: p.equipoVisitaId,
     goles_local: p.golesLocal,
@@ -356,7 +366,7 @@ export async function getTorneoPublico(slug) {
           cancha: p.lugar,
           lugar: p.lugar,
           orden: p.orden,
-          source: ["octavos", "cuartos", "semis", "final", "tercer_puesto"].includes(p.fase) ? "knockout" : "group",
+          source: sourceOfPhase(p.fase),
         };
       }),
       categorias: (categoriasRes.data ?? []).map(c => ({
@@ -525,7 +535,7 @@ function mapPublicPartido(r) {
     cancha: r.cancha,
     lugar: r.cancha,
     orden: r.orden,
-    source: ["octavos", "cuartos", "semis", "final", "tercer_puesto"].includes(r.fase) ? "knockout" : "group",
+    source: sourceOfPhase(r.fase),
   };
 }
 
@@ -572,6 +582,8 @@ function mapPartido(r) {
     equipoLocalId: r.equipo_local_id, equipoVisitaId: r.equipo_visita_id,
     golesLocal: r.goles_local, golesVisita: r.goles_visita, estado: r.estado,
     status: normalizeMatchStatus(r.status ?? r.estado),
+    legNumber: r.leg_number ?? 1,
+    source: sourceOfPhase(r.fase, r.source),
     fechaHora: r.fecha_hora, lugar: r.lugar, orden: r.orden,
     sedeId: r.sede_id, arbitroId: r.arbitro_id,
     eventos: r.eventos ?? [],

@@ -10,7 +10,7 @@ import MatchListItem from "../components/bracket/MatchListItem";
 import KnockoutResultDialog from "../components/bracket/KnockoutResultDialog";
 import { Badge, Button, EmptyState, Notice } from "../ui";
 import { useTorneosStore } from "../store/useTorneosStore";
-import { advanceKnockoutWinner } from "../utils/competitionEngine";
+import { advanceKnockoutWinner, tieOf, tieWinner } from "../utils/knockoutBracket";
 import styles from "./FaseFinalPage.module.css";
 
 type FaseFinalPageProps = {
@@ -99,36 +99,32 @@ export default function FaseFinalPage({ torneoId, onGoTorneos }: FaseFinalPagePr
     if (phase) matchesByPhase[phase].push(match);
   });
   const activePhases = PHASES.filter((phase) => matchesByPhase[phase].length > 0);
+  const playableCount = partidos.filter((match) => match.estado !== "bye").length;
   const completedCount = partidos.filter((match) => match.estado === "finalizado").length;
 
   const saveKnockoutResult = async (match: KnockoutMatch, localGoals: number, visitorGoals: number, winnerId: string) => {
     await useTorneosStore.getState().registrarResultado(match.id, localGoals, visitorGoals);
-    if (winnerId) {
-      const storeState = useTorneosStore.getState();
-      const tournamentMatches = storeState.partidos.filter((item: KnockoutMatch) => item.torneoId === torneoActivoId);
-      const categoryMatches = tournamentMatches.filter((item: KnockoutMatch) => item.categoriaId === activeCat.id && item.source === "knockout");
-      const nextCategoryMatches = advanceKnockoutWinner(categoryMatches, match.id, winnerId);
-      const targetMatch = nextCategoryMatches.find((next: KnockoutMatch) => {
-        const current = categoryMatches.find((previous: KnockoutMatch) => previous.id === next.id);
-        if (!current || next.id === match.id) return false;
-        const changedSlot = current.equipoLocalId !== next.equipoLocalId || current.equipoVisitaId !== next.equipoVisitaId;
-        const containsWinner = next.equipoLocalId === winnerId || next.equipoVisitaId === winnerId;
-        return changedSlot && containsWinner;
-      });
+    const storeState = useTorneosStore.getState();
+    const tournamentMatches = storeState.partidos.filter((item: KnockoutMatch) => item.torneoId === torneoActivoId);
+    const categoryMatches = tournamentMatches.filter((item: KnockoutMatch) => item.categoriaId === activeCat.id && item.source === "knockout");
+    const nextCategoryMatches = advanceKnockoutWinner(categoryMatches, match.id, winnerId);
+    const tie = tieOf(categoryMatches, match.id);
+    const targetMatch = nextCategoryMatches.find((next: KnockoutMatch) => {
+      const current = categoryMatches.find((previous: KnockoutMatch) => previous.id === next.id);
+      return current && (current.equipoLocalId !== next.equipoLocalId || current.equipoVisitaId !== next.equipoVisitaId);
+    });
 
+    if (targetMatch) {
       const preserved = tournamentMatches.filter((item: KnockoutMatch) => !(item.categoriaId === activeCat.id && item.source === "knockout"));
       await setPartidos(torneoActivoId, [...preserved, ...nextCategoryMatches]);
-
-      if (targetMatch) {
-        await storeState.registrarAvanceFase({
-          torneoId: torneoActivoId,
-          matchId: match.id,
-          winnerTeamId: winnerId,
-          fromPhase: match.fase,
-          toPhase: targetMatch.fase,
-          targetMatchId: targetMatch.id,
-        });
-      }
+      await storeState.registrarAvanceFase({
+        torneoId: torneoActivoId,
+        matchId: match.id,
+        winnerTeamId: tie && tieWinner(tie, winnerId),
+        fromPhase: match.fase,
+        toPhase: targetMatch.fase,
+        targetMatchId: targetMatch.id,
+      });
     }
     setResultMatch(null);
   };
@@ -153,10 +149,10 @@ export default function FaseFinalPage({ torneoId, onGoTorneos }: FaseFinalPagePr
           ))}
         </div>
       )}
-      <Notice tone={completedCount === partidos.length ? "success" : "info"}>
-        {completedCount === partidos.length
+      <Notice tone={completedCount === playableCount ? "success" : "info"}>
+        {completedCount === playableCount
           ? "Todos los partidos de la fase final finalizaron."
-          : `${completedCount} de ${partidos.length} partidos de la fase final finalizados.`}
+          : `${completedCount} de ${playableCount} partidos de la fase final finalizados.`}
       </Notice>
       <div className={styles.bracketRegion} role="region" aria-label="Llaves eliminatorias" tabIndex={0}>
         <div className={styles.rounds}>
@@ -182,6 +178,7 @@ export default function FaseFinalPage({ torneoId, onGoTorneos }: FaseFinalPagePr
         <KnockoutResultDialog
           key={resultMatch.id}
           match={resultMatch}
+          tie={tieOf(partidos, resultMatch.id)}
           teams={equipos}
           onClose={() => setResultMatch(null)}
           onSave={(localGoals, visitorGoals, winnerId) => saveKnockoutResult(resultMatch, localGoals, visitorGoals, winnerId)}

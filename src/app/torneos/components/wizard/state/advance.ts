@@ -46,12 +46,12 @@ export function evaluateAdvance(state: WizardState): AdvanceOutcome {
     const pending = data.categorias.filter(category => structures[String(category.id)]?.status !== "configured");
     if (pending.length > 0) {
       actions.push({ type: "configurePending", ids: pending.map(category => category.id) });
-      const recommendations = pending.map(category => {
+      const recommendations = pending.filter(category => !structures[String(category.id)]?.format).map(category => {
         const count = teams[String(category.id)]?.length ?? 0;
         const format = recommendStructure(count).format;
         return `${category.nombre}: ${format === "todos_contra_todos" ? "Todos contra todos" : "Grupos + fase final"}`;
       });
-      toast = { message: `Configuramos el formato recomendado: ${recommendations.join(", ")}.`, type: "info" };
+      if (recommendations.length > 0) toast = { message: `Configuramos el formato recomendado: ${recommendations.join(", ")}.`, type: "info" };
     }
   }
 

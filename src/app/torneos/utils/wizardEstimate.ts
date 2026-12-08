@@ -19,11 +19,11 @@ import { generarFixture } from "./fixturesEngine";
 import { formatDateOnly, parseDateOnly } from "./dateOnly";
 import { activeScheduleDays, kickoffsInWindow, slotMinutes as slotLength, weekdayIndex } from "./scheduleWindows";
 import {
-  buildPlayoff,
   calculateSchedulingStats,
   calculateTournamentMath,
   estimateProjectedEndDate,
   estimateWeeks,
+  recommendStructure,
 } from "./tournamentAlgorithms";
 
 export type DateOnly = string;
@@ -193,24 +193,35 @@ const legsOf = (value: unknown, fallback: number): number => (value === "ida_vue
 const LEAGUE_FORMATS: Readonly<Record<string, true | undefined>> = { todos_contra_todos: true, liga: true, liguilla: true };
 
 /**
- * Una estructura sin campos usa los valores por defecto de "Grupos + fase final"
- * (los mismos que muestra su panel de configuración y que se guardan al crear).
+ * Una categoría sin formato elegido todavía es la que el asistente recomienda
+ * para su cantidad de equipos: es la tarjeta preseleccionada y la que se
+ * configura al avanzar. Con formato elegido la estructura se respeta tal cual.
  */
-function normalizeStructure(structure: WizardStructure = {}): NormalizedStructure {
-  const format = !structure.format ? "grupos_playoffs" : LEAGUE_FORMATS[structure.format] ? "todos_contra_todos" : structure.format;
+export function effectiveStructure<T extends WizardStructure>(structure: T | undefined, teamCount: number): T {
+  return structure?.format ? structure : { ...structure, ...recommendStructure(teamCount) } as T;
+}
+
+/**
+ * Campos numéricos explícitos de la estructura efectiva; los que falte usan los
+ * valores por defecto de "Grupos + fase final" (los mismos que muestra su panel
+ * de configuración y que se guardan al crear).
+ */
+export function resolveStructure(structure: WizardStructure | undefined, teamCount: number): NormalizedStructure {
+  const raw = effectiveStructure(structure, teamCount);
   return {
-    format,
-    groupsCount: positiveInt(structure.groupsCount, DEFAULTS.groupsCount),
-    groupLegs: legsOf(structure.groupLegs ?? structure.vueltas, DEFAULTS.groupLegs),
-    qualifyPerGroup: positiveInt(structure.qualifyPerGroup, DEFAULTS.qualifyPerGroup),
-    bestThirdsCount: Math.max(0, Math.floor(Number(structure.bestThirdsCount ?? DEFAULTS.bestThirdsCount) || 0)),
-    playoffLegs: legsOf(structure.playoffLegs, DEFAULTS.playoffLegs),
-    finalLegs: legsOf(structure.finalLegs, DEFAULTS.finalLegs),
+    format: LEAGUE_FORMATS[raw.format!] ? "todos_contra_todos" : raw.format!,
+    groupsCount: positiveInt(raw.groupsCount, DEFAULTS.groupsCount),
+    groupLegs: legsOf(raw.groupLegs ?? raw.vueltas, DEFAULTS.groupLegs),
+    qualifyPerGroup: positiveInt(raw.qualifyPerGroup, DEFAULTS.qualifyPerGroup),
+    bestThirdsCount: Math.max(0, Math.floor(Number(raw.bestThirdsCount ?? DEFAULTS.bestThirdsCount) || 0)),
+    playoffLegs: legsOf(raw.playoffLegs, DEFAULTS.playoffLegs),
+    finalLegs: legsOf(raw.finalLegs, DEFAULTS.finalLegs),
   };
 }
 
-function estimateCategory(id: string | number, teamCount: number, rawStructure?: WizardStructure): CategoryEstimate {
-  const structure = normalizeStructure(rawStructure);
+/** Cálculo de una categoría: lo usan el resumen, los pasos del asistente y las tarjetas de formato. */
+export function estimateCategory(id: string | number, teamCount: number, rawStructure?: WizardStructure): CategoryEstimate {
+  const structure = resolveStructure(rawStructure, teamCount);
   if (teamCount < 2) return { id, teamCount, structure, math: null, totalMatches: 0, matchesByRound: [], rounds: 0 };
   const math: TournamentMath = calculateTournamentMath(structure, teamCount);
   return {
@@ -330,15 +341,20 @@ export interface PreviewMatch<T> {
   away: T;
 }
 
-/** Primera ronda de eliminatoria: los sin bye juegan entre sí, mejor sembrado contra peor. */
-function firstKnockoutRound<T>(teams: readonly T[]): PreviewMatch<T>[] {
-  const playoff = buildPlayoff(teams.length);
-  const entrants = playoff.needsPreliminary ? teams.slice(playoff.directSeeds) : teams;
-  const round: PreviewMatch<T>[] = [];
-  for (let i = 0; i < entrants.length / 2; i++) {
-    round.push({ home: entrants[i], away: entrants[entrants.length - 1 - i] });
-  }
-  return round;
+/**
+ * Partidos jugables de la primera ronda del mismo bracket que crea `generarFixture`
+ * (siembra, byes e ida y vuelta incluidos); los byes no son partidos.
+ */
+function firstKnockoutRound<T>(config: NormalizedStructure, teams: readonly T[]): PreviewMatch<T>[] {
+  const bracket = generarFixture(
+    { id: "preview", formato: "eliminacion", playoffLegs: config.playoffLegs, finalLegs: config.finalLegs },
+    teams.map((_, index) => ({ id: index }))
+  ) as { ronda: number; equipoLocalId: number | null; equipoVisitaId: number | null }[];
+  return bracket.flatMap(match =>
+    match.ronda === 1 && match.equipoLocalId !== null && match.equipoVisitaId !== null
+      ? [{ home: teams[match.equipoLocalId], away: teams[match.equipoVisitaId] }]
+      : []
+  );
 }
 
 export interface PreviewGroup<T> {
@@ -373,7 +389,7 @@ function groupsOf<T>(config: NormalizedStructure, teams: readonly T[]): IndexedG
  * con todos los equipos.
  */
 export function previewGroups<T>(structure: WizardStructure | undefined, teams: readonly T[]): PreviewGroup<T>[] {
-  const config = normalizeStructure(structure);
+  const config = resolveStructure(structure, teams.length);
   if (config.format !== "grupos_playoffs") return [{ label: "A", teams: [...teams] }];
   if (teams.length < 2) return [];
   return groupsOf(config, teams).map(group => ({ label: group.label, teams: group.teams.map(entry => entry.team) }));
@@ -390,8 +406,8 @@ export function previewGroups<T>(structure: WizardStructure | undefined, teams: 
  */
 export function previewFixture<T>(structure: WizardStructure | undefined, teams: readonly T[]): PreviewMatch<T>[][] {
   if (teams.length < 2) return [];
-  const config = normalizeStructure(structure);
-  if (config.format === "eliminacion") return [firstKnockoutRound(teams)];
+  const config = resolveStructure(structure, teams.length);
+  if (config.format === "eliminacion") return [firstKnockoutRound(config, teams)];
 
   const rounds: PreviewMatch<T>[][] = [];
   if (config.format === "grupos_playoffs") {

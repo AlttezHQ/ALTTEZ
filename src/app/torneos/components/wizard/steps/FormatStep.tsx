@@ -5,8 +5,8 @@ import type { ReactNode } from "react";
 import { Check, ChevronDown, Download, RotateCcw } from "lucide-react";
 import { Badge, Button, Checkbox, NativeSelect, Tabs, TabsList, TabsTrigger } from "../../../ui";
 import { CROSSING_METHOD_OPTIONS, INITIAL_ROUND_OPTIONS } from "../../../utils/competitionEngine";
-import { calculateTournamentMath, recommendStructure } from "../../../utils/tournamentAlgorithms";
-import { previewGroups } from "../../../utils/wizardEstimate";
+import { recommendStructure } from "../../../utils/tournamentAlgorithms";
+import { effectiveStructure, estimateCategory, previewGroups, resolveStructure } from "../../../utils/wizardEstimate";
 import { pluralize } from "../../../utils/textFormat";
 import { downloadFixturePdf } from "../exports/fixturePdf";
 import { useWizard } from "../WizardProvider";
@@ -20,18 +20,28 @@ export const FORMAT_OPTIONS = [
   { id: "eliminacion", label: "Eliminación directa", description: "Quien pierde queda fuera del torneo." },
 ] as const;
 
-export function getFormatChoices(teamCount: number, structure: CategoryStructure) {
+export function getFormatChoices(teamCount: number, structure: CategoryStructure | undefined) {
   const recommendation = recommendStructure(teamCount);
+  const current = effectiveStructure(structure, teamCount);
+  const selectedFormat = resolveStructure(current, teamCount).format;
   return FORMAT_OPTIONS.map(option => {
-    const math = calculateTournamentMath({ ...structure, ...recommendation, format: option.id }, teamCount);
+    const { totalMatches, rounds } = estimateCategory(option.id, teamCount, { ...current, format: option.id });
     return {
       ...option,
-      selected: structure.format === option.id,
+      selected: selectedFormat === option.id,
       recommended: recommendation.format === option.id,
-      matches: math.totalMatches,
-      rounds: math.totalEstimatedRounds,
+      matches: totalMatches,
+      rounds,
     };
   });
+}
+
+/** The legs control shown for the resolved format, bound to the field that format's estimate reads. */
+export function getLegsControl(teamCount: number, structure: CategoryStructure | undefined) {
+  const resolved = resolveStructure(structure, teamCount);
+  return resolved.format === "todos_contra_todos"
+    ? { label: "Vueltas", field: "groupLegs", value: resolved.groupLegs } as const
+    : { label: "Partidos por eliminatoria", field: "playoffLegs", value: resolved.playoffLegs } as const;
 }
 
 export function selectFormat(
@@ -62,7 +72,7 @@ function FormatStep() {
   const category = data.categorias.find(item => item.id === catId);
   const activeIndex = data.categorias.findIndex(item => item.id === catId);
   const categoryTeams = teams[String(catId)] ?? [];
-  const structure = structures[String(catId)] ?? { format: "grupos_playoffs" };
+  const structure = effectiveStructure<CategoryStructure>(structures[String(catId)], categoryTeams.length);
   const categoryEstimate = estimate.categories.find(item => item.id === catId);
   const currentRounds = fixtures[activeIndex] ?? [];
   const groups = previewGroups(structure, categoryTeams);
@@ -70,7 +80,7 @@ function FormatStep() {
   const patch = (value: Partial<CategoryStructure>) => dispatch({
     type: "updateStructure",
     id: catId,
-    patch: { ...value, status: "configured" },
+    patch: { ...structure, ...value, status: "configured" },
   });
   const updateNumber = (key: "groupsCount" | "qualifyPerGroup", value: string) => {
     patch({ [key]: Math.max(1, Number(value) || 1) });
@@ -86,6 +96,8 @@ function FormatStep() {
     });
   };
   const choices = getFormatChoices(categoryTeams.length, structure);
+  const format = resolveStructure(structure, categoryTeams.length).format;
+  const legs = getLegsControl(categoryTeams.length, structure);
   const totalMatches = categoryEstimate?.math?.totalMatches ?? 0;
   const totalRounds = categoryEstimate?.math?.totalEstimatedRounds ?? 0;
 
@@ -167,7 +179,7 @@ function FormatStep() {
             ))}
           </section>
           <AdvancedDisclosure>
-            {structure.format === "grupos_playoffs" && (
+            {format === "grupos_playoffs" && (
               <>
                 <div className={styles.fields}>
                   <label>Número de grupos<input type="number" min="1" value={config.groupsCount} onChange={event => updateNumber("groupsCount", event.target.value)} /></label>
@@ -243,18 +255,18 @@ function FormatStep() {
                 </div>
               </>
             )}
-            {structure.format !== "grupos_playoffs" && (
+            {format !== "grupos_playoffs" && (
               <div className={styles.fields}>
-                <label>{structure.format === "todos_contra_todos" ? "Vueltas" : "Partidos por eliminatoria"}
+                <label>{legs.label}
                   <NativeSelect
-                    aria-label={structure.format === "todos_contra_todos" ? "Vueltas" : "Partidos por eliminatoria"}
-                    value={String(structure.format === "todos_contra_todos" ? structure.groupLegs ?? 1 : structure.playoffLegs ?? 1)}
-                    onChange={event => patch(structure.format === "todos_contra_todos" ? { groupLegs: Number(event.target.value) } : { playoffLegs: Number(event.target.value) })}
+                    aria-label={legs.label}
+                    value={String(legs.value)}
+                    onChange={event => patch({ [legs.field]: Number(event.target.value) })}
                   >
                     <option value="1">Una</option><option value="2">Ida y vuelta</option>
                   </NativeSelect>
                 </label>
-                {structure.format === "eliminacion" && (
+                {format === "eliminacion" && (
                   <>
                     <label>Final
                       <NativeSelect aria-label="Final" value={String(structure.finalLegs ?? 1)} onChange={event => patch({ finalLegs: Number(event.target.value) })}>

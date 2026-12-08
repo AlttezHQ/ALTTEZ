@@ -205,6 +205,9 @@ export default function FixturesPage({ torneoId, onGoTorneos }: FixturesPageProp
         tempTorneo.formato = catConfig.format;
         tempTorneo.fases = catConfig.fases;
         tempTorneo.vueltas = catConfig.groupLegs ?? catConfig.vueltas;
+        tempTorneo.categoriaId = catConfig.id;
+        tempTorneo.playoffLegs = Number(catConfig.playoffLegs) || 1;
+        tempTorneo.finalLegs = Number(catConfig.finalLegs) || 1;
       }
 
       const others = allPartidos.filter((match) => {
