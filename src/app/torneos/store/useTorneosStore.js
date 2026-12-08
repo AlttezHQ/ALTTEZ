@@ -30,6 +30,26 @@ import { showToast } from "../../../shared/ui/Toast";
 const ID  = () => crypto.randomUUID();
 const NOW = () => new Date().toISOString();
 
+/**
+ * Applies `patch` to the tournament right away and saves it. If the save is rejected or reports an error,
+ * the patched fields go back to their previous values and the failure reaches the caller.
+ * A save that reports no error (Supabase not configured, local-only mode) counts as success.
+ */
+async function patchTorneo(set, get, id, patch) {
+  const previous = get().torneos.find(t => t.id === id);
+  if (!previous) return;
+  const updated = { ...previous, ...patch, updatedAt: NOW() };
+  set(s => ({ torneos: s.torneos.map(t => t.id === id ? updated : t) }));
+  try {
+    const result = await svc.saveTorneo(updated);
+    if (result?.error) throw result.error;
+  } catch (error) {
+    const restored = Object.fromEntries([...Object.keys(patch), "updatedAt"].map(key => [key, previous[key]]));
+    set(s => ({ torneos: s.torneos.map(t => t.id === id ? { ...t, ...restored } : t) }));
+    throw error instanceof Error ? error : new Error(error?.message ?? String(error), { cause: error });
+  }
+}
+
 const DEFAULT_SCHEDULING = {
   diasDisponibles: [6, 0],
   horaInicio:  "10:00",
@@ -101,15 +121,7 @@ export const useTorneosStore = create(
       },
 
       async actualizarTorneo(id, patch) {
-        const s = get();
-        const t = s.torneos.find(x => x.id === id);
-        if (!t) return;
-        
-        const updated = { ...t, ...patch, updatedAt: NOW() };
-        set(state => ({
-          torneos: state.torneos.map(x => x.id === id ? updated : x),
-        }));
-        await svc.saveTorneo(updated);
+        await patchTorneo(set, get, id, patch);
       },
 
       async eliminarTorneo(id) {
@@ -130,13 +142,7 @@ export const useTorneosStore = create(
       },
 
       async publicarTorneo(id) {
-        set(s => ({
-          torneos: s.torneos.map(t =>
-            t.id === id ? { ...t, estado: "activo", publicado: true, updatedAt: NOW() } : t
-          ),
-        }));
-        const t = get().torneos.find(x => x.id === id);
-        if (t) await svc.saveTorneo(t);
+        await patchTorneo(set, get, id, { estado: "activo", publicado: true });
       },
 
       async actualizarSchedulingConfig(torneoId, patch) {
