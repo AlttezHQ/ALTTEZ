@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createInitialState } from "../initial";
+import { createInitialState, stateFromInitialData } from "../initial";
 import { evaluateAdvance } from "../advance";
 import { wizardReducer } from "../reducer";
 import { buildSchedulingConfig, createTournament, publishTournament, submitAtCalendar, unpublishTournament, updateTournament, type TorneosStorePort } from "../submit";
@@ -105,6 +105,41 @@ describe("tournament submit operations", () => {
 
     expect(calls).toContainEqual(["actualizarEquipo", ["stays", { nombre: "Lobos", delegado: "D", estado: "activo" }]]);
     expect(calls).toContainEqual(["actualizarEquipo", ["moves", { nombre: "Osos", delegado: "D", grupo: "Sub-9", estado: "activo" }]]);
+  });
+  it("writes the new category name into the group of teams whose group still held the old category name", async () => {
+    const { store, calls } = fakeStore();
+    const stored = {
+      id: "torneo-1",
+      categorias: [{ id: 7, nombre: "Sub-9" }, { id: 9, nombre: "Sub-11" }],
+      equipos: [
+        { id: "t1", nombre: "Lobos", grupo: "Sub-9" },
+        { id: "t2", nombre: "Osos", grupo: "Sub-11" },
+        { id: "t3", nombre: "Pumas", grupo: "Sub-11" },
+      ],
+    };
+    const renamed = [{ id: 7, nombre: "Sub-9" }, { id: 9, nombre: "Sub-12" }];
+    await updateTournament(store, stored, {
+      data: dataWith(renamed),
+      structures: { "7": { format: "liga" }, "9": { format: "liga" } },
+      teams: {
+        "7": [{ id: "t1", name: "Lobos", delegate: "D" }],
+        "9": [{ id: "t2", name: "Osos", delegate: "D" }, { id: "t3", name: "Pumas", delegate: "D" }],
+      },
+    });
+
+    const written = new Map(calls
+      .filter(([name]) => name === "actualizarEquipo")
+      .map(([, args]) => args as [string, { grupo?: string }])
+      .map(([id, payload]) => [id, payload.grupo]));
+    const reopened = stateFromInitialData({
+      ...stored,
+      categorias: renamed,
+      equipos: stored.equipos.map(team => ({ ...team, grupo: written.has(team.id) ? written.get(team.id) : team.grupo })),
+    }, createInitialState());
+
+    expect(written.get("t2")).toBe("Sub-12");
+    expect(written.get("t3")).toBe("Sub-12");
+    expect(reopened.teams["9"].map(team => team.name)).toEqual(["Osos", "Pumas"]);
   });
   it("creates at calendar and moves the completed state to done", async () => {
     const { store } = fakeStore();
