@@ -36,6 +36,14 @@ export function getFormatChoices(teamCount: number, structure: CategoryStructure
   });
 }
 
+/** The legs control shown for the resolved format, bound to the field that format's estimate reads. */
+export function getLegsControl(teamCount: number, structure: CategoryStructure | undefined) {
+  const resolved = resolveStructure(structure, teamCount);
+  return resolved.format === "todos_contra_todos"
+    ? { label: "Vueltas", field: "groupLegs", value: resolved.groupLegs } as const
+    : { label: "Partidos por eliminatoria", field: "playoffLegs", value: resolved.playoffLegs } as const;
+}
+
 export function selectFormat(
   dispatch: (action: { type: "updateStructure"; id: string | number; patch: Partial<CategoryStructure> }) => void,
   id: string | number,
@@ -88,6 +96,8 @@ function FormatStep() {
     });
   };
   const choices = getFormatChoices(categoryTeams.length, structure);
+  const format = resolveStructure(structure, categoryTeams.length).format;
+  const legs = getLegsControl(categoryTeams.length, structure);
   const totalMatches = categoryEstimate?.math?.totalMatches ?? 0;
   const totalRounds = categoryEstimate?.math?.totalEstimatedRounds ?? 0;
 
@@ -169,7 +179,7 @@ function FormatStep() {
             ))}
           </section>
           <AdvancedDisclosure>
-            {structure.format === "grupos_playoffs" && (
+            {format === "grupos_playoffs" && (
               <>
                 <div className={styles.fields}>
                   <label>Número de grupos<input type="number" min="1" value={config.groupsCount} onChange={event => updateNumber("groupsCount", event.target.value)} /></label>
@@ -245,18 +255,18 @@ function FormatStep() {
                 </div>
               </>
             )}
-            {structure.format !== "grupos_playoffs" && (
+            {format !== "grupos_playoffs" && (
               <div className={styles.fields}>
-                <label>{structure.format === "todos_contra_todos" ? "Vueltas" : "Partidos por eliminatoria"}
+                <label>{legs.label}
                   <NativeSelect
-                    aria-label={structure.format === "todos_contra_todos" ? "Vueltas" : "Partidos por eliminatoria"}
-                    value={String(structure.format === "todos_contra_todos" ? structure.groupLegs ?? 1 : structure.playoffLegs ?? 1)}
-                    onChange={event => patch(structure.format === "todos_contra_todos" ? { groupLegs: Number(event.target.value) } : { playoffLegs: Number(event.target.value) })}
+                    aria-label={legs.label}
+                    value={String(legs.value)}
+                    onChange={event => patch({ [legs.field]: Number(event.target.value) })}
                   >
                     <option value="1">Una</option><option value="2">Ida y vuelta</option>
                   </NativeSelect>
                 </label>
-                {structure.format === "eliminacion" && (
+                {format === "eliminacion" && (
                   <>
                     <label>Final
                       <NativeSelect aria-label="Final" value={String(structure.finalLegs ?? 1)} onChange={event => patch({ finalLegs: Number(event.target.value) })}>
