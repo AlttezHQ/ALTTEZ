@@ -30,7 +30,6 @@ import { showToast } from "../../../shared/ui/Toast";
 const ID  = () => crypto.randomUUID();
 const NOW = () => new Date().toISOString();
 
-/** Publishes in flight, by tournament id, so a repeated call joins the pending one instead of racing its rollback. */
 const publishing = new Map();
 
 const DEFAULT_SCHEDULING = {
@@ -132,11 +131,6 @@ export const useTorneosStore = create(
         set({ torneoActivoId: id });
       },
 
-      /**
-       * Publishes right away and saves. If the save is rejected or reports an error, the tournament goes back
-       * to its previous state and the failure reaches the caller. A save that reports no error (Supabase not
-       * configured, local-only mode) counts as success.
-       */
       publicarTorneo(id) {
         const pending = publishing.get(id);
         if (pending) return pending;

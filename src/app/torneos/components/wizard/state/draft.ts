@@ -89,7 +89,6 @@ export interface DraftStore {
 
 const NO_DRAFT: DraftStore = { load: () => null, save: () => undefined, clear: () => undefined };
 
-/** The draft only belongs to tournament creation: an edit gets a store that never reads or writes it. */
 export function createDraftStore(scope: DraftScope, getStorage: () => DraftStorage = () => window.localStorage): DraftStore {
   if (scope === "edit") return NO_DRAFT;
   return {
