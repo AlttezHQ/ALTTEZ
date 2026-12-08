@@ -4,6 +4,7 @@
  */
 
 import { LEGACY_MATCH_STATUS, MATCH_STATUS } from "../domain/fixtureState.js";
+import { generateKnockoutBracket } from "./knockoutBracket.js";
 
 const ID  = () => crypto.randomUUID();
 const NOW = () => new Date().toISOString();
@@ -28,7 +29,7 @@ export function generarFixture(torneo, equipos) {
     case "liga":
       return generarLiga(equipos, torneo.id, null, vueltas);
     case "eliminacion":
-      return generarEliminacion(equipos, torneo.id);
+      return generarEliminacion(equipos, torneo);
     case "grupos_playoffs": {
       const grupos = distribuirEnGrupos(equipos, torneo.numGrupos || 2);
       const partidosGrupos = grupos.flatMap((grp, i) =>
@@ -90,51 +91,20 @@ function generarLiga(equipos, torneoId, grupo, vueltas = 1) {
 
 // ── Eliminación directa ───────────────────────────────────────────────────────
 
-function generarEliminacion(equipos, torneoId) {
-  const n = equipos.length;
-  const slots = nextPow2(n);
-  const fases = fasesDesdeSlots(slots);
-  const partidos = [];
-  let orden = 0;
-
-  // Primera ronda: sembrar equipos, resto TBD
-  const primeraFase = fases[0];
-  for (let i = 0; i < slots / 2; i++) {
-    const local  = equipos[i * 2]     ?? null;
-    const visita = equipos[i * 2 + 1] ?? null;
-    partidos.push({
-      id: ID(), torneoId,
-      fase: primeraFase, ronda: 1, grupo: null,
-      equipoLocalId:  local?.id  ?? null,
-      equipoVisitaId: visita?.id ?? null,
-      golesLocal: null, golesVisita: null,
-      estado: local && visita ? LEGACY_MATCH_STATUS.SCHEDULED : LEGACY_MATCH_STATUS.BYE,
-      status: local && visita ? MATCH_STATUS.SCHEDULED : MATCH_STATUS.COMPLETED,
-      fechaHora: null, lugar: null,
-      orden: orden++,
-      createdAt: NOW(),
-    });
-  }
-
-  // Rondas posteriores: brackets vacíos (TBD)
-  for (let f = 1; f < fases.length; f++) {
-    const matchCount = slots / Math.pow(2, f + 1);
-    for (let i = 0; i < matchCount; i++) {
-      partidos.push({
-        id: ID(), torneoId,
-        fase: fases[f], ronda: f + 1, grupo: null,
-        equipoLocalId: null, equipoVisitaId: null,
-        golesLocal: null, golesVisita: null,
-        estado: LEGACY_MATCH_STATUS.PENDING,
-        status: MATCH_STATUS.DRAFT,
-        fechaHora: null, lugar: null,
-        orden: orden++,
-        createdAt: NOW(),
-      });
-    }
-  }
-
-  return partidos;
+/**
+ * Los equipos llegan en orden de siembra (el primero es el mejor sembrado).
+ * Es el mismo bracket, con byes y partidos de ida y vuelta, que usa la fase
+ * final de "Grupos + fase final".
+ */
+function generarEliminacion(equipos, torneo) {
+  const seeded = equipos.map((equipo, index) => ({ equipoId: equipo.id, seed: index + 1 }));
+  return generateKnockoutBracket(seeded, {
+    torneoId: torneo.id,
+    categoriaId: torneo.categoriaId ?? null,
+    crossingMethod: "manual",
+    playoffLegs: torneo.playoffLegs,
+    finalLegs: torneo.finalLegs,
+  });
 }
 
 // ── Brackets vacíos para playoffs ────────────────────────────────────────────

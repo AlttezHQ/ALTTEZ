@@ -18,7 +18,6 @@ import {
 import { generarFixture } from "./fixturesEngine";
 import { formatDateOnly, parseDateOnly } from "./dateOnly";
 import {
-  buildPlayoff,
   calculateSchedulingStats,
   calculateTournamentMath,
   estimateProjectedEndDate,
@@ -355,15 +354,20 @@ export interface PreviewMatch<T> {
   away: T;
 }
 
-/** Primera ronda de eliminatoria: los sin bye juegan entre sí, mejor sembrado contra peor. */
-function firstKnockoutRound<T>(teams: readonly T[]): PreviewMatch<T>[] {
-  const playoff = buildPlayoff(teams.length);
-  const entrants = playoff.needsPreliminary ? teams.slice(playoff.directSeeds) : teams;
-  const round: PreviewMatch<T>[] = [];
-  for (let i = 0; i < entrants.length / 2; i++) {
-    round.push({ home: entrants[i], away: entrants[entrants.length - 1 - i] });
-  }
-  return round;
+/**
+ * Partidos de la primera ronda del mismo bracket que crea `generarFixture`
+ * (siembra, byes e ida y vuelta incluidos); los byes no son partidos.
+ */
+function firstKnockoutRound<T>(config: NormalizedStructure, teams: readonly T[]): PreviewMatch<T>[] {
+  const bracket = generarFixture(
+    { id: "preview", formato: "eliminacion", playoffLegs: config.playoffLegs, finalLegs: config.finalLegs },
+    teams.map((_, index) => ({ id: index }))
+  ) as { ronda: number; legNumber: number; equipoLocalId: number | null; equipoVisitaId: number | null }[];
+  return bracket.flatMap(match =>
+    match.ronda === 1 && match.legNumber === 1 && match.equipoLocalId !== null && match.equipoVisitaId !== null
+      ? [{ home: teams[match.equipoLocalId], away: teams[match.equipoVisitaId] }]
+      : []
+  );
 }
 
 export interface PreviewGroup<T> {
@@ -416,7 +420,7 @@ export function previewGroups<T>(structure: WizardStructure | undefined, teams: 
 export function previewFixture<T>(structure: WizardStructure | undefined, teams: readonly T[]): PreviewMatch<T>[][] {
   if (teams.length < 2) return [];
   const config = resolveStructure(structure, teams.length);
-  if (config.format === "eliminacion") return [firstKnockoutRound(teams)];
+  if (config.format === "eliminacion") return [firstKnockoutRound(config, teams)];
 
   const rounds: PreviewMatch<T>[][] = [];
   if (config.format === "grupos_playoffs") {
