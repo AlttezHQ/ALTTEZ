@@ -8,7 +8,7 @@ vi.mock("../../services/torneosService", () => ({
 vi.mock("../../../../shared/ui/Toast", () => ({ showToast: () => {} }));
 
 const { useTorneosStore } = await import("../useTorneosStore");
-const { selectCompetitionConfig, selectPosicionesByGrupo } = await import("../selectors");
+const { selectClasificados, selectCompetitionConfig, selectPosicionesByGrupo } = await import("../selectors");
 
 const league = { id: "general", nombre: "General", format: "todos_contra_todos" };
 
@@ -16,8 +16,8 @@ describe("categories with the same id in different tournaments", () => {
   beforeEach(async () => {
     saved.length = 0;
     useTorneosStore.setState({ categorias: [], partidos: [], equipos: [] });
-    await useTorneosStore.getState().agregarCategorias("t1", [{ ...league, pointsConfig: { win: 3, draw: 1, loss: 0 } }]);
-    await useTorneosStore.getState().agregarCategorias("t2", [{ ...league, pointsConfig: { win: 2, draw: 1, loss: 0 } }]);
+    await useTorneosStore.getState().agregarCategorias("t1", [{ ...league, pointsConfig: { win: 3, draw: 1, loss: 0 }, qualifyPerGroup: 1 }]);
+    await useTorneosStore.getState().agregarCategorias("t2", [{ ...league, pointsConfig: { win: 2, draw: 1, loss: 0 }, qualifyPerGroup: 2 }]);
     saved.length = 0;
   });
 
@@ -52,5 +52,29 @@ describe("categories with the same id in different tournaments", () => {
 
     const rows = Object.values(selectPosicionesByGrupo(state, "t2", "general")).flat();
     expect(rows.find((row) => row.equipoId === "a").pts).toBe(2);
+  });
+
+  it("returns each tournament's own rules from the store's getCompetitionConfig", () => {
+    const { getCompetitionConfig } = useTorneosStore.getState();
+
+    expect(getCompetitionConfig("t1", "general")).toMatchObject({ qualifyPerGroup: 1, pointsConfig: { win: 3 } });
+    expect(getCompetitionConfig("t2", "general")).toMatchObject({ qualifyPerGroup: 2, pointsConfig: { win: 2 } });
+  });
+
+  it("qualifies teams per tournament using that tournament's rules", () => {
+    const teams = (torneoId) => ["a", "b", "c"].map((n) => ({ id: `${n}-${torneoId}`, torneoId, nombre: n, grupo: "General" }));
+    const match = (torneoId, home, away, golesLocal, golesVisita) => ({
+      id: `${home}${away}-${torneoId}`, torneoId, categoriaId: "general", fase: "grupos", grupo: "General",
+      equipoLocalId: `${home}-${torneoId}`, equipoVisitaId: `${away}-${torneoId}`, golesLocal, golesVisita, estado: "finalizado",
+    });
+    const state = {
+      ...useTorneosStore.getState(),
+      equipos: [...teams("t1"), ...teams("t2")],
+      partidos: ["t1", "t2"].flatMap((t) => [match(t, "a", "b", 1, 0), match(t, "a", "c", 1, 0), match(t, "b", "c", 1, 0)]),
+    };
+    const summary = (torneoId) => selectClasificados(state, torneoId, "general").map((q) => [q.equipoId, q.pts]);
+
+    expect(summary("t1")).toEqual([["a-t1", 6]]);
+    expect(summary("t2")).toEqual([["a-t2", 4], ["b-t2", 2]]);
   });
 });
