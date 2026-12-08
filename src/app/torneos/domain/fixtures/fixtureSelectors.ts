@@ -166,7 +166,9 @@ export function selectFixturesPageViewModel(input: FixturesPageInput) {
   const venuesById = new Map(venues.map((venue) => [getString(venue, "id"), venue]));
   const refereesById = new Map(referees.map((referee) => [getString(referee, "id"), referee]));
   const categoriesById = new Map(
-    input.allCategorias.map((category) => [getString(category, "id"), category]),
+    input.allCategorias
+      .filter((category) => hasTorneo(category, input.torneoActivoId))
+      .map((category) => [getString(category, "id"), category]),
   );
 
   const mapperContext = {

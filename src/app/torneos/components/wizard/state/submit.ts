@@ -22,8 +22,8 @@ export interface TorneosStorePort {
   actualizarTorneo(torneoId: string, data: WizardData | { publicado: false; estado: "borrador" }): Promise<unknown>;
   actualizarSchedulingConfig(torneoId: string, config: SchedulingConfigPatch): Promise<unknown>;
   publicarTorneo(torneoId: string): Promise<unknown>;
-  eliminarCategoria?(id: string | number): Promise<unknown>;
-  actualizarCategoria?(id: string | number, payload: Record<string, unknown>): Promise<unknown>;
+  eliminarCategoria?(torneoId: string, id: string | number): Promise<unknown>;
+  actualizarCategoria?(torneoId: string, id: string | number, payload: Record<string, unknown>): Promise<unknown>;
   eliminarEquipo?(id: string): Promise<unknown>;
   actualizarEquipo?(id: string, payload: Record<string, unknown>): Promise<unknown>;
   agregarEquipo?(torneoId: string, payload: Record<string, unknown>): Promise<unknown>;
@@ -123,13 +123,13 @@ export async function updateTournament(store: TorneosStorePort, initial: WizardI
 
   const storedCategories = initial.categorias || [];
   for (const stored of storedCategories) {
-    if (!data.categorias.some(category => category.id === stored.id)) await store.eliminarCategoria?.(stored.id);
+    if (!data.categorias.some(category => category.id === stored.id)) await store.eliminarCategoria?.(tournamentId, stored.id);
   }
 
   const newCategories: Record<string, unknown>[] = [];
   for (const category of data.categorias) {
     const payload = buildCategoryPayload(category, structures[String(category.id)], data.formato);
-    if (storedCategories.some(stored => stored.id === category.id)) await store.actualizarCategoria?.(category.id, payload);
+    if (storedCategories.some(stored => stored.id === category.id)) await store.actualizarCategoria?.(tournamentId, category.id, payload);
     else newCategories.push({ id: category.id, ...payload });
   }
   if (newCategories.length > 0 && store.agregarCategorias) await store.agregarCategorias(tournamentId, newCategories);

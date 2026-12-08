@@ -51,8 +51,8 @@ export const selectPosicionesByTorneo = (state, torneoId) => {
 };
 
 /** Configuración de competencia de una categoría (merge con defaults). */
-export const selectCompetitionConfig = (state, categoriaId) => {
-  const cat = state.categorias.find((c) => c.id === categoriaId);
+export const selectCompetitionConfig = (state, torneoId, categoriaId) => {
+  const cat = state.categorias.find((c) => c.torneoId === torneoId && c.id === categoriaId);
   if (!cat) return null;
   return {
     groupsCount: cat.groupsCount ?? 2,
@@ -73,7 +73,7 @@ export const selectCompetitionConfig = (state, categoriaId) => {
 
 /** Tabla de posiciones por grupo de una categoría. */
 export const selectPosicionesByGrupo = (state, torneoId, categoriaId) => {
-  const cat = state.categorias.find((c) => c.id === categoriaId);
+  const cat = state.categorias.find((c) => c.torneoId === torneoId && c.id === categoriaId);
   const partidos = state.partidos.filter(
     (p) => p.torneoId === torneoId && (!categoriaId || p.categoriaId === categoriaId)
   );
@@ -102,7 +102,7 @@ export const selectClasificados = (state, torneoId, categoriaId) => {
   const equipos = state.equipos.filter(
     (e) => e.torneoId === torneoId && (!categoriaId || teamIds.has(e.id))
   );
-  const config = selectCompetitionConfig(state, categoriaId) ?? {};
+  const config = selectCompetitionConfig(state, torneoId, categoriaId) ?? {};
   const groupStandings = calculateGroupStandings(
     partidos,
     equipos,

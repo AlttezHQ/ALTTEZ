@@ -197,7 +197,7 @@ export default function FixturesPage({ torneoId, onGoTorneos }: FixturesPageProp
         baseCatConfig ? { ...baseCatConfig, ...fixtureOptions } : null;
 
       if (baseCatConfig?.id && Object.keys(fixtureOptions).length > 0) {
-        await actualizarCategoria(baseCatConfig.id, fixtureOptions);
+        await actualizarCategoria(torneoActivoId, baseCatConfig.id, fixtureOptions);
       }
 
       const tempTorneo: Record<string, unknown> = { ...tournament, fechaInicio, fechaFin };
@@ -215,7 +215,7 @@ export default function FixturesPage({ torneoId, onGoTorneos }: FixturesPageProp
 
       if (catConfig?.format === "grupos_playoffs") {
         const config = {
-          ...(getCompetitionConfig(catConfig.id) ?? {}),
+          ...(getCompetitionConfig(torneoActivoId, catConfig.id) ?? {}),
           torneoId: torneoActivoId,
           categoriaId: catConfig.id,
         };

@@ -23,8 +23,8 @@ function fakeStore() {
     actualizarTorneo: async (id, data) => { calls.push(["actualizarTorneo", [id, data]]); },
     actualizarSchedulingConfig: async (id, config) => { calls.push(["actualizarSchedulingConfig", [id, config]]); },
     publicarTorneo: async id => { calls.push(["publicarTorneo", id]); },
-    eliminarCategoria: async id => { calls.push(["eliminarCategoria", id]); },
-    actualizarCategoria: async (id, payload) => { calls.push(["actualizarCategoria", [id, payload]]); },
+    eliminarCategoria: async (torneoId, id) => { calls.push(["eliminarCategoria", [torneoId, id]]); },
+    actualizarCategoria: async (torneoId, id, payload) => { calls.push(["actualizarCategoria", [torneoId, id, payload]]); },
     eliminarEquipo: async id => { calls.push(["eliminarEquipo", id]); },
     actualizarEquipo: async (id, payload) => { calls.push(["actualizarEquipo", [id, payload]]); },
     agregarEquipo: async (id, payload) => { calls.push(["agregarEquipo", [id, payload]]); },
@@ -78,8 +78,8 @@ describe("tournament submit operations", () => {
       },
     });
 
-    expect(calls).toContainEqual(["eliminarCategoria", 8]);
-    expect(calls).toContainEqual(["actualizarCategoria", [7, expect.objectContaining({ nombre: "Sub-9", format: "liga" })]]);
+    expect(calls).toContainEqual(["eliminarCategoria", ["torneo-1", 8]]);
+    expect(calls).toContainEqual(["actualizarCategoria", ["torneo-1", 7, expect.objectContaining({ nombre: "Sub-9", format: "liga" })]]);
     expect(calls).toContainEqual(["agregarCategorias", ["torneo-1", [expect.objectContaining({ id: 9, nombre: "Sub-11", format: "eliminacion" })]]]);
     expect(calls).toContainEqual(["eliminarEquipo", "stored-delete"]);
     expect(calls).toContainEqual(["actualizarEquipo", ["stored-update", { nombre: "Actualizado", delegado: "D", grupo: "Sub-9", estado: "activo" }]]);
