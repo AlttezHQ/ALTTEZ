@@ -13,7 +13,7 @@
   border-bottom: 1px solid var(--tz-border-subtle);
   background: var(--tz-surface-1);
   color: var(--tz-text-primary);
-  font-family: var(--font-inter), sans-serif;
+  font-family: var(--tz-font-ui);
 }
 
 .context,

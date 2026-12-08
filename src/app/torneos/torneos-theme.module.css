@@ -2,8 +2,13 @@
    Este módulo solo aplica la superficie base de Torneos y las reglas globales de foco y movimiento. */
 .theme {
   min-height: 100dvh;
+  font-family: var(--tz-font-ui);
   background: var(--tz-bg);
   color: var(--tz-text-primary);
+}
+
+.theme :where(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--tz-font-heading);
 }
 
 .theme :focus-visible {
