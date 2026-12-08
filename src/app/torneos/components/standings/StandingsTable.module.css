@@ -52,7 +52,7 @@
   }
 
   .team {
-    overflow-wrap: break-word;
+    overflow-wrap: anywhere;
   }
 
   .positionValue {
