@@ -90,6 +90,7 @@ describe("tournament submit operations", () => {
     const { store } = fakeStore();
     const state = createInitialState();
     state.step = "calendar";
+    state.data = { ...state.data, nombre: "Copa", fechaInicio: "2027-01-01", fechaFin: "2027-02-01" };
     expect(evaluateAdvance(state).status).toBe("submit");
     const result = await submitAtCalendar(store, { data: dataWith([]), structures: {}, teams: {} }, null);
     expect(result.type).toBe("created");

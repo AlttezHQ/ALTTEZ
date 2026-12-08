@@ -8,7 +8,7 @@ import { useTorneosStore } from "../../store/useTorneosStore";
 import { evaluateAdvance } from "./state/advance";
 import { calculateProgress, estimateFor, fixturesFor, summarize } from "./state/derived";
 import type { WizardSummary } from "./state/derived";
-import { clearDraft, loadDraft, saveDraft } from "./state/draft";
+import { createDraftStore } from "./state/draft";
 import { createInitialState } from "./state/initial";
 import { wizardReducer } from "./state/reducer";
 import type { WizardAction } from "./state/reducer";
@@ -71,6 +71,7 @@ interface WizardProviderProps {
 export function WizardProvider({ initialData = null, onFinish, children }: WizardProviderProps) {
   const auth = useAuth();
   const isEditMode = Boolean(initialData?.id);
+  const draftStore = useMemo(() => createDraftStore(isEditMode ? "edit" : "create"), [isEditMode]);
   const [state, dispatch] = useReducer(wizardReducer, initialData, createInitialState);
   const [toast, setToast] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
@@ -102,12 +103,12 @@ export function WizardProvider({ initialData = null, onFinish, children }: Wizar
         dispatch({ type: "hydrate", source: { kind: "initialData", initialData, profileDefaults } });
         return;
       }
-      const draft = loadDraft(window.localStorage);
+      const draft = draftStore.load();
       dispatch({ type: "hydrate", source: draft
         ? { kind: "draft", draft, profileDefaults }
         : { kind: "none", profileDefaults } });
     });
-  }, [auth.loadingAuth, auth.loadingProfile, initialData, profileDefaults]);
+  }, [auth.loadingAuth, auth.loadingProfile, initialData, profileDefaults, draftStore]);
 
   useEffect(() => {
     if (!toast) return;
@@ -128,9 +129,9 @@ export function WizardProvider({ initialData = null, onFinish, children }: Wizar
 
   useEffect(() => {
     if (!state.isLoaded || isEditMode || state.created) return;
-    saveDraft(window.localStorage, state);
+    draftStore.save(state);
     queueMicrotask(() => setSavedAt(Date.now()));
-  }, [state, isEditMode]);
+  }, [state, isEditMode, draftStore]);
 
   const estimate = useMemo(() => estimateFor(state.data, state.teams, state.structures), [state.data, state.teams, state.structures]);
   const fixtures = useMemo(() => fixturesFor(state.data, state.teams, state.structures), [state.data, state.teams, state.structures]);
@@ -153,10 +154,10 @@ export function WizardProvider({ initialData = null, onFinish, children }: Wizar
   }, [state.step]);
 
   const saveDraftNow = useCallback(() => {
-    saveDraft(window.localStorage, state);
+    draftStore.save(state);
     setSavedAt(Date.now());
     showToast("Borrador guardado correctamente", "success");
-  }, [state]);
+  }, [state, draftStore]);
 
   const applyRecommendedToAll = useCallback(() => {
     dispatch({ type: "applyRecommendedToAll" });
@@ -173,11 +174,11 @@ export function WizardProvider({ initialData = null, onFinish, children }: Wizar
     setIsCreating(true);
     try {
       const result = await submitAtCalendar(store, state, initialData, () => {
-        clearDraft(window.localStorage);
+        draftStore.clear();
         onFinish?.();
       });
       if (result.type === "created") {
-        clearDraft(window.localStorage);
+        draftStore.clear();
         dispatch({ type: "createCompleted", created: result.created });
         setToast("¡Torneo creado con éxito!");
       }
@@ -188,7 +189,7 @@ export function WizardProvider({ initialData = null, onFinish, children }: Wizar
     } finally {
       setIsCreating(false);
     }
-  }, [state, initialData, onFinish]);
+  }, [state, initialData, onFinish, draftStore]);
 
   const publish = useCallback(async () => {
     if (!state.created) return;

@@ -78,6 +78,22 @@ export function serializeDraft(draft: WizardDraft): string {
 }
 
 type DraftStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
-export const loadDraft = (storage: DraftStorage): Partial<WizardDraft> | null => parseDraft(storage.getItem(DRAFT_KEY));
-export const saveDraft = (storage: DraftStorage, draft: WizardDraft): void => storage.setItem(DRAFT_KEY, serializeDraft(draft));
-export const clearDraft = (storage: DraftStorage): void => storage.removeItem(DRAFT_KEY);
+
+export type DraftScope = "create" | "edit";
+
+export interface DraftStore {
+  load(): Partial<WizardDraft> | null;
+  save(draft: WizardDraft): void;
+  clear(): void;
+}
+
+const NO_DRAFT: DraftStore = { load: () => null, save: () => undefined, clear: () => undefined };
+
+export function createDraftStore(scope: DraftScope, getStorage: () => DraftStorage = () => window.localStorage): DraftStore {
+  if (scope === "edit") return NO_DRAFT;
+  return {
+    load: () => parseDraft(getStorage().getItem(DRAFT_KEY)),
+    save: draft => getStorage().setItem(DRAFT_KEY, serializeDraft(draft)),
+    clear: () => getStorage().removeItem(DRAFT_KEY),
+  };
+}
