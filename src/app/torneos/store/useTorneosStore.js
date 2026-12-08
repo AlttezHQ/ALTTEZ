@@ -515,23 +515,13 @@ export const useTorneosStore = create(
         return nuevas;
       },
 
-      async actualizarCategoria(id, patch) {
-        let torneoId = null;
+      async actualizarCategoria(torneoId, id, patch) {
+        const isTarget = c => c.torneoId === torneoId && c.id === id;
+        if (!get().categorias.some(isTarget)) return;
         set(s => ({
-          categorias: s.categorias.map(c => {
-            if (c.id === id) {
-              torneoId = c.torneoId;
-              return { ...c, ...patch };
-            }
-            return c;
-          }),
+          categorias: s.categorias.map(c => (isTarget(c) ? { ...c, ...patch } : c)),
         }));
-        if (torneoId) {
-          const updatedCat = get().categorias.find(c => c.id === id);
-          if (updatedCat) {
-            await svc.saveCategorias(torneoId, [updatedCat]);
-          }
-        }
+        await svc.saveCategorias(torneoId, [get().categorias.find(isTarget)]);
       },
 
       getCategoriasByTorneo(torneoId) {
@@ -539,8 +529,8 @@ export const useTorneosStore = create(
       },
 
       /** Configuración de competencia de una categoría (merge con defaults). */
-      getCompetitionConfig(categoriaId) {
-        return selectCompetitionConfig(get(), categoriaId);
+      getCompetitionConfig(torneoId, categoriaId) {
+        return selectCompetitionConfig(get(), torneoId, categoriaId);
       },
 
       /**

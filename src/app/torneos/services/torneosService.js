@@ -262,7 +262,7 @@ export async function saveCategorias(torneoId, categorias) {
     crossing_method:         c.crossingMethod         ?? "auto_position",
     knockout_tiebreak_rule:  c.knockoutTiebreakRule   ?? "penalties",
   }));
-  const { error } = await supabase.from("torneo_categorias").upsert(rows);
+  const { error } = await supabase.from("torneo_categorias").upsert(rows, { onConflict: "torneo_id,id" });
   return { ok: !error, error };
 }
 
