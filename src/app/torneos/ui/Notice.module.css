@@ -1,0 +1,94 @@
+.notice {
+  --notice-color: var(--tz-info);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--tz-space-3);
+  box-sizing: border-box;
+  padding: var(--tz-space-3) var(--tz-space-4);
+  border: 1px solid color-mix(in oklch, var(--notice-color) 50%, transparent);
+  border-radius: var(--tz-radius-control);
+  background: color-mix(in oklch, var(--notice-color) 10%, var(--tz-surface-1));
+  color: var(--tz-text-primary);
+  font-family: var(--tz-font-ui);
+}
+
+.notice[data-tone="success"] {
+  --notice-color: var(--tz-success);
+}
+
+.notice[data-tone="warning"] {
+  --notice-color: var(--tz-warning);
+}
+
+.notice[data-tone="danger"] {
+  --notice-color: var(--tz-danger);
+}
+
+.icon {
+  flex: none;
+  width: var(--tz-text-lg);
+  height: var(--tz-text-lg);
+  margin-top: 1px;
+  color: var(--notice-color);
+}
+
+.text {
+  display: grid;
+  flex: 1;
+  gap: var(--tz-space-1);
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--tz-text-md);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.message {
+  color: var(--tz-text-secondary);
+  font-size: var(--tz-text-sm);
+  line-height: 1.5;
+}
+
+.text > .message:only-child {
+  color: var(--tz-text-primary);
+}
+
+.dismiss {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--tz-control-height);
+  height: var(--tz-control-height);
+  margin: calc(var(--tz-space-3) * -1) calc(var(--tz-space-3) * -1) calc(var(--tz-space-3) * -1) 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--tz-radius-control);
+  background: transparent;
+  color: var(--tz-text-secondary);
+  cursor: pointer;
+  transition:
+    background-color var(--tz-motion-fast) var(--tz-motion-ease),
+    color var(--tz-motion-fast) var(--tz-motion-ease);
+}
+
+.dismiss:hover {
+  background: color-mix(in oklch, var(--notice-color) 18%, transparent);
+  color: var(--tz-text-primary);
+}
+
+.dismiss:active {
+  background: color-mix(in oklch, var(--notice-color) 28%, transparent);
+}
+
+.dismiss:focus-visible {
+  outline: 2px solid var(--tz-focus);
+  outline-offset: 2px;
+}
+
+.dismiss > svg {
+  width: var(--tz-text-lg);
+  height: var(--tz-text-lg);
+}

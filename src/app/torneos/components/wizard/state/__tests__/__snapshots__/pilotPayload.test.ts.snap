@@ -1,0 +1,190 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`pilot configuration payload > sends the same store calls for tournament, venue, category and teams 1`] = `
+[
+  [
+    "crearTorneo",
+    [
+      {
+        "arbitros": [
+          {
+            "id": "a1",
+            "name": "Ana Ruiz",
+          },
+        ],
+        "autoBorrador": true,
+        "categorias": [
+          {
+            "id": "libre",
+            "nombre": "Libre",
+            "teams": 8,
+          },
+        ],
+        "deporte": "Fútbol",
+        "descripcion": "",
+        "duracionPartido": 60,
+        "fechaFin": "2027-05-30",
+        "fechaInicio": "2027-03-06",
+        "formato": "grupos_playoffs",
+        "horarios": [
+          {
+            "activo": false,
+            "dia": "Lunes",
+            "fin": "18:00",
+            "inicio": "08:00",
+          },
+          {
+            "activo": false,
+            "dia": "Martes",
+            "fin": "18:00",
+            "inicio": "08:00",
+          },
+          {
+            "activo": false,
+            "dia": "Miércoles",
+            "fin": "18:00",
+            "inicio": "08:00",
+          },
+          {
+            "activo": false,
+            "dia": "Jueves",
+            "fin": "18:00",
+            "inicio": "08:00",
+          },
+          {
+            "activo": false,
+            "dia": "Viernes",
+            "fin": "18:00",
+            "inicio": "08:00",
+          },
+          {
+            "activo": true,
+            "dia": "Sábado",
+            "fin": "18:00",
+            "inicio": "08:00",
+          },
+          {
+            "activo": true,
+            "dia": "Domingo",
+            "fin": "18:00",
+            "inicio": "08:00",
+          },
+        ],
+        "margenEntrePartidos": 10,
+        "multiplesCategorias": true,
+        "nombre": "Copa Piloto",
+        "numCanchas": 1,
+        "organizador": "Liga Piloto",
+        "sedePrincipal": "Estadio Norte",
+        "sedeUbicacion": "",
+        "temporada": "2027",
+      },
+    ],
+  ],
+  [
+    "actualizarSchedulingConfig",
+    [
+      "torneo-piloto",
+      {
+        "diasDisponibles": [
+          6,
+          0,
+        ],
+        "duracionMin": 60,
+        "horaFin": "18:00",
+        "horaInicio": "08:00",
+      },
+    ],
+  ],
+  [
+    "agregarSede",
+    [
+      "torneo-piloto",
+      {
+        "nombre": "Estadio Norte",
+      },
+    ],
+  ],
+  [
+    "agregarCategorias",
+    [
+      "torneo-piloto",
+      [
+        {
+          "cpg": 2,
+          "desempate": "goal_diff",
+          "faseFinal": "final",
+          "fases": "ida",
+          "finalLegs": 1,
+          "format": "grupos_playoffs",
+          "groupLegs": 1,
+          "groupsCount": 2,
+          "grupos": 2,
+          "id": "libre",
+          "nombre": "Libre",
+          "playoffLegs": 1,
+          "qualifyPerGroup": 2,
+          "teams": 8,
+          "vueltas": 1,
+        },
+      ],
+    ],
+  ],
+  [
+    "agregarMuchosEquipos",
+    [
+      "torneo-piloto",
+      [
+        {
+          "delegado": "Delegado 1",
+          "grupo": "Libre",
+          "jugadores": [],
+          "nombre": "Equipo 1",
+        },
+        {
+          "delegado": "Delegado 2",
+          "grupo": "Libre",
+          "jugadores": [],
+          "nombre": "Equipo 2",
+        },
+        {
+          "delegado": "Delegado 3",
+          "grupo": "Libre",
+          "jugadores": [],
+          "nombre": "Equipo 3",
+        },
+        {
+          "delegado": "Delegado 4",
+          "grupo": "Libre",
+          "jugadores": [],
+          "nombre": "Equipo 4",
+        },
+        {
+          "delegado": "Delegado 5",
+          "grupo": "Libre",
+          "jugadores": [],
+          "nombre": "Equipo 5",
+        },
+        {
+          "delegado": "Delegado 6",
+          "grupo": "Libre",
+          "jugadores": [],
+          "nombre": "Equipo 6",
+        },
+        {
+          "delegado": "Delegado 7",
+          "grupo": "Libre",
+          "jugadores": [],
+          "nombre": "Equipo 7",
+        },
+        {
+          "delegado": "Delegado 8",
+          "grupo": "Libre",
+          "jugadores": [],
+          "nombre": "Equipo 8",
+        },
+      ],
+    ],
+  ],
+]
+`;

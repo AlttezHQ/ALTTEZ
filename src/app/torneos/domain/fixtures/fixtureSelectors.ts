@@ -1,4 +1,5 @@
 import { calcularPosiciones } from "../../utils/fixturesEngine";
+import { capitalizeFirst } from "../../utils/textFormat";
 import {
   mapFixtureMatchRow,
   mapScheduleReportMatch,
@@ -77,11 +78,11 @@ function groupMatches(matches: Entity[]) {
   return matches.reduce<Record<string, Entity[]>>((accumulator, match) => {
     const fechaHora = getString(match, "fechaHora");
     const key = fechaHora
-      ? new Date(fechaHora).toLocaleDateString("es-AR", {
+      ? capitalizeFirst(new Date(fechaHora).toLocaleDateString("es-AR", {
           weekday: "long",
           day: "2-digit",
           month: "long",
-        })
+        }))
       : `Fecha ${getNumber(match, "ronda", 1)}`;
 
     if (!accumulator[key]) {
@@ -249,11 +250,11 @@ export function selectFixturesPageViewModel(input: FixturesPageInput) {
       const date = new Date(`${dateKey}T12:00:00`);
       return {
         key: dateKey,
-        label: date.toLocaleDateString("es-CO", {
+        label: capitalizeFirst(date.toLocaleDateString("es-CO", {
           weekday: "long",
           day: "2-digit",
           month: "long",
-        }),
+        })),
         count: scheduledDatesMap[dateKey].length,
         matches: scheduledDatesMap[dateKey].map((match) =>
           mapSchedulingMatch(match, mapperContext),

@@ -59,7 +59,7 @@ export default function TorneosOnboarding({ onComplete }) {
   return (
     <div style={{
       minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center",
-      background: PALETTE.bg, padding: 24, fontFamily: "Manrope, sans-serif"
+      background: PALETTE.bg, padding: 24, fontFamily: "var(--font-inter), system-ui, sans-serif"
     }}>
       <motion.div
         initial={{ opacity: 0, y: 20 }}

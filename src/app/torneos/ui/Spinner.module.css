@@ -1,0 +1,39 @@
+.spinner {
+  display: inline-flex;
+  flex: none;
+  width: var(--tz-space-5);
+  height: var(--tz-space-5);
+  color: var(--tz-action-text);
+}
+
+.spinner[data-size="sm"] {
+  width: var(--tz-space-4);
+  height: var(--tz-space-4);
+}
+
+.spinner[data-size="lg"] {
+  width: var(--tz-space-6);
+  height: var(--tz-space-6);
+}
+
+.svg {
+  width: 100%;
+  height: 100%;
+  animation: spin 800ms linear infinite;
+}
+
+.track {
+  opacity: 0.25;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .svg {
+    animation: none;
+  }
+}

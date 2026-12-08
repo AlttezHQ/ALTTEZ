@@ -1,1 +1,94 @@
-.backdrop{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:20px;background:rgba(13,15,17,.8)}.dialog{position:relative;width:min(100%,440px);padding:28px;border:1px solid var(--tz-border-default);border-radius:var(--tz-radius-panel);background:var(--tz-surface-1);box-shadow:0 24px 64px rgba(0,0,0,.34)}.signature{position:absolute;top:0;left:28px;width:42px;height:2px;background:var(--tz-copper)}.dialog h2{margin:0 0 10px;color:var(--tz-text-primary);font:700 20px/1.2 var(--font-sora),sans-serif}.dialog p{margin:0;color:var(--tz-text-secondary);font-size:13px;line-height:1.6}.error{margin-top:16px;padding:10px 12px;border:1px solid rgba(239,68,68,.35);border-radius:8px;background:rgba(239,68,68,.1);color:#f18a8a;font-size:12px}.actions{display:flex;justify-content:flex-end;gap:10px;margin-top:26px}.actions button{min-width:112px;min-height:44px;padding:0 16px;border:1px solid var(--tz-border-default);border-radius:8px;background:transparent;color:var(--tz-text-primary);font-weight:700;cursor:pointer}.actions button:disabled{cursor:wait;opacity:.55}.actions .danger{border-color:#ef4444;background:#ef4444;color:#f5f7f8}@media(max-width:480px){.dialog{padding:24px 20px}.actions{flex-direction:column-reverse}.actions button{width:100%;min-height:48px}}
+.backdrop {
+  position: fixed;
+  z-index: 200;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--tz-space-5);
+  background: color-mix(in oklch, var(--tz-bg) 78%, transparent);
+}
+
+.dialog {
+  position: relative;
+  width: min(100%, 440px);
+  padding: var(--tz-space-6);
+  border: 1px solid var(--tz-border-default);
+  border-radius: var(--tz-radius-panel);
+  background: var(--tz-surface-1);
+  box-shadow: 0 24px 64px color-mix(in oklch, var(--tz-bg) 34%, transparent);
+}
+
+.dialog h2 {
+  margin: 0 0 var(--tz-space-2);
+  color: var(--tz-text-primary);
+  font: 700 var(--tz-text-lg)/1.25 var(--font-sora), sans-serif;
+}
+
+.dialog p {
+  margin: 0;
+  color: var(--tz-text-secondary);
+  font-size: var(--tz-text-sm);
+  line-height: 1.6;
+}
+
+.error {
+  margin-top: var(--tz-space-4);
+  padding: var(--tz-space-3);
+  border: 1px solid color-mix(in oklch, var(--tz-danger) 48%, var(--tz-border-default));
+  border-radius: var(--tz-radius-control);
+  background: color-mix(in oklch, var(--tz-danger) 12%, var(--tz-surface-1));
+  color: var(--tz-danger);
+  font-size: var(--tz-text-xs);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--tz-space-2);
+  margin-top: var(--tz-space-5);
+}
+
+.actions button {
+  min-width: 112px;
+  min-height: 44px;
+  padding: 0 var(--tz-space-4);
+  border: 1px solid var(--tz-border-default);
+  border-radius: var(--tz-radius-control);
+  background: transparent;
+  color: var(--tz-text-primary);
+  cursor: pointer;
+  font: 600 var(--tz-text-sm)/1.2 var(--font-inter), sans-serif;
+}
+
+.actions button:hover:not(:disabled) {
+  background: var(--tz-surface-2);
+}
+
+.actions button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.actions .danger {
+  border-color: var(--tz-danger);
+  background: color-mix(in oklch, var(--tz-danger) 10%, var(--tz-surface-1));
+  color: var(--tz-danger);
+}
+
+.actions .danger:hover:not(:disabled) {
+  background: color-mix(in oklch, var(--tz-danger) 18%, var(--tz-surface-1));
+}
+
+@media (max-width: 480px) {
+  .dialog {
+    padding: var(--tz-space-5) var(--tz-space-4);
+  }
+
+  .actions {
+    flex-direction: column-reverse;
+  }
+
+  .actions button {
+    width: 100%;
+  }
+}

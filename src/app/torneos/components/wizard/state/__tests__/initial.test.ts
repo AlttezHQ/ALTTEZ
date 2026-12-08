@@ -1,0 +1,66 @@
+import { describe, expect, it } from "vitest";
+import { createInitialState, mapInitialData, stateFromDraft, stateFromInitialData, stateWithoutDraft } from "../initial";
+
+const initial = {
+  categorias: [{ id: 9, nombre: "Sub-9", format: "grupos_playoffs", groupsCount: 3, groupLegs: 2, qualifyPerGroup: 1 }, { id: 11, nombre: "Sub-11", format: "eliminacion" }],
+  equipos: [
+    { id: "team-9", nombre: "Lobos", grupo: "Sub-9", delegado: "Ana", escudo: "wolf.png", jugadores: [{ id: 1 }] },
+    { id: "team-11", nombre: "Pumas", grupo: "Sub-11" },
+  ],
+};
+
+describe("wizard initial state", () => {
+  it("creates General for new tournaments but not when editing", () => {
+    expect(createInitialState().data.categorias).toEqual([{ id: "general", nombre: "General", teams: 0 }]);
+    expect(createInitialState({ ...initial, id: "torneo-existente" }).data.categorias).toHaveLength(2);
+    expect(createInitialState({ id: "torneo-existente", categorias: [] }).data.categorias).toEqual([]);
+  });
+
+  it("maps tournament categories, structures, and teams by category ID", () => {
+    const mapped = mapInitialData(initial);
+    expect(mapped.structures["9"]).toMatchObject({ format: "grupos_playoffs", groupsCount: 3, groupLegs: 2, qualifyPerGroup: 1 });
+    expect(mapped.teams["9"]).toEqual([{ id: "team-9", name: "Lobos", delegate: "Ana", logo: "wolf.png", color: null, players: 1, jugadores: [{ id: 1 }], estado: "activo" }]);
+    expect(mapped.teams["11"][0]).toMatchObject({ id: "team-11", name: "Pumas", players: 0, estado: "activo" });
+  });
+
+  it("builds edit state with mapped teams and the first active category", () => {
+    const result = stateFromInitialData({ ...initial, nombre: "Torneo" }, createInitialState());
+    expect(result.data.nombre).toBe("Torneo");
+    expect(result.teams["9"].map(team => team.name)).toEqual(["Lobos"]);
+    expect(result.catId).toBe(9);
+    expect(result.collapsedCats).toEqual({ "9": false, "11": true });
+    expect(result.isLoaded).toBe(true);
+  });
+
+  it("loads draft data, id step, sorted categories, and saved active category", () => {
+    const current = createInitialState();
+    const result = stateFromDraft({
+      step: "format",
+      data: { ...current.data, categorias: [{ id: "11", nombre: "Sub-11" }, { id: "9", nombre: "Sub-9" }] },
+      structures: { "9": { format: "liga" } },
+      teams: { "9": [{ id: "t1", name: "Lobos" }] },
+    }, current);
+    expect(result.step).toBe("format");
+    expect(result.data.categorias.map(category => category.nombre)).toEqual(["Sub-9", "Sub-11"]);
+    expect(result.catId).toBe("11");
+    expect(result.collapsedCats).toEqual({ "11": false, "9": true });
+    expect(result.isLoaded).toBe(true);
+  });
+
+  it("marks no-draft state loaded and activates its first category", () => {
+    const result = stateWithoutDraft(createInitialState({ categorias: [{ id: "a", nombre: "A" }, { id: "b", nombre: "B" }] }));
+    expect(result.catId).toBe("a");
+    expect(result.collapsedCats).toEqual({ a: false, b: true });
+    expect(result.isLoaded).toBe(true);
+  });
+
+  it("restores the default weekly schedule when a draft or a tournament has none", () => {
+    const current = createInitialState();
+    const fromDraft = stateFromDraft({ step: "schedule", data: { ...current.data, horarios: [] } }, current);
+    expect(fromDraft.data.horarios).toHaveLength(7);
+    expect(fromDraft.data.horarios.filter(day => day.activo).map(day => day.dia)).toEqual(["Sábado", "Domingo"]);
+
+    const fromTournament = stateFromInitialData({ id: "t1", nombre: "Copa", horarios: [] }, createInitialState());
+    expect(fromTournament.data.horarios).toHaveLength(7);
+  });
+});

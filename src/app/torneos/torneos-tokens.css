@@ -1,0 +1,134 @@
+/* GENERADO por scripts/generate-torneos-tokens.mjs desde torneos-tokens.json. No editar a mano. */
+
+/* Oscuro es el valor por defecto: sin atributo, las variables --tz-* existen igual. */
+:root,
+:root[data-tz-theme="dark"] {
+  --tz-bg: oklch(0.180 0.006 75);
+  --tz-surface-1: oklch(0.215 0.007 75);
+  --tz-surface-2: oklch(0.255 0.008 75);
+  --tz-surface-inset: oklch(0.150 0.005 75);
+  --tz-border-subtle: oklch(0.300 0.008 75);
+  --tz-border-default: oklch(0.520 0.010 75);
+  --tz-border-strong: oklch(0.620 0.012 75);
+  --tz-text-primary: oklch(0.965 0.004 85);
+  --tz-text-secondary: oklch(0.780 0.010 80);
+  --tz-text-tertiary: oklch(0.700 0.010 80);
+  --tz-action: oklch(0.520 0.085 245);
+  --tz-action-hover: oklch(0.545 0.090 245);
+  --tz-action-active: oklch(0.490 0.085 245);
+  --tz-action-text: oklch(0.760 0.095 245);
+  --tz-on-action: oklch(0.985 0.003 85);
+  --tz-signature: oklch(0.700 0.115 60);
+  --tz-focus: oklch(0.780 0.090 245);
+  --tz-success: oklch(0.780 0.150 150);
+  --tz-warning: oklch(0.830 0.150 85);
+  --tz-danger: oklch(0.740 0.150 25);
+  --tz-info: oklch(0.760 0.095 245);
+  --tz-space-1: 4px;
+  --tz-space-2: 8px;
+  --tz-space-3: 12px;
+  --tz-space-4: 16px;
+  --tz-space-5: 24px;
+  --tz-space-6: 32px;
+  --tz-space-7: 48px;
+  --tz-space-8: 64px;
+  --tz-radius-control: 8px;
+  --tz-radius-panel: 12px;
+  --tz-radius-pill: 999px;
+  --tz-control-height: 44px;
+  --tz-text-xs: 0.75rem;
+  --tz-text-sm: 0.875rem;
+  --tz-text-md: 1rem;
+  --tz-text-lg: 1.25rem;
+  --tz-text-xl: 1.5rem;
+  --tz-text-2xl: 2rem;
+  --tz-motion-fast: 150ms;
+  --tz-motion-base: 200ms;
+  --tz-motion-slow: 250ms;
+  --tz-motion-ease: cubic-bezier(0.25, 1, 0.5, 1);
+  --tz-graphite: var(--tz-bg);
+  --tz-ivory: var(--tz-text-primary);
+  --tz-blue: var(--tz-action);
+  --tz-blue-hover: var(--tz-action-hover);
+  --tz-blue-active: var(--tz-action-active);
+  --tz-copper: var(--tz-signature);
+}
+
+:root[data-tz-theme="light"] {
+  --tz-bg: oklch(0.965 0.006 85);
+  --tz-surface-1: oklch(0.988 0.004 85);
+  --tz-surface-2: oklch(0.945 0.007 85);
+  --tz-surface-inset: oklch(0.930 0.008 85);
+  --tz-border-subtle: oklch(0.900 0.008 85);
+  --tz-border-default: oklch(0.600 0.010 75);
+  --tz-border-strong: oklch(0.500 0.012 75);
+  --tz-text-primary: oklch(0.220 0.010 70);
+  --tz-text-secondary: oklch(0.420 0.012 70);
+  --tz-text-tertiary: oklch(0.500 0.012 70);
+  --tz-action: oklch(0.470 0.100 245);
+  --tz-action-hover: oklch(0.420 0.100 245);
+  --tz-action-active: oklch(0.390 0.100 245);
+  --tz-action-text: oklch(0.440 0.100 245);
+  --tz-on-action: oklch(0.985 0.003 85);
+  --tz-signature: oklch(0.520 0.115 55);
+  --tz-focus: oklch(0.470 0.100 245);
+  --tz-success: oklch(0.450 0.120 150);
+  --tz-warning: oklch(0.470 0.110 75);
+  --tz-danger: oklch(0.500 0.170 27);
+  --tz-info: oklch(0.440 0.100 245);
+  --tz-space-1: 4px;
+  --tz-space-2: 8px;
+  --tz-space-3: 12px;
+  --tz-space-4: 16px;
+  --tz-space-5: 24px;
+  --tz-space-6: 32px;
+  --tz-space-7: 48px;
+  --tz-space-8: 64px;
+  --tz-radius-control: 8px;
+  --tz-radius-panel: 12px;
+  --tz-radius-pill: 999px;
+  --tz-control-height: 44px;
+  --tz-text-xs: 0.75rem;
+  --tz-text-sm: 0.875rem;
+  --tz-text-md: 1rem;
+  --tz-text-lg: 1.25rem;
+  --tz-text-xl: 1.5rem;
+  --tz-text-2xl: 2rem;
+  --tz-motion-fast: 150ms;
+  --tz-motion-base: 200ms;
+  --tz-motion-slow: 250ms;
+  --tz-motion-ease: cubic-bezier(0.25, 1, 0.5, 1);
+  --tz-graphite: var(--tz-bg);
+  --tz-ivory: var(--tz-text-primary);
+  --tz-blue: var(--tz-action);
+  --tz-blue-hover: var(--tz-action-hover);
+  --tz-blue-active: var(--tz-action-active);
+  --tz-copper: var(--tz-signature);
+}
+
+/* Fuentes sobre body: ahí viven las variables de next/font. Los portales de Radix cuelgan de body. */
+body {
+  --tz-font-heading: var(--font-sora), var(--font-inter), system-ui, sans-serif;
+  --tz-font-ui: var(--font-inter), system-ui, sans-serif;
+  --tz-font-mono: var(--font-mono), ui-monospace, monospace;
+}
+
+/* color-scheme solo se fija mientras Torneos está activo, para no alterar otros módulos. */
+:root[data-tz-theme="dark"] { color-scheme: dark; }
+:root[data-tz-theme="light"] { color-scheme: light; }
+
+/* El puente hacia --color-* solo existe mientras Torneos está activo (data-tz-theme),
+   para no cambiar el color de los demás módulos de la aplicación. */
+:root[data-tz-theme] {
+  --color-bg: var(--tz-bg);
+  --color-bg-panel: var(--tz-surface-1);
+  --color-bg-elevated: var(--tz-surface-2);
+  --color-surface: var(--tz-surface-1);
+  --color-text: var(--tz-text-primary);
+  --color-text-muted: var(--tz-text-secondary);
+  --color-text-hint: var(--tz-text-tertiary);
+  --color-border: var(--tz-border-subtle);
+  --color-border-hi: var(--tz-border-default);
+  --color-bronce: var(--tz-action);
+  --color-bronce-dim: color-mix(in oklch, var(--tz-action) 14%, transparent);
+}

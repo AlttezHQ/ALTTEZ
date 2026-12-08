@@ -1,74 +1,71 @@
 .sidebar {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+  min-width: 0;
 }
 
-.card {
-  background: var(--color-surface, #181b2a);
-  border-radius: 16px;
-  border: 1px solid var(--color-border, #22273f);
-  padding: 24px;
-  box-shadow: 0 10px 28px rgba(23, 26, 28, 0.07);
-}
-
-.header {
+.heading {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 20px;
-}
-
-.header h4 {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 800;
-}
-
-.stat {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 16px;
-  background: var(--color-bg, #0f111a);
-  border-radius: 12px;
-  border: 1px solid var(--color-border, #22273f);
-  margin-bottom: 10px;
-}
-
-.statIcon {
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--icon-color) 15%, transparent);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid color-mix(in srgb, var(--icon-color) 20%, transparent);
-}
-
-.statValue {
-  font-size: 13px;
-  font-weight: 800;
-  color: var(--color-text, #f5f7fa);
-}
-
-.statLabel {
-  font-size: 10px;
+  gap: var(--tz-space-2);
+  margin: 0 0 var(--tz-space-4);
+  font-size: var(--tz-text-md);
   font-weight: 600;
-  color: var(--color-text-muted, #9eacbf);
-  letter-spacing: 0.02em;
+}
+
+.heading svg {
+  width: 18px;
+  height: 18px;
+  color: var(--tz-action-text);
+}
+
+.stats {
+  display: grid;
+  gap: var(--tz-space-3);
+  margin: 0;
+}
+
+.stats > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tz-space-3);
+  padding-bottom: var(--tz-space-2);
+  border-bottom: 1px solid var(--tz-border-subtle);
+}
+
+.stats dt {
+  display: flex;
+  align-items: center;
+  gap: var(--tz-space-2);
+  color: var(--tz-text-secondary);
+  font-size: var(--tz-text-sm);
+}
+
+.stats dt svg {
+  width: 16px;
+  height: 16px;
+  color: var(--tz-text-tertiary);
+}
+
+.stats dd {
+  margin: 0;
+  color: var(--tz-text-primary);
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: var(--tz-text-lg);
+  font-variant-numeric: tabular-nums;
 }
 
 .note {
-  margin-top: 20px;
   display: flex;
-  gap: 10px;
   align-items: flex-start;
-  font-size: 11px;
-  color: var(--color-text-muted, #9eacbf);
+  gap: var(--tz-space-2);
+  margin: var(--tz-space-5) 0 0;
+  color: var(--tz-text-secondary);
+  font-size: var(--tz-text-xs);
   line-height: 1.5;
-  padding: 12px;
-  background: var(--color-bg, #0f111a);
-  border-radius: 12px;
+}
+
+.note svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
 }

@@ -1,0 +1,19 @@
+.tables {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: var(--tz-space-6);
+  margin-top: var(--tz-space-5);
+}
+
+.tables > section,
+.tables > [role="region"] {
+  min-width: 0;
+}
+
+.groupHeading {
+  margin: 0 0 var(--tz-space-3);
+  color: var(--tz-text-primary);
+  font-size: var(--tz-text-md);
+  font-weight: 700;
+}

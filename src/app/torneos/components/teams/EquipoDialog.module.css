@@ -1,0 +1,49 @@
+.logoRow,
+.fieldPair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--tz-space-4);
+  align-items: center;
+}
+
+.logoCopy {
+  min-width: 0;
+}
+
+.logoKicker {
+  display: block;
+  margin-bottom: var(--tz-space-2);
+  color: var(--tz-text-secondary);
+  font-size: var(--tz-text-xs);
+  font-weight: 600;
+}
+
+.logoPreview {
+  width: 64px;
+  height: 64px;
+  border: 1px solid var(--tz-border-subtle);
+  border-radius: var(--tz-radius-control);
+  display: grid;
+  place-items: center;
+  color: var(--tz-action-text);
+  font-size: var(--tz-text-lg);
+  font-weight: 700;
+  overflow: hidden;
+}
+
+.logoPreview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (max-width: 639px) {
+  .logoRow,
+  .fieldPair {
+    grid-template-columns: 1fr;
+  }
+
+  .footer {
+    padding-bottom: calc(var(--tz-space-4) + var(--tz-space-7));
+  }
+}

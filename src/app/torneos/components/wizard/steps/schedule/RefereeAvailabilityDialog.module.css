@@ -1,0 +1,5 @@
+.content { display: grid; gap: var(--tz-space-4); }
+.slots { display: grid; gap: var(--tz-space-3); }
+.slot { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; gap: var(--tz-space-2); margin: 0; padding: var(--tz-space-3); border: 1px solid var(--tz-border-subtle); border-radius: var(--tz-radius-control); }
+.slot legend { padding: 0 var(--tz-space-1); font-weight: 600; }
+@media (max-width: 520px) { .slot { grid-template-columns: 1fr 1fr; } }
