@@ -2,8 +2,10 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LiveSummary } from "../../chrome/LiveSummary";
+import { evaluateAdvance } from "../../state/advance";
 import { estimateFor, fixturesFor, summarize } from "../../state/derived";
-import { createInitialState } from "../../state/initial";
+import { createInitialState, stateFromInitialData } from "../../state/initial";
+import { wizardReducer } from "../../state/reducer";
 import type { CategoryStructure, WizardState } from "../../state/types";
 import FormatStep from "../../steps/FormatStep";
 
@@ -74,5 +76,30 @@ describe("one estimate for the format cards, the line under them and the summary
 
     expect(line).toEqual(card);
     expect(summary).toEqual(card);
+  });
+
+  it("a saved eight-team league keeps the league card selected after advancing without touching it", () => {
+    const saved = stateFromInitialData({
+      categorias: [{ id: "general", nombre: "General", format: "liguilla" }],
+      equipos: Array.from({ length: 8 }, (_, index) => ({ id: `t${index}`, nombre: `Equipo ${index}`, grupo: "General" })),
+    }, createInitialState());
+    saved.catId = "general";
+    saved.step = "format";
+    const selectedCard = (state: WizardState) =>
+      render(state).format.match(/aria-checked="true"[^>]*>(.*?)<\/button>/)?.[1]?.replace(/<[^>]+>/g, "");
+
+    const before = selectedCard(saved);
+    const advanced = evaluateAdvance(saved).actions.reduce(wizardReducer, saved);
+
+    expect(before).toContain("Todos contra todos");
+    expect(selectedCard(advanced)).toBe(before);
+    expect(advanced.structures.general.format).toBe("liguilla");
+  });
+
+  it("a hand-added liguilla shows the league legs control, not the knockout one", () => {
+    const { format } = render(makeState(8, { format: "liguilla", vueltas: 1, faseFinal: "final", status: "configured" }));
+
+    expect(format).toContain('aria-label="Vueltas"');
+    expect(format).not.toContain("Partidos por eliminatoria");
   });
 });
