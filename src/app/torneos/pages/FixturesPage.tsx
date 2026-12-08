@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { BarChart2, List, Trophy } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import { List, Trophy } from "lucide-react";
 import { useTorneosStore } from "../store/useTorneosStore";
 import { generarFixture } from "../utils/fixturesEngine";
 import { generateGroups, generateRoundRobinFixtures } from "../utils/competitionEngine";
@@ -10,19 +10,25 @@ import AlttezLoader from "../components/shared/AlttezLoader";
 import { showToast } from "../../../shared/ui/Toast";
 import FixturesHeader from "../components/fixtures/FixturesHeader";
 import FixtureFiltersBar from "../components/fixtures/FixtureFiltersBar";
-import FixtureDateGroup from "../components/fixtures/FixtureDateGroup";
-import FixtureStatsRail from "../components/fixtures/FixtureStatsRail";
+import FixtureMatchList from "../components/fixtures/FixtureMatchList";
+import FixtureSidePanels from "../components/fixtures/FixtureSidePanels";
 import SchedulingPanel from "../components/fixtures/SchedulingPanel";
 import StandingsPanel from "../components/fixtures/StandingsPanel";
-import GenerateFixtureModal from "../components/fixtures/GenerateFixtureModal";
+import FixtureGenerationFlow from "../components/fixtures/FixtureGenerationFlow";
 import ResultModal from "../components/fixtures/ResultModal";
 import MatchDetailsModal from "../components/fixtures/MatchDetailsModal";
 import PageContainer from "../components/page/PageContainer";
 import PageHeader from "../components/page/PageHeader";
-import { Button, Dialog, DialogFooter } from "../ui";
+import { Button } from "../ui";
 import styles from "../components/fixtures/Fixtures.module.css";
+import { isFixtureEntity, isFixtureMatch, type FixtureMatch, type FixtureTeam } from "../components/fixtures/fixtureTypes";
+import type { FixtureSettings } from "../components/fixtures/GenerateFixtureModal";
 
-const ESTADO_CFG = {
+type FixturesPageProps = { torneoId?: string | string[] | null; onGoTorneos?: () => void };
+type FixturePageEntity = Record<string, unknown> & { id: string };
+type SchedulingConfig = { diasDisponibles?: number[]; horaInicio?: string; horaFin?: string };
+type ScheduleReport = { total?: number; scheduled?: number; unscheduled?: number; unscheduledMatches?: FixturePageEntity[] } | null;
+const ESTADO_CFG: Record<string, { label: string; color: string; dot: string }> = {
   programado: { label: "Programado", color: "var(--tz-success)", dot: "var(--tz-success)" },
   propuesto: { label: "Propuesto", color: "var(--tz-text-tertiary)", dot: "var(--tz-text-tertiary)" },
   aplazado: { label: "Aplazado", color: "var(--tz-warning)", dot: "var(--tz-warning)" },
@@ -31,14 +37,22 @@ const ESTADO_CFG = {
   pendiente: { label: "Pendiente", color: "var(--tz-text-secondary)", dot: "var(--tz-text-secondary)" },
 };
 
-export default function FixturesPage({ torneoId, onGoTorneos }) {
-  const torneoActivoId = torneoId;
-  const allTorneos = useTorneosStore((state) => state.torneos);
-  const allEquipos = useTorneosStore((state) => state.equipos);
-  const allPartidos = useTorneosStore((state) => state.partidos);
-  const allSedes = useTorneosStore((state) => state.sedes);
-  const allArbitros = useTorneosStore((state) => state.arbitros);
-  const allCategorias = useTorneosStore((state) => state.categorias);
+function isSchedulingConfig(value: unknown): value is SchedulingConfig {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  if ("diasDisponibles" in value && (!Array.isArray(value.diasDisponibles) || !value.diasDisponibles.every((day) => typeof day === "number"))) return false;
+  if ("horaInicio" in value && typeof value.horaInicio !== "string") return false;
+  if ("horaFin" in value && typeof value.horaFin !== "string") return false;
+  return true;
+}
+
+export default function FixturesPage({ torneoId, onGoTorneos }: FixturesPageProps) {
+  const torneoActivoId = Array.isArray(torneoId) ? torneoId[0] : torneoId;
+  const allTorneos: FixturePageEntity[] = useTorneosStore((state) => state.torneos);
+  const allEquipos: FixtureTeam[] = useTorneosStore((state) => state.equipos);
+  const allPartidos: FixtureMatch[] = useTorneosStore((state) => state.partidos);
+  const allSedes: FixturePageEntity[] = useTorneosStore((state) => state.sedes);
+  const allArbitros: FixturePageEntity[] = useTorneosStore((state) => state.arbitros);
+  const allCategorias: FixturePageEntity[] = useTorneosStore((state) => state.categorias);
 
   const setPartidos = useTorneosStore((state) => state.setPartidos);
   const registrarResultado = useTorneosStore((state) => state.registrarResultado);
@@ -54,22 +68,37 @@ export default function FixturesPage({ torneoId, onGoTorneos }) {
   const getCompetitionConfig = useTorneosStore((state) => state.getCompetitionConfig);
 
   const [tab, setTab] = useState("fixture");
-  const [selectedCategory, setSelectedCategory] = useState(null);
-  const [modalPartido, setModalPartido] = useState(null);
-  const [selectedMatch, setSelectedMatch] = useState(null);
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [modalPartido, setModalPartido] = useState<FixtureMatch | null>(null);
+  const [selectedMatch, setSelectedMatch] = useState<FixtureMatch | null>(null);
   const [showGenModal, setShowGenModal] = useState(false);
   const [showReplaceConfirm, setShowReplaceConfirm] = useState(false);
-  const [scheduleReport, setScheduleReport] = useState(null);
+  const [scheduleReport, setScheduleReport] = useState<ScheduleReport>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [newSede, setNewSede] = useState({ nombre: "" });
   const [newArbitro, setNewArbitro] = useState({ nombre: "" });
   const [schedRound, setSchedRound] = useState(1);
   const [schedFrom, setSchedFrom] = useState("");
   const [schedTo, setSchedTo] = useState("");
-  const [expandedDates, setExpandedDates] = useState({});
+  const [expandedDates, setExpandedDates] = useState<Record<string, boolean>>({});
   const [filterJornada, setFilterJornada] = useState("Todas las jornadas");
   const [filterQuery, setFilterQuery] = useState("");
   const [filterEstado, setFilterEstado] = useState("Todos los estados");
+  const dialogOpener = useRef<HTMLElement | null>(null);
+  const restoreDialogOpener = () => {
+    const opener = dialogOpener.current;
+    window.requestAnimationFrame(() => {
+      if (opener?.isConnected) opener.focus();
+    });
+  };
+  const closeResultModal = () => {
+    setModalPartido(null);
+    restoreDialogOpener();
+  };
+  const closeMatchDetailsModal = () => {
+    setSelectedMatch(null);
+    restoreDialogOpener();
+  };
 
   const viewModel = useMemo(
     () =>
@@ -134,13 +163,18 @@ export default function FixturesPage({ torneoId, onGoTorneos }) {
     referees,
   } = viewModel.raw;
 
-  const cfg = tournament?.schedulingConfig ?? {
-    diasDisponibles: [6, 0],
-    horaInicio: "10:00",
-    horaFin: "22:00",
-  };
+  const schedulingConfig = isSchedulingConfig(tournament?.schedulingConfig)
+    ? tournament.schedulingConfig
+    : { diasDisponibles: [6, 0], horaInicio: "10:00", horaFin: "22:00" };
+  const tournamentCategories = Array.isArray(tournament?.categorias)
+    ? tournament.categorias.filter(isFixtureEntity)
+    : [];
 
-  const handleConfirmGenerar = async (fechaInicio, fechaFin, fixtureOptions = {}) => {
+  const handleConfirmGenerar = async (
+    fechaInicio: string,
+    fechaFin: string,
+    fixtureOptions: Partial<FixtureSettings> = {},
+  ) => {
     if (!fechaFin) {
       showToast("Debes especificar la fecha de fin", "error");
       return;
@@ -156,15 +190,17 @@ export default function FixturesPage({ torneoId, onGoTorneos }) {
     try {
       await actualizarTorneo(torneoActivoId, { fechaInicio, fechaFin });
 
-      const baseCatConfig =
-        activeCategoryConfig ?? tournament?.categorias?.find((item) => item.nombre === activeCategory);
-      const catConfig = baseCatConfig ? { ...baseCatConfig, ...fixtureOptions } : null;
+      const baseCatConfig: FixturePageEntity | undefined =
+        (isFixtureEntity(activeCategoryConfig) ? activeCategoryConfig : undefined) ??
+        tournamentCategories.find((item) => item.nombre === activeCategory);
+      const catConfig: (FixturePageEntity & Partial<FixtureSettings> & { format?: string | null; fases?: string | null; vueltas?: unknown }) | null =
+        baseCatConfig ? { ...baseCatConfig, ...fixtureOptions } : null;
 
       if (baseCatConfig?.id && Object.keys(fixtureOptions).length > 0) {
         await actualizarCategoria(baseCatConfig.id, fixtureOptions);
       }
 
-      const tempTorneo = { ...tournament, fechaInicio, fechaFin };
+      const tempTorneo: Record<string, unknown> = { ...tournament, fechaInicio, fechaFin };
       if (catConfig) {
         tempTorneo.formato = catConfig.format;
         tempTorneo.fases = catConfig.fases;
@@ -190,16 +226,16 @@ export default function FixturesPage({ torneoId, onGoTorneos }) {
           return;
         }
 
-        const updatedTeams = [];
-        groupsMap.forEach(({ label: group, teams }) => {
-          teams.forEach((team) => {
-            updatedTeams.push({ ...team, grupo: group });
+        const updatedTeams: FixtureTeam[] = [];
+        groupsMap.forEach((group: { label: string; teams: FixtureTeam[] }) => {
+          group.teams.forEach((team: FixtureTeam) => {
+            updatedTeams.push({ ...team, grupo: group.label });
           });
         });
         await actualizarEquiposBatch(torneoActivoId, updatedTeams);
 
         const newMatches = generateRoundRobinFixtures(groupsMap, config);
-        const mappedMatches = newMatches.map((match) => ({
+        const mappedMatches = newMatches.map((match: FixtureMatch) => ({
           ...match,
           torneoId: torneoActivoId,
           categoriaId: catConfig.id,
@@ -222,14 +258,14 @@ export default function FixturesPage({ torneoId, onGoTorneos }) {
             matchCount: mappedMatches.length,
             groups: groupsMap.map((group) => ({
               label: group.label,
-              teamIds: group.teams.map((team) => team.id),
+              teamIds: group.teams.map((team: FixtureTeam) => team.id),
             })),
           },
         });
         showToast(`Grupos y fixture de ${activeCategory} generados con éxito`, "success");
       } else {
         const generatedMatches = generarFixture(tempTorneo, categoryTeams);
-        const mappedMatches = generatedMatches.map((match) => ({
+        const mappedMatches = generatedMatches.map((match: FixtureMatch) => ({
           ...match,
           torneoId: torneoActivoId,
           categoriaId: catConfig?.id ?? match.categoriaId ?? null,
@@ -295,15 +331,16 @@ export default function FixturesPage({ torneoId, onGoTorneos }) {
       return;
     }
 
-    const diasOk = cfg.diasDisponibles ?? [6, 0];
-    const horaInicio = cfg.horaInicio || "10:00";
+    const diasOk = schedulingConfig.diasDisponibles ?? [6, 0];
+    const horaInicio = schedulingConfig.horaInicio || "10:00";
     const intervaloMin = 90;
     let currentDate = new Date(`${schedFrom}T${horaInicio}`);
 
     const scheduled = roundMatches.map((match, index) => {
       while (!diasOk.includes(currentDate.getDay())) {
         currentDate.setDate(currentDate.getDate() + 1);
-        currentDate.setHours(...horaInicio.split(":").map(Number), 0);
+        const [hour, minute] = horaInicio.split(":").map(Number);
+        currentDate.setHours(hour, minute, 0);
       }
 
       const tzOffset = currentDate.getTimezoneOffset() * 60000;
@@ -319,6 +356,7 @@ export default function FixturesPage({ torneoId, onGoTorneos }) {
 
       return {
         ...match,
+        id: String(match.id),
         fechaHora,
         sedeId,
         arbitroId,
@@ -372,31 +410,41 @@ export default function FixturesPage({ torneoId, onGoTorneos }) {
   };
 
   const selectedMatchDetails = selectedMatch
-    ? {
-        match: selectedMatch,
-        local: allEquipos.find((team) => team.id === selectedMatch.equipoLocalId)?.nombre ?? "TBD",
-        visita: allEquipos.find((team) => team.id === selectedMatch.equipoVisitaId)?.nombre ?? "TBD",
-        venue: venues.find((venue) => venue.id === selectedMatch.sedeId)?.nombre ?? "",
-        referee: referees.find((referee) => referee.id === selectedMatch.arbitroId)?.nombre ?? "",
-        hour: selectedMatch.fechaHora
-          ? new Date(selectedMatch.fechaHora).toLocaleTimeString("es-CO", {
-              hour: "2-digit",
-              minute: "2-digit",
-            })
-          : "",
-        state: ESTADO_CFG[selectedMatch.estado] ?? ESTADO_CFG.pendiente,
-      }
+    ? (() => {
+        const venue = venues.find((item) => item.id === selectedMatch.sedeId)?.nombre;
+        const referee = referees.find((item) => item.id === selectedMatch.arbitroId)?.nombre;
+        return {
+          match: selectedMatch,
+          local: allEquipos.find((team) => team.id === selectedMatch.equipoLocalId)?.nombre ?? "TBD",
+          visita: allEquipos.find((team) => team.id === selectedMatch.equipoVisitaId)?.nombre ?? "TBD",
+          venue: typeof venue === "string" ? venue : "",
+          referee: typeof referee === "string" ? referee : "",
+          hour: selectedMatch.fechaHora
+            ? new Date(selectedMatch.fechaHora).toLocaleTimeString("es-CO", {
+                hour: "2-digit",
+                minute: "2-digit",
+              })
+            : "",
+          state: ESTADO_CFG[selectedMatch.estado ?? "pendiente"] ?? ESTADO_CFG.pendiente,
+        };
+      })()
     : null;
 
   return (
     <PageContainer as="section" aria-labelledby="fixtures-title">
-      <PageHeader titleId="fixtures-title" title="Gestión de Torneo" eyebrow="Partidos" />
-      <FixturesHeader
-        categories={viewModel.categories}
-        activeCategory={viewModel.activeCategory}
-        activeTab={tab}
-        onCategoryChange={setSelectedCategory}
-        onTabChange={setTab}
+      <PageHeader
+        titleId="fixtures-title"
+        title="Gestión de partidos"
+        eyebrow="Partidos"
+        actions={
+          <FixturesHeader
+            categories={viewModel.categories}
+            activeCategory={viewModel.activeCategory}
+            activeTab={tab}
+            onCategoryChange={setSelectedCategory}
+            onTabChange={setTab}
+          />
+        }
       />
 
       <div className={styles.columns}>
@@ -418,25 +466,21 @@ export default function FixturesPage({ torneoId, onGoTorneos }) {
                   onStateChange={setFilterEstado}
                   onRegenerate={handleGenerar}
                 />
-                <div className={styles.list}>
-                  {viewModel.fixtureTab.groups.length === 0 ? (
-                    <p className={styles.empty}>No hay partidos que coincidan con esos filtros.</p>
-                  ) : (
-                    viewModel.fixtureTab.groups.map((group) => (
-                      <FixtureDateGroup
-                        key={group.key}
-                        group={group}
-                        onToggle={(key) =>
-                          setExpandedDates((current) => ({
-                            ...current,
-                            [key]: !(current[key] ?? false),
-                          }))
-                        }
-                        onOpenMatch={setModalPartido}
-                      />
-                    ))
-                  )}
-                </div>
+                <FixtureMatchList
+                  groups={viewModel.fixtureTab.groups}
+                  onToggle={(key) =>
+                    setExpandedDates((current) => ({
+                      ...current,
+                      [key]: !(current[key] ?? false),
+                    }))
+                  }
+                  onOpenMatch={(match: unknown, opener: HTMLElement) => {
+                    if (isFixtureMatch(match)) {
+                      dialogOpener.current = opener;
+                      setModalPartido(match);
+                    }
+                  }}
+                />
               </>
             )
           )}
@@ -466,7 +510,12 @@ export default function FixturesPage({ torneoId, onGoTorneos }) {
               onRoundChange={setSchedRound}
               onFromChange={setSchedFrom}
               onToChange={setSchedTo}
-              onOpenMatch={setSelectedMatch}
+              onOpenMatch={(match, opener) => {
+                if (isFixtureMatch(match)) {
+                  dialogOpener.current = opener;
+                  setSelectedMatch(match);
+                }
+              }}
               onCloseMatch={() => setSelectedMatch(null)}
               onAddVenue={() => {
                 if (newSede.nombre) {
@@ -490,37 +539,14 @@ export default function FixturesPage({ torneoId, onGoTorneos }) {
         </section>
 
         {tab !== "programacion" && (
-          <aside className={styles.sideColumn} aria-label="Resumen y tabla rápida">
-            {tab === "fixture" && (
-              <FixtureStatsRail
-                stats={viewModel.fixtureTab.stats}
-                upcomingMatches={viewModel.fixtureTab.upcomingMatches}
-                onGoScheduling={() => setTab("programacion")}
-              />
-            )}
-            <section className={styles.panel} aria-labelledby="quick-standings-title">
-              <h2 className={styles.sectionHeading} id="quick-standings-title">
-                <BarChart2 aria-hidden="true" size={18} />
-                Tabla rápida
-              </h2>
-              {viewModel.standingsTab.rows.slice(0, 4).map((row, index) => (
-                <div className={styles.standingRow} key={row.equipoId}>
-                  <div className={styles.standingTeam}>
-                    <strong title={row.nombre}>{index + 1}. {row.nombre}</strong>
-                    <span className={styles.standingMeta}>PJ {row.pj} · DG {row.dg > 0 ? `+${row.dg}` : row.dg}</span>
-                  </div>
-                  <strong className={styles.result}>{row.pts}</strong>
-                </div>
-              ))}
-              <Button
-                variant="secondary"
-                className={styles.actionButton}
-                onClick={() => setTab("tabla")}
-              >
-                Ver tabla completa
-              </Button>
-            </section>
-          </aside>
+          <FixtureSidePanels
+            showStats={tab === "fixture"}
+            stats={viewModel.fixtureTab.stats}
+            upcomingMatches={viewModel.fixtureTab.upcomingMatches}
+            standings={viewModel.standingsTab.rows}
+            onGoScheduling={() => setTab("programacion")}
+            onOpenStandings={() => setTab("tabla")}
+          />
         )}
       </div>
 
@@ -530,44 +556,28 @@ export default function FixturesPage({ torneoId, onGoTorneos }) {
           equipos={allEquipos}
           onSave={async (gl, gv, eventos) => {
             await registrarResultado(modalPartido.id, gl, gv, eventos);
-            setModalPartido(null);
+            closeResultModal();
           }}
-          onClose={() => setModalPartido(null)}
+          onClose={closeResultModal}
         />
       )}
-      {showGenModal && (
-        <GenerateFixtureModal
-          torneo={tournament}
-          category={activeCategory}
-          categoryConfig={activeCategoryConfig}
-          equipos={categoryTeams}
-          existingMatches={categoryMatches.length}
-          onConfirm={handleConfirmGenerar}
-          onClose={() => setShowGenModal(false)}
-        />
-      )}
-      {showReplaceConfirm && (
-        <Dialog
-          open
-          onOpenChange={(open) => {
-            if (!open) setShowReplaceConfirm(false);
-          }}
-          title="Regenerar fixture"
-          description={`Se reemplazarán ${categoryMatches.length} partidos existentes de ${activeCategory}. Esta acción solo está permitida porque no hay partidos finalizados.`}
-        >
-          <DialogFooter className={styles.dialogFooter}>
-            <Button variant="secondary" onClick={() => setShowReplaceConfirm(false)}>Cancelar</Button>
-            <Button
-              onClick={() => {
-                setShowReplaceConfirm(false);
-                setShowGenModal(true);
-              }}
-            >
-              Continuar
-            </Button>
-          </DialogFooter>
-        </Dialog>
-      )}
+      <FixtureGenerationFlow
+        showGenerate={showGenModal}
+        showReplaceConfirm={showReplaceConfirm}
+        tournamentStartDate={typeof tournament?.fechaInicio === "string" ? tournament.fechaInicio : ""}
+        tournamentEndDate={typeof tournament?.fechaFin === "string" ? tournament.fechaFin : ""}
+        category={activeCategory ?? ""}
+        categoryConfig={activeCategoryConfig}
+        teamCount={categoryTeams.length}
+        matchCount={categoryMatches.length}
+        onConfirm={handleConfirmGenerar}
+        onCloseGenerate={() => setShowGenModal(false)}
+        onCloseReplace={() => setShowReplaceConfirm(false)}
+        onContinue={() => {
+          setShowReplaceConfirm(false);
+          setShowGenModal(true);
+        }}
+      />
       {selectedMatchDetails && (
         <MatchDetailsModal
           match={selectedMatchDetails.match}
@@ -577,7 +587,7 @@ export default function FixturesPage({ torneoId, onGoTorneos }) {
           referee={selectedMatchDetails.referee}
           hour={selectedMatchDetails.hour}
           state={selectedMatchDetails.state}
-          onClose={() => setSelectedMatch(null)}
+          onClose={closeMatchDetailsModal}
         />
       )}
       {isGenerating && <AlttezLoader fullScreen text="Generando Fixture..." />}

@@ -29,6 +29,14 @@ export default function FixtureDateGroup({ group, onToggle, onOpenMatch }) {
       {group.isExpanded && (
         <div className={styles.tableWrap}>
           <Table aria-label={`Partidos del ${group.label}`} className={styles.matchTable}>
+            <colgroup>
+              <col />
+              <col />
+              <col />
+              <col />
+              <col />
+              <col />
+            </colgroup>
             <TableHead>
               <TableRow>
                 <TableHeaderCell>Hora</TableHeaderCell>
@@ -46,11 +54,14 @@ export default function FixtureDateGroup({ group, onToggle, onOpenMatch }) {
                   className={styles.matchRow}
                   tabIndex={0}
                   aria-label={`Abrir partido ${match.localName} contra ${match.visitaName}`}
-                  onClick={() => onOpenMatch(match.raw)}
+                  onClick={(event) => {
+                    event.currentTarget.focus();
+                    onOpenMatch(match.raw, event.currentTarget);
+                  }}
                   onKeyDown={(event) => {
                     if (event.key === "Enter" || event.key === " ") {
                       event.preventDefault();
-                      onOpenMatch(match.raw);
+                      onOpenMatch(match.raw, event.currentTarget);
                     }
                   }}
                 >
