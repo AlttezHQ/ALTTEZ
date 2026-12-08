@@ -66,4 +66,9 @@ describe("wizard draft ownership", () => {
     await captureWizard(null).advance();
     expect(storage.getItem(DRAFT_KEY)).toBeNull();
   });
+
+  it("clears the creation draft when starting over", () => {
+    captureWizard(null).startOver();
+    expect(storage.getItem(DRAFT_KEY)).toBeNull();
+  });
 });

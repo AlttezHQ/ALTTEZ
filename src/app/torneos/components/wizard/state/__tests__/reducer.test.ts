@@ -137,4 +137,25 @@ describe("wizardReducer", () => {
     expect(state.step).toBe("done");
     expect(saved).not.toHaveProperty("created");
   });
+
+  it("reset returns a blank wizard after a creation and keeps the profile defaults", () => {
+    const filled = wizardReducer(
+      { ...createInitialState(), isLoaded: true, seasonTouched: true, teams: { general: [team("t1", "Lobos")] }, structures: { general: { format: "eliminacion" } } },
+      { type: "updateField", key: "nombre", value: "Copa" },
+    );
+    const done = wizardReducer(filled, { type: "createCompleted", created: { id: "torneo-1", slug: "copa-1", nombre: "Copa" } });
+
+    const next = wizardReducer(done, { type: "reset", profileDefaults: { organizador: "Liga Norte", sedePrincipal: "Estadio" } });
+
+    expect(next.step).toBe("basics");
+    expect(next.created).toBeNull();
+    expect(next.isLoaded).toBe(true);
+    expect(next.data.nombre).toBe("");
+    expect(next.data.organizador).toBe("Liga Norte");
+    expect(next.data.sedePrincipal).toBe("Estadio");
+    expect(next.teams).toEqual({});
+    expect(next.structures).toEqual({});
+    expect(next.seasonTouched).toBe(false);
+    expect(next.catId).toBe("general");
+  });
 });
