@@ -7,6 +7,11 @@ export function sortCategories(categories: WizardCategory[]): WizardCategory[] {
   return sorted.some((category, index) => category.id !== categories[index].id) ? sorted : categories;
 }
 
+/** Categorías nuevas creadas a mano en el asistente. */
+export function createCategories(names: string[]): WizardCategory[] {
+  return names.map(nombre => ({ id: Date.now() + Math.random(), nombre, teams: 0 }));
+}
+
 export function categoryIdFromName(name: string, suffix: string): string {
   return `${name.toLowerCase().replace(/[^a-z0-9]/g, "_")}_${suffix}`;
 }
