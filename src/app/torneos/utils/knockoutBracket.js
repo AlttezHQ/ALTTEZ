@@ -8,6 +8,33 @@ import { LEGACY_MATCH_STATUS, MATCH_STATUS, isMatchCompleted } from "../domain/f
 
 export const PHASE_ORDER = ["treintaidosavos", "octavos", "cuartos", "semis", "final"];
 
+/** Every phase a knockout match can carry, in the order the bracket is played. */
+export const KNOCKOUT_PHASES = [...PHASE_ORDER, "tercer_puesto"];
+
+const PHASE_LABELS = {
+  treintaidosavos: "Dieciseisavos de final",
+  octavos:         "Octavos de final",
+  cuartos:         "Cuartos de final",
+  semis:           "Semifinales",
+  final:           "Final",
+  tercer_puesto:   "Tercer puesto",
+};
+
+/**
+ * Las rondas con partidos, de la primera a la última. Es lo que muestra la
+ * página de fase final: cada fase del bracket generado aparece una vez.
+ * @returns {Array<{phase: string, label: string, matches: Array}>}
+ */
+export function knockoutRounds(matches) {
+  return KNOCKOUT_PHASES
+    .map(phase => ({
+      phase,
+      label: PHASE_LABELS[phase],
+      matches: matches.filter(match => match.fase === phase).sort((a, b) => a.orden - b.orden),
+    }))
+    .filter(round => round.matches.length > 0);
+}
+
 const ID  = () => crypto.randomUUID();
 const NOW = () => new Date().toISOString();
 

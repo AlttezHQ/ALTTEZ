@@ -107,34 +107,6 @@ function generarEliminacion(equipos, torneo) {
   });
 }
 
-// ── Brackets vacíos para playoffs ────────────────────────────────────────────
-
-function generarBracketsVacios(torneo, grupos) {
-  const clasificados = grupos.length * 2; // top 2 de cada grupo
-  const slots = nextPow2(clasificados);
-  const fases = fasesDesdeSlots(slots);
-  const partidos = [];
-  let orden = 1000; // offset para no colisionar con orden de grupos
-
-  for (let f = 0; f < fases.length; f++) {
-    const matchCount = slots / Math.pow(2, f + 1);
-    for (let i = 0; i < matchCount; i++) {
-      partidos.push({
-        id: ID(), torneoId: torneo.id,
-        fase: fases[f], ronda: f + 1, grupo: null,
-        equipoLocalId: null, equipoVisitaId: null,
-        golesLocal: null, golesVisita: null,
-        estado: LEGACY_MATCH_STATUS.PENDING,
-        status: MATCH_STATUS.DRAFT,
-        fechaHora: null, lugar: null,
-        orden: orden++,
-        createdAt: NOW(),
-      });
-    }
-  }
-  return partidos;
-}
-
 // ── Distribución en grupos ───────────────────────────────────────────────────
 
 export function distribuirEnGrupos(equipos, numGrupos) {
@@ -187,17 +159,4 @@ export function calcularPosiciones(partidos, equipos) {
   return Object.values(map)
     .map(p => ({ ...p, dg: p.gf - p.gc }))
     .sort((a, b) => b.pts - a.pts || b.dg - a.dg || b.gf - a.gf);
-}
-
-// ── Utils internos ────────────────────────────────────────────────────────────
-
-function nextPow2(n) {
-  let p = 1;
-  while (p < n) p *= 2;
-  return p;
-}
-
-function fasesDesdeSlots(slots) {
-  const map = { 2: ["final"], 4: ["semis", "final"], 8: ["cuartos", "semis", "final"], 16: ["octavos", "cuartos", "semis", "final"] };
-  return map[slots] ?? ["cuartos", "semis", "final"];
 }
