@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { evaluateAdvance } from "../advance";
+import { autoSchedule } from "../../../../utils/schedulingEngine";
 import { buildSchedulingConfig } from "../submit";
 import { createInitialState, mapInitialData, stateFromDraft, stateFromInitialData, stateWithoutDraft } from "../initial";
 
@@ -139,3 +140,40 @@ describe("the saved schedulingConfig owns the schedule of a reopened tournament"
   });
 });
 
+
+describe("a tournament created before schedulingConfig existed keeps the schedule the scheduler was using", () => {
+  const legacy = { id: "t1", nombre: "Copa", schedulingConfig: null, horarios: [], fechaInicio: "2027-03-06", fechaFin: "2027-03-21" };
+  const hydrated = [
+    ["createInitialState", () => createInitialState(legacy).data],
+    ["stateFromInitialData", () => stateFromInitialData(legacy, createInitialState(legacy)).data],
+  ] as const;
+
+  it.each(hydrated)("shows the built-in scheduler defaults through %s", (_, build) => {
+    const data = build();
+    expect(data.duracionPartido).toBe(90);
+    expect(data.margenEntrePartidos).toBe(0);
+    expect(data.horarios.filter(day => day.activo)).toEqual([
+      { dia: "Sábado", activo: true, inicio: "10:00", fin: "22:00" },
+      { dia: "Domingo", activo: true, inicio: "10:00", fin: "22:00" },
+    ]);
+  });
+
+  it("schedules at the same instants after a plain save as before it", () => {
+    const partidos = Array.from({ length: 12 }, (_, index) => ({ id: `m${index}`, ronda: 1, orden: index, equipoLocalId: `a${index}`, equipoVisitaId: `b${index}` }));
+    const run = (schedulingConfig: object | null) =>
+      autoSchedule({ partidos, sedes: [], arbitros: [], torneo: { fechaInicio: legacy.fechaInicio, fechaFin: legacy.fechaFin, schedulingConfig } }).map(patch => patch.fechaHora);
+
+    const saved = { descansoDias: 2, maxPartidosDia: 3, ...buildSchedulingConfig(hydrated[1][1]()) };
+    expect(run(saved)).toEqual(run(null));
+  });
+
+  it("still starts a new tournament from the wizard defaults", () => {
+    const { data } = createInitialState();
+    expect(data.duracionPartido).toBe(60);
+    expect(data.margenEntrePartidos).toBe(10);
+    expect(data.horarios.filter(day => day.activo)).toEqual([
+      { dia: "Sábado", activo: true, inicio: "08:00", fin: "18:00" },
+      { dia: "Domingo", activo: true, inicio: "08:00", fin: "18:00" },
+    ]);
+  });
+});
