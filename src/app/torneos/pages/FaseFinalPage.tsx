@@ -10,7 +10,7 @@ import MatchListItem from "../components/bracket/MatchListItem";
 import KnockoutResultDialog from "../components/bracket/KnockoutResultDialog";
 import { Badge, Button, EmptyState, Notice } from "../ui";
 import { useTorneosStore } from "../store/useTorneosStore";
-import { advanceKnockoutWinner, tieOf, tieWinner } from "../utils/knockoutBracket";
+import { advanceKnockoutWinner, knockoutRounds, tieOf, tieWinner } from "../utils/knockoutBracket";
 import styles from "./FaseFinalPage.module.css";
 
 type FaseFinalPageProps = {
@@ -19,14 +19,6 @@ type FaseFinalPageProps = {
 };
 
 type Category = { id: string; torneoId: string; format: string; nombre: string };
-type Phase = "octavos" | "cuartos" | "semis" | "final";
-const PHASES: Phase[] = ["octavos", "cuartos", "semis", "final"];
-const PHASE_LABELS: Record<Phase, string> = {
-  octavos: "Octavos de final",
-  cuartos: "Cuartos de final",
-  semis: "Semifinales",
-  final: "Final",
-};
 
 export default function FaseFinalPage({ torneoId, onGoTorneos }: FaseFinalPageProps) {
   const torneoActivoId = Array.isArray(torneoId) ? torneoId[0] : torneoId ?? null;
@@ -93,12 +85,7 @@ export default function FaseFinalPage({ torneoId, onGoTorneos }: FaseFinalPagePr
     );
   }
 
-  const matchesByPhase: Record<Phase, KnockoutMatch[]> = { octavos: [], cuartos: [], semis: [], final: [] };
-  partidos.forEach((match) => {
-    const phase = PHASES.find((candidate) => candidate === match.fase);
-    if (phase) matchesByPhase[phase].push(match);
-  });
-  const activePhases = PHASES.filter((phase) => matchesByPhase[phase].length > 0);
+  const rounds = knockoutRounds(partidos);
   const playableCount = partidos.filter((match) => match.estado !== "bye").length;
   const completedCount = partidos.filter((match) => match.estado === "finalizado").length;
 
@@ -156,22 +143,19 @@ export default function FaseFinalPage({ torneoId, onGoTorneos }: FaseFinalPagePr
       </Notice>
       <div className={styles.bracketRegion} role="region" aria-label="Llaves eliminatorias" tabIndex={0}>
         <div className={styles.rounds}>
-          {activePhases.map((phase) => {
-            const phaseMatches = [...matchesByPhase[phase]].sort((first, second) => first.orden - second.orden);
-            return (
-              <section className={styles.round} key={phase} aria-labelledby={`round-${phase}`}>
-                <div className={styles.roundHeading}>
-                  <h2 id={`round-${phase}`}>{PHASE_LABELS[phase]}</h2>
-                  <Badge tone="neutral">{phaseMatches.length} partidos</Badge>
-                </div>
-                <ul className={styles.matchList}>
-                  {phaseMatches.map((match) => (
-                    <MatchListItem key={match.id} match={match} teams={equipos} onRegisterResult={setResultMatch} />
-                  ))}
-                </ul>
-              </section>
-            );
-          })}
+          {rounds.map(({ phase, label, matches: phaseMatches }) => (
+            <section className={styles.round} key={phase} aria-labelledby={`round-${phase}`}>
+              <div className={styles.roundHeading}>
+                <h2 id={`round-${phase}`}>{label}</h2>
+                <Badge tone="neutral">{phaseMatches.length} partidos</Badge>
+              </div>
+              <ul className={styles.matchList}>
+                {phaseMatches.map((match: KnockoutMatch) => (
+                  <MatchListItem key={match.id} match={match} teams={equipos} onRegisterResult={setResultMatch} />
+                ))}
+              </ul>
+            </section>
+          ))}
         </div>
       </div>
       {resultMatch && (

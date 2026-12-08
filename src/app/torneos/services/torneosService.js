@@ -7,15 +7,13 @@
 import { isSupabaseReady, supabase } from "../../../shared/lib/supabase";
 import { isDemoMode } from "../../../shared/lib/demoMode";
 import { MATCH_STATUS, normalizeMatchStatus, toLegacyMatchStatus } from "../domain/fixtureState";
-import { PHASE_ORDER } from "../utils/knockoutBracket";
+import { KNOCKOUT_PHASES } from "../utils/knockoutBracket";
 
 const QUERY_TIMEOUT_MS = 12000;
 
-const KNOCKOUT_PHASES = new Set([...PHASE_ORDER, "tercer_puesto"]);
-
 /** Knockout matches stay knockout even when their stored source is the column default. */
 function sourceOfPhase(fase, stored) {
-  return KNOCKOUT_PHASES.has(fase) ? "knockout" : (stored ?? "group");
+  return KNOCKOUT_PHASES.includes(fase) ? "knockout" : (stored ?? "group");
 }
 
 // ── Torneos ───────────────────────────────────────────────────────────────────
