@@ -15,7 +15,7 @@ export default function TorneosMobileNav({ pathname, torneoId, onMore }: Props) 
     { id: "fixtures", label: "Partidos", icon: CalendarDays, href: torneoId ? `/torneos/${torneoId}/fixtures` : "/torneos/lista" },
     { id: "equipos", label: "Equipos", icon: Shirt, href: torneoId ? `/torneos/${torneoId}/equipos` : "/torneos/lista" },
   ];
-  const moreIsActive = !items.some(({ id }) => id === activeId);
+  const moreIsActive = activeId !== null && !items.some(({ id }) => id === activeId);
 
   return (
     <nav className={styles.mobileNav} aria-label="Navegación principal de Torneos">
