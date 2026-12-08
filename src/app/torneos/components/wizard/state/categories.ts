@@ -7,9 +7,9 @@ export function sortCategories(categories: WizardCategory[]): WizardCategory[] {
   return sorted.some((category, index) => category.id !== categories[index].id) ? sorted : categories;
 }
 
-/** Categorías nuevas creadas a mano en el asistente. */
+/** Categorías nuevas creadas a mano en el asistente; el id es texto, como el de la columna donde se guarda. */
 export function createCategories(names: string[]): WizardCategory[] {
-  return names.map(nombre => ({ id: Date.now() + Math.random(), nombre, teams: 0 }));
+  return names.map(nombre => ({ id: String(Date.now() + Math.random()), nombre, teams: 0 }));
 }
 
 export function categoryIdFromName(name: string, suffix: string): string {
