@@ -68,7 +68,17 @@ describe("wizardReducer", () => {
 
     const next = wizardReducer(state, { type: "configurePending", ids: ["a"] });
 
-    expect(next.structures).toEqual({ a: { format: "grupos_playoffs", groupsCount: 1, status: "configured" }, b: { format: "eliminacion" } });
+    expect(next.structures).toEqual({ a: { format: "liga", groupsCount: 4, status: "configured" }, b: { format: "eliminacion" } });
+  });
+
+  it("configurePending recommends a format only for a category that has none", () => {
+    const state = createInitialState();
+    state.teams = { a: Array.from({ length: 8 }, (_, index) => team(index, `Equipo ${index}`)) };
+    state.structures = { a: {} };
+
+    const next = wizardReducer(state, { type: "configurePending", ids: ["a"] });
+
+    expect(next.structures.a).toMatchObject({ format: "grupos_playoffs", status: "configured" });
   });
 
   it("applyRecommendedToAll configures every category for its team count", () => {

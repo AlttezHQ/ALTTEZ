@@ -158,7 +158,8 @@ export function wizardReducer(state: WizardState, action: WizardAction): WizardS
       const structures = { ...state.structures };
       action.ids.forEach(id => {
         const teamCount = state.teams[keyOf(id)]?.length || 0;
-        structures[keyOf(id)] = { ...state.structures[keyOf(id)], ...recommendStructure(teamCount), status: "configured" };
+        const current = state.structures[keyOf(id)];
+        structures[keyOf(id)] = { ...current, ...(current?.format ? {} : recommendStructure(teamCount)), status: "configured" };
       });
       return { ...state, structures };
     }
