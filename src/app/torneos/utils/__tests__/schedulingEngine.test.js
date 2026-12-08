@@ -35,3 +35,77 @@ describe("autoSchedule config validation", () => {
     expect(patches).toHaveLength(2);
   });
 });
+
+const match = (id, local, visita, orden = 1) => ({ id, ronda: 1, orden, equipoLocalId: local, equipoVisitaId: visita });
+const venues = (n) => Array.from({ length: n }, (_, i) => ({ id: `s${i + 1}`, nombre: `Cancha ${i + 1}` }));
+const referees = (n) => Array.from({ length: n }, (_, i) => ({ id: `r${i + 1}`, nombre: `Árbitro ${i + 1}` }));
+const saturday = { diasDisponibles: [6], horaInicio: "10:00", horaFin: "14:00", duracionMin: 60, descansoDias: 0, maxPartidosDia: 10 };
+const scheduleSaturday = ({ matches, sedes = [], arbitros = [], config = {} }) =>
+  autoSchedule({
+    partidos: matches,
+    sedes,
+    arbitros,
+    torneo: { fechaInicio: "2027-03-06", fechaFin: "2027-03-06", schedulingConfig: { ...saturday, ...config } },
+  });
+
+const assertNoDoubleBooking = (patches, matches) => {
+  const teamsOf = Object.fromEntries(matches.map((m) => [m.id, [m.equipoLocalId, m.equipoVisitaId]]));
+  const seen = new Set();
+  for (const patch of patches) {
+    const resources = [...teamsOf[patch.id], patch.arbitroId && `ref:${patch.arbitroId}`, patch.sedeId && `venue:${patch.sedeId}`].filter(Boolean);
+    for (const resource of resources) {
+      const key = `${patch.fechaHora}|${resource}`;
+      expect(seen.has(key), `${resource} is booked twice at ${patch.fechaHora}`).toBe(false);
+      seen.add(key);
+    }
+  }
+};
+
+describe("autoSchedule resource booking", () => {
+  it("rotates referees so two simultaneous matches never share one", () => {
+    const matches = [match("m1", "a", "b", 1), match("m2", "c", "d", 2)];
+    const patches = scheduleSaturday({ matches, sedes: venues(2), arbitros: referees(2) });
+    expect(patches).toHaveLength(2);
+    expect(patches[0].fechaHora).toBe(patches[1].fechaHora);
+    expect(new Set(patches.map((patch) => patch.arbitroId)).size).toBe(2);
+  });
+
+  it("tries later slots when the first one has no free referee", () => {
+    const matches = [match("m1", "a", "b", 1), match("m2", "c", "d", 2), match("m3", "e", "f", 3), match("m4", "g", "h", 4)];
+    const patches = scheduleSaturday({ matches, sedes: venues(2), arbitros: referees(1) });
+    expect(patches.map((patch) => patch.id).sort()).toEqual(["m1", "m2", "m3", "m4"]);
+    assertNoDoubleBooking(patches, matches);
+  });
+
+  it("tries later slots when the first one has no free venue", () => {
+    const matches = [match("m1", "a", "b", 1), match("m2", "c", "d", 2), match("m3", "e", "f", 3)];
+    const patches = scheduleSaturday({ matches, sedes: venues(1), arbitros: referees(3), config: { maxPartidosCanchaDia: 3 } });
+    expect(patches).toHaveLength(3);
+    assertNoDoubleBooking(patches, matches);
+  });
+
+  it("never starts two matches of the same team at the same kickoff", () => {
+    const matches = [match("m1", "a", "b", 1), match("m2", "a", "c", 2), match("m3", "b", "c", 3)];
+    const patches = scheduleSaturday({ matches, sedes: venues(3), arbitros: referees(3) });
+    expect(patches).toHaveLength(3);
+    assertNoDoubleBooking(patches, matches);
+  });
+
+  it("leaves a match unscheduled when no slot is free for it", () => {
+    const matches = [match("m1", "a", "b", 1), match("m2", "c", "d", 2), match("m3", "e", "f", 3)];
+    const patches = scheduleSaturday({ matches, sedes: venues(1), arbitros: referees(1), config: { horaFin: "12:00" } });
+    expect(patches.map((patch) => patch.id)).toEqual(["m1", "m2"]);
+    assertNoDoubleBooking(patches, matches);
+  });
+
+  it("keeps enforcing rest days between matches of a team", () => {
+    const matches = [match("m1", "a", "b", 1), match("m2", "a", "c", 2)];
+    const patches = autoSchedule({
+      partidos: matches,
+      sedes: venues(1),
+      arbitros: referees(1),
+      torneo: { fechaInicio: "2027-03-06", fechaFin: "2027-03-08", schedulingConfig: { ...saturday, diasDisponibles: [6, 0], descansoDias: 2 } },
+    });
+    expect(patches.map((patch) => patch.id)).toEqual(["m1"]);
+  });
+});
