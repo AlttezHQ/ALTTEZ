@@ -1,0 +1,72 @@
+.item {
+  border-bottom: 1px solid var(--tz-border-subtle);
+}
+
+.registerButton,
+.staticMatch {
+  display: grid;
+  width: 100%;
+  min-height: var(--tz-control-height);
+  grid-template-columns: minmax(0, 1fr) 5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--tz-space-3);
+  padding: var(--tz-space-3) var(--tz-space-2);
+  border: 0;
+  background: transparent;
+  color: var(--tz-text-primary);
+  text-align: left;
+}
+
+.registerButton {
+  cursor: pointer;
+}
+
+.registerButton:hover {
+  background: var(--tz-surface-2);
+}
+
+.registerButton:focus-visible {
+  position: relative;
+  outline: 2px solid var(--tz-focus);
+  outline-offset: -2px;
+}
+
+.team,
+.winner {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.winner {
+  color: var(--tz-success);
+  font-weight: 700;
+}
+
+.score {
+  color: var(--tz-text-primary);
+  font-family: var(--tz-font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  text-align: center;
+}
+
+.pending {
+  color: var(--tz-text-secondary);
+  font-size: var(--tz-text-sm);
+  text-align: right;
+}
+
+@media (max-width: 560px) {
+  .registerButton,
+  .staticMatch {
+    grid-template-columns: minmax(0, 1fr) 4rem minmax(0, 1fr);
+    gap: var(--tz-space-2);
+  }
+
+  .registerButton > :nth-child(n + 4),
+  .staticMatch > :nth-child(n + 4) {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+}
