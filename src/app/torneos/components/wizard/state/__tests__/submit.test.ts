@@ -86,6 +86,26 @@ describe("tournament submit operations", () => {
     expect(calls).toContainEqual(["actualizarEquipo", ["stored-update", { nombre: "Actualizado", delegado: "D", grupo: "Sub-9", estado: "activo" }]]);
     expect(calls).toContainEqual(["agregarEquipo", ["torneo-1", { nombre: "Nuevo", delegado: "N", grupo: "Sub-11", jugadores: [], estado: "activo" }]]);
   });
+
+  it("keeps the generated group letter of a team that stays in its category and renames the group of one that moves", async () => {
+    const { store, calls } = fakeStore();
+    await updateTournament(store, {
+      id: "torneo-1",
+      categorias: [{ id: 7, nombre: "Sub-9" }, { id: 9, nombre: "Sub-11" }],
+      equipos: [{ id: "stays", nombre: "Lobos", grupo: "A" }, { id: "moves", nombre: "Osos", grupo: "B" }],
+      partidos: [{ categoriaId: 7, equipoLocalId: "stays", equipoVisitaId: "x" }, { categoriaId: 9, equipoLocalId: "moves", equipoVisitaId: "y" }],
+    }, {
+      data: dataWith([{ id: 7, nombre: "Sub-9" }, { id: 9, nombre: "Sub-11" }]),
+      structures: { "7": { format: "liga" }, "9": { format: "liga" } },
+      teams: {
+        "7": [{ id: "stays", name: "Lobos", delegate: "D" }, { id: "moves", name: "Osos", delegate: "D" }],
+        "9": [],
+      },
+    });
+
+    expect(calls).toContainEqual(["actualizarEquipo", ["stays", { nombre: "Lobos", delegado: "D", estado: "activo" }]]);
+    expect(calls).toContainEqual(["actualizarEquipo", ["moves", { nombre: "Osos", delegado: "D", grupo: "Sub-9", estado: "activo" }]]);
+  });
   it("creates at calendar and moves the completed state to done", async () => {
     const { store } = fakeStore();
     const state = createInitialState();
