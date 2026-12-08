@@ -8,7 +8,7 @@ import type {
   WizardInitialData,
   WizardState,
 } from "./types";
-import { sortCategories } from "./categories";
+import { pickRules, sortCategories } from "./categories";
 
 const DEFAULT_SCHEDULE = [
   { dia: "Lunes", activo: false, inicio: "08:00", fin: "18:00" },
@@ -94,6 +94,7 @@ export function mapInitialData(initial: WizardInitialData): { structures: Struct
       qualifyPerGroup: c.qualifyPerGroup || c.cpg || 2,
       playoffLegs: c.playoffLegs || "ida",
       finalLegs: c.finalLegs || "ida",
+      ...pickRules(c),
     } as CategoryStructure;
   });
 

@@ -1,4 +1,4 @@
-import type { WizardCategory } from "./types";
+import type { CategoryRules, WizardCategory } from "./types";
 
 /** Las categorías se muestran siempre en orden natural por nombre ("Sub-9" antes de "Sub-11"). */
 export function sortCategories(categories: WizardCategory[]): WizardCategory[] {
@@ -9,4 +9,16 @@ export function sortCategories(categories: WizardCategory[]): WizardCategory[] {
 
 export function categoryIdFromName(name: string, suffix: string): string {
   return `${name.toLowerCase().replace(/[^a-z0-9]/g, "_")}_${suffix}`;
+}
+
+const CATEGORY_RULE_KEYS = [
+  "pointsConfig", "tiebreakers", "allowBestThirds", "bestThirdsCount", "assignmentMethod",
+  "initialKnockoutRound", "crossingMethod", "knockoutTiebreakRule",
+] as const satisfies readonly (keyof CategoryRules)[];
+
+/** Solo las reglas que alguien eligió: las ausentes quedan fuera para que el store aplique sus valores por defecto. */
+export function pickRules(source: CategoryRules): CategoryRules {
+  const rules: Record<string, unknown> = {};
+  for (const key of CATEGORY_RULE_KEYS) if (source[key] !== undefined) rules[key] = source[key];
+  return rules as CategoryRules;
 }

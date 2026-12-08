@@ -92,7 +92,7 @@ describe("format rules survive create then reopen", () => {
 
     expect(svc.saveCategorias).toHaveBeenCalledWith("t1", [expect.objectContaining(RULES)]);
 
-    const stored = useTorneosStore.getState().categorias.filter(category => category.torneoId === "t1");
+    const stored = useTorneosStore.getState().categorias.filter((category: { torneoId: string }) => category.torneoId === "t1");
     const reopened = stateFromInitialData({ id: "t1", categorias: stored }, createInitialState());
     expect(reopened.structures.libre).toMatchObject(RULES);
     expect(buildCategoryPayload(reopened.data.categorias[0], reopened.structures.libre, "grupos_playoffs")).toMatchObject(RULES);
