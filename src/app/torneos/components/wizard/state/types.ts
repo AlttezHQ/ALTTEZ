@@ -54,7 +54,6 @@ export interface WizardData {
   horarios: WizardHorario[];
 }
 
-/** Reglas de puntos, desempate y fase final que se eligen en el paso de formato y se guardan por categoría. */
 export interface CategoryRules {
   pointsConfig?: { win: number; draw: number; loss: number };
   tiebreakers?: string[];

@@ -16,7 +16,6 @@ const CATEGORY_RULE_KEYS = [
   "initialKnockoutRound", "crossingMethod", "knockoutTiebreakRule",
 ] as const satisfies readonly (keyof CategoryRules)[];
 
-/** Solo las reglas que alguien eligió: las ausentes quedan fuera para que el store aplique sus valores por defecto. */
 export function pickRules(source: CategoryRules): CategoryRules {
   const rules: Record<string, unknown> = {};
   for (const key of CATEGORY_RULE_KEYS) if (source[key] !== undefined) rules[key] = source[key];

@@ -122,7 +122,6 @@ export async function createTournament(store: TorneosStorePort, { data, structur
   return tournament;
 }
 
-/** Falla de validación con un mensaje pensado para mostrarse al usuario. */
 export class SubmitRejectedError extends Error {}
 
 /** Sincroniza un torneo existente con lo que quedó en el asistente. */
