@@ -67,10 +67,14 @@ BEGIN
 
   -- 4. Recreate the relation as a composite FK. While ids were global, a
   --    tournament's default 'general' row was overwritten by the next
-  --    tournament's, so older partidos point at a category row owned by
-  --    another tournament. Give each such tournament its own copy of that row
-  --    (same id, every other column cloned) so the reference stays valid and
-  --    the public view keeps resolving the category by id.
+  --    tournament's, so older partidos point at a row owned by another
+  --    tournament. That tournament's own row and its rules are gone, and
+  --    copying the other tournament's values would import wrong rules and
+  --    name. Give it a fresh default 'General' category (column defaults) so
+  --    the reference stays valid and the public view keeps resolving the
+  --    category by id. Anything else that cannot be matched aborts the
+  --    migration with the keys, because it cannot be restored without a
+  --    decision from a person.
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint
     WHERE conrelid = 'torneo_partidos'::regclass
@@ -82,39 +86,44 @@ BEGIN
       SELECT DISTINCT p.torneo_id, p.categoria_id
       FROM torneo_partidos p
       WHERE p.categoria_id IS NOT NULL
+        AND p.categoria_id <> 'general'
         AND NOT EXISTS (
           SELECT 1 FROM torneo_categorias c
           WHERE c.torneo_id = p.torneo_id AND c.id = p.categoria_id
         )
-    ) m
-    WHERE NOT EXISTS (SELECT 1 FROM torneo_categorias c WHERE c.id = m.categoria_id);
+    ) m;
     IF unresolved IS NOT NULL THEN
-      RAISE EXCEPTION 'migration 025: torneo_partidos reference categories that exist under no tournament (torneo_id, categoria_id): %', unresolved;
+      RAISE EXCEPTION 'migration 025: torneo_partidos reference categories their tournament does not own and that cannot be restored automatically (torneo_id, categoria_id): %', unresolved;
     END IF;
 
-    WITH missing AS (
+    SELECT string_agg(format('(%s, %s)', m.torneo_id, m.categoria_id), ', ' ORDER BY m.torneo_id)
+    INTO unresolved
+    FROM (
       SELECT DISTINCT p.torneo_id, p.categoria_id
       FROM torneo_partidos p
-      WHERE p.categoria_id IS NOT NULL
+      WHERE p.categoria_id = 'general'
         AND NOT EXISTS (
           SELECT 1 FROM torneo_categorias c
           WHERE c.torneo_id = p.torneo_id AND c.id = p.categoria_id
         )
-    ),
-    source AS (
-      SELECT DISTINCT ON (m.torneo_id, m.categoria_id)
-        m.torneo_id AS target_torneo_id, to_jsonb(c) AS row_json
-      FROM missing m
-      JOIN torneo_categorias c ON c.id = m.categoria_id
-      ORDER BY m.torneo_id, m.categoria_id, c.torneo_id
-    ),
-    inserted AS (
-      INSERT INTO torneo_categorias
-      SELECT (jsonb_populate_record(
-        NULL::torneo_categorias,
-        s.row_json || jsonb_build_object('torneo_id', s.target_torneo_id)
-      )).*
-      FROM source s
+        AND EXISTS (
+          SELECT 1 FROM torneo_categorias c
+          WHERE c.torneo_id = p.torneo_id AND lower(c.nombre) = 'general'
+        )
+    ) m;
+    IF unresolved IS NOT NULL THEN
+      RAISE EXCEPTION 'migration 025: cannot restore the default General category because the tournament already has another category named General (torneo_id, categoria_id): %', unresolved;
+    END IF;
+
+    WITH inserted AS (
+      INSERT INTO torneo_categorias (torneo_id, id, nombre)
+      SELECT DISTINCT p.torneo_id, p.categoria_id, 'General'
+      FROM torneo_partidos p
+      WHERE p.categoria_id = 'general'
+        AND NOT EXISTS (
+          SELECT 1 FROM torneo_categorias c
+          WHERE c.torneo_id = p.torneo_id AND c.id = p.categoria_id
+        )
       ON CONFLICT DO NOTHING
       RETURNING torneo_id, id
     )
@@ -122,7 +131,7 @@ BEGIN
     INTO restored_count, restored_keys
     FROM inserted;
     IF restored_count > 0 THEN
-      RAISE NOTICE 'migration 025: restored % torneo_categorias rows for partidos that pointed at another tournament''s category (torneo_id, id): %', restored_count, restored_keys;
+      RAISE NOTICE 'migration 025: restored % default General categories for partidos that pointed at another tournament''s row (torneo_id, id): %', restored_count, restored_keys;
     END IF;
 
     ALTER TABLE torneo_partidos
