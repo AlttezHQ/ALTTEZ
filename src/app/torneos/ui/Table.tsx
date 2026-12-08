@@ -5,12 +5,13 @@ import styles from "./Table.module.css";
 export type TableProps = Omit<ComponentPropsWithoutRef<"table">, "aria-label"> & {
   "aria-label": string;
   stickyFirstColumn?: boolean;
+  stacked?: boolean;
 };
 
-export function Table({ "aria-label": label, stickyFirstColumn = false, className, children, ...props }: TableProps) {
+export function Table({ "aria-label": label, stickyFirstColumn = false, stacked = false, className, children, ...props }: TableProps) {
   return (
     <div className={styles.scroll} role="region" aria-label={label} tabIndex={0}>
-      <table className={clsx(styles.table, className)} data-sticky-first={stickyFirstColumn || undefined} {...props}>
+      <table className={clsx(styles.table, className)} data-sticky-first={stickyFirstColumn || undefined} data-stacked={stacked || undefined} {...props}>
         {children}
       </table>
     </div>

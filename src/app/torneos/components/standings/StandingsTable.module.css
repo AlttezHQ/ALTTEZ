@@ -30,3 +30,41 @@
   overflow-wrap: anywhere;
   font-weight: 600;
 }
+
+@media (max-width: 639px) {
+  .table {
+    min-width: 0;
+  }
+
+  .table th,
+  .table td {
+    padding-inline: 2px;
+    font-size: var(--tz-text-xs);
+  }
+
+  .table th:first-child {
+    padding-left: var(--tz-space-2);
+  }
+
+  .position,
+  .team {
+    min-width: 0;
+  }
+
+  .team {
+    overflow-wrap: break-word;
+  }
+
+  .positionValue {
+    min-width: 0;
+  }
+
+  .qualified span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

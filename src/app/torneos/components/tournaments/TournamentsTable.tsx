@@ -27,7 +27,7 @@ type TournamentsTableProps = {
 
 export default function TournamentsTable({ tournaments, counts, currentId, formatLabels, onOpen, onEdit, onDelete }: TournamentsTableProps) {
   return (
-    <Table aria-label="Lista de torneos" stickyFirstColumn>
+    <Table aria-label="Lista de torneos" stickyFirstColumn stacked>
       <TableHead>
         <TableRow>
           <TableHeaderCell>Torneo</TableHeaderCell>
@@ -52,10 +52,10 @@ export default function TournamentsTable({ tournaments, counts, currentId, forma
                   {isCurrent && <Badge tone="info">Torneo abierto</Badge>}
                 </div>
               </TableCell>
-              <TableCell><TournamentStatusBadge status={tournament.estado} /></TableCell>
-              <TableCell numeric>{tournamentCounts.equipos}</TableCell>
-              <TableCell numeric>{tournamentCounts.partidos}</TableCell>
-              <TableCell>{tournament.fechaInicio ? formatDateShort(tournament.fechaInicio) : "Sin definir"}</TableCell>
+              <TableCell data-label="Estado"><TournamentStatusBadge status={tournament.estado} /></TableCell>
+              <TableCell numeric data-label="Equipos">{tournamentCounts.equipos}</TableCell>
+              <TableCell numeric data-label="Partidos">{tournamentCounts.partidos}</TableCell>
+              <TableCell data-label="Inicio">{tournament.fechaInicio ? formatDateShort(tournament.fechaInicio) : "Sin definir"}</TableCell>
               <TableCell>
                 <div className={styles.actions}>
                   <Button variant="secondary" size="sm" onClick={() => onOpen(tournament)}>{isCurrent ? "Continuar" : "Abrir"}</Button>
