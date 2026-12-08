@@ -2,7 +2,7 @@
 
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "framer-motion";
 import { CheckCircle } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import type { ComponentType } from "react";
 import type { WizardStepId } from "./state/steps";
 import type { WizardInitialData } from "./state/types";
@@ -61,8 +61,13 @@ function WizardShell() {
   const isDone = state.step === "done";
   const Step = STEP_COMPONENTS[state.step];
 
+  const stepTitleRef = useRef<HTMLHeadingElement>(null);
+  const previousStep = useRef(state.step);
+
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
+    if (previousStep.current === "done" && state.step !== "done") stepTitleRef.current?.focus();
+    previousStep.current = state.step;
   }, [state.step]);
 
   return (
@@ -77,7 +82,7 @@ function WizardShell() {
               isDone ? null : <LiveSummary state={state} summary={summary} estimate={estimate} />
             }>
               {!isDone && <WizardStepper step={state.step} onStepClick={goToStep} />}
-              {!isDone && <StepHeader step={state.step} />}
+              {!isDone && <StepHeader step={state.step} titleRef={stepTitleRef} />}
               <AnimatePresence mode="wait">
                 <motion.div key={state.step} initial={{ opacity: 0, y: reduceMotion ? 0 : 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reduceMotion ? 0 : -4 }} transition={{ duration: 0.2 }}>
                   <Step />

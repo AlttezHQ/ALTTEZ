@@ -10,6 +10,11 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
+export const NAV_LANDMARK_LABEL = {
+  primary: "Navegación principal de Torneos",
+  drawer: "Navegación completa de Torneos",
+} as const;
+
 type NavId = "inicio" | "torneos" | "equipos" | "categorias" | "fixtures" | "grupos" | "fase_final" | "estadisticas" | "ajustes";
 
 type CategoryFormat = { format?: string };

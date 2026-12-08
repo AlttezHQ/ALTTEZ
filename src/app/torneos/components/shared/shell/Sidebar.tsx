@@ -4,7 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Check, ChevronLeft, ChevronRight, Trophy, X } from "lucide-react";
 import { APP_CONFIG } from "../../../../../shared/tokens/config";
 import AccountMenu from "./AccountMenu";
-import { getActiveNavId, getNavHref, getNavItems } from "./navModel";
+import { NAV_LANDMARK_LABEL, getActiveNavId, getNavHref, getNavItems } from "./navModel";
 import styles from "./Sidebar.module.css";
 
 type TournamentSummary = { id: string; nombre?: string };
@@ -68,7 +68,7 @@ export default function TorneosSidebar({
         </div>
       )}
 
-      <nav className={styles.navigation} aria-label="Navegación principal de Torneos">
+      <nav className={styles.navigation} aria-label={isMobileDrawer ? NAV_LANDMARK_LABEL.drawer : NAV_LANDMARK_LABEL.primary}>
         {navItems.map(({ id, icon: Icon, label }) => {
           const href = getNavHref(id, torneoId);
           const active = activeId === id;
