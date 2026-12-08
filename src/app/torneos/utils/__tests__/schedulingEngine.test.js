@@ -77,10 +77,20 @@ describe("autoSchedule resource booking", () => {
     assertNoDoubleBooking(patches, matches);
   });
 
-  it("tries later slots when the first one has no free venue", () => {
-    const matches = [match("m1", "a", "b", 1), match("m2", "c", "d", 2), match("m3", "e", "f", 3)];
-    const patches = scheduleSaturday({ matches, sedes: venues(1), arbitros: referees(3), config: { maxPartidosCanchaDia: 3 } });
-    expect(patches).toHaveLength(3);
+  it("moves to the next day when the only venue reached its daily cap", () => {
+    const matches = [match("m1", "a", "b", 1), match("m2", "c", "d", 2)];
+    const patches = autoSchedule({
+      partidos: matches,
+      sedes: venues(1),
+      arbitros: referees(2),
+      torneo: {
+        fechaInicio: "2027-03-06",
+        fechaFin: "2027-03-07",
+        schedulingConfig: { ...saturday, diasDisponibles: [6, 0], maxPartidosCanchaDia: 1 },
+      },
+    });
+    expect(patches.map((patch) => patch.id)).toEqual(["m1", "m2"]);
+    expect(new Set(patches.map((patch) => patch.fechaHora.slice(0, 10))).size).toBe(2);
     assertNoDoubleBooking(patches, matches);
   });
 
