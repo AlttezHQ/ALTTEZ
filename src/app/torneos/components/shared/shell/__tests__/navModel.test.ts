@@ -23,6 +23,16 @@ describe("shell navigation model", () => {
     expect(getActiveNavId("/torneos/demo-torneo-0001/grupos")).toBe("grupos");
   });
 
+  it("keeps sub-pages under the nav item that owns them", () => {
+    expect(getActiveNavId("/torneos/demo-torneo-0001/programacion")).toBe("fixtures");
+    expect(getActiveNavId("/torneos/demo-torneo-0001/publica")).toBe("ajustes");
+    expect(getActiveNavId("/torneos/demo-torneo-0001")).toBe("inicio");
+  });
+
+  it("marks no section for a route the nav does not know", () => {
+    expect(getActiveNavId("/torneos/demo-torneo-0001/desconocida")).toBeNull();
+  });
+
   it("keeps destinations and disabled module state tied to an active tournament", () => {
     expect(getNavHref("inicio", "")).toBe("/torneos");
     expect(getNavHref("torneos", "")).toBe("/torneos/lista");
