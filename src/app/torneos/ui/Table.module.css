@@ -78,3 +78,53 @@
   z-index: 1;
   border-right: 1px solid var(--tz-border-subtle);
 }
+
+@media (max-width: 639px) {
+  .table[data-stacked],
+  .table[data-stacked] .body {
+    display: block;
+  }
+
+  .table[data-stacked] .head {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .table[data-stacked] .row {
+    display: flex;
+    flex-direction: column;
+    border-bottom: 1px solid var(--tz-border-subtle);
+  }
+
+  .table[data-stacked] .body .row:last-child {
+    border-bottom: 0;
+  }
+
+  .table[data-stacked] .row > * {
+    border-bottom: 0;
+  }
+
+  .table[data-stacked] .cell {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--tz-space-3);
+    padding-block: var(--tz-space-2);
+  }
+
+  .table[data-stacked] .cell[data-label]::before {
+    content: attr(data-label);
+    color: var(--tz-text-secondary);
+    font-family: var(--tz-font-ui);
+    font-weight: 600;
+  }
+
+  .table[data-stacked][data-sticky-first] .row > :first-child {
+    position: static;
+    border-right: 0;
+  }
+}

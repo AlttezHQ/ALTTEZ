@@ -93,6 +93,19 @@ exports[`pilot configuration payload > sends the same store calls for tournament
         "duracionMin": 60,
         "horaFin": "18:00",
         "horaInicio": "08:00",
+        "horariosPorDia": [
+          {
+            "dia": 6,
+            "fin": "18:00",
+            "inicio": "08:00",
+          },
+          {
+            "dia": 0,
+            "fin": "18:00",
+            "inicio": "08:00",
+          },
+        ],
+        "margenMin": 10,
       },
     ],
   ],

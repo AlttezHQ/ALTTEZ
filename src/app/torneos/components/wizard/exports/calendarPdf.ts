@@ -20,7 +20,6 @@ export interface CalendarPdfInput {
 const PRIMARY_COLOR: [number, number, number] = [181, 143, 76]; // B58F4C - Bronce
 const TEXT_COLOR: [number, number, number] = [44, 44, 44];
 
-/** Descarga el calendario estimado (hasta 15 jornadas) como PDF. */
 export function downloadCalendarPdf({ data, estimate, fixtures }: CalendarPdfInput): void {
   const doc = new jsPDF();
 
@@ -56,7 +55,7 @@ export function downloadCalendarPdf({ data, estimate, fixtures }: CalendarPdfInp
   let currentY = 65;
   const arbitrosList = data.arbitros || [];
 
-  for (const jornada of estimate.windows.slice(0, 15)) {
+  for (const jornada of estimate.windows) {
     const j = jornada.jornada;
 
     if (currentY > 250) {

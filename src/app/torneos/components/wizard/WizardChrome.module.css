@@ -51,6 +51,8 @@
 .stepHeader { margin: 0 0 var(--tz-space-5); }
 .stepEyebrow { margin: 0 0 var(--tz-space-1); color: var(--tz-text-muted); font-size: var(--tz-text-sm); }
 .stepTitle { margin: 0; font-family: var(--tz-font-display, Sora, sans-serif); font-size: var(--tz-text-2xl); line-height: 1.25; }
+/* index.css gives every [tabindex] inline-flex and a 44px min-height; the title only receives programmatic focus. */
+.stepTitle[tabindex] { display: block; min-height: 0; outline: none; }
 .stepSubtitle { margin: var(--tz-space-2) 0 0; color: var(--tz-text-secondary); font-size: var(--tz-text-sm); line-height: 1.5; }
 
 .offlineNotice { margin-bottom: var(--tz-space-5); }

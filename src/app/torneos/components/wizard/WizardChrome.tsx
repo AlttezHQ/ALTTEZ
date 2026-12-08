@@ -12,7 +12,7 @@ export function WizardWorkspace({ children, summary }: { children: ReactNode; su
   return (
     <div className={styles.workspace}>
       {summary}
-      <main className={styles.mainColumn}>{children}</main>
+      <div className={styles.mainColumn}>{children}</div>
     </div>
   );
 }

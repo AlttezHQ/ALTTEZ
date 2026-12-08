@@ -1,4 +1,5 @@
 .root { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--tz-space-6); min-width: 0; width: 100%; }
+div.panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--tz-space-6); min-width: 0; width: 100%; padding-top: 0; }
 .header, .sectionHeading, .recommendRow, .groupsHeading { display: flex; align-items: center; justify-content: space-between; gap: var(--tz-space-4); min-width: 0; }
 .header { align-items: center; }
 .header h2, .sectionHeading h3, .groupsHeading h4 { margin: 0; min-width: 0; }

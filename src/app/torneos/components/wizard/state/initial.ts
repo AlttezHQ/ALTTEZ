@@ -8,7 +8,9 @@ import type {
   WizardInitialData,
   WizardState,
 } from "./types";
-import { pickRules, sortCategories } from "./categories";
+import { pickRules, sortCategories, teamCategoryResolver } from "./categories";
+import { horariosFromConfig } from "./submit";
+import { DEFAULT_SCHEDULING_CONFIG } from "../../../utils/scheduleWindows";
 
 const DEFAULT_SCHEDULE = [
   { dia: "Lunes", activo: false, inicio: "08:00", fin: "18:00" },
@@ -25,6 +27,23 @@ const defaultSchedule = () => DEFAULT_SCHEDULE.map(day => ({ ...day }));
 /** Un borrador o un torneo sin días definidos no deja activar ninguno: se parte de los valores por defecto. */
 const withSchedule = (data: WizardData): WizardData =>
   Array.isArray(data.horarios) && data.horarios.length > 0 ? data : { ...data, horarios: defaultSchedule() };
+
+/**
+ * A config with `horariosPorDia` was written by the wizard and owns the schedule, duration and margin; creation leaves the tournament's separate fields empty.
+ * Tournaments saved before keep their stored rows, duration and margin.
+ * An existing tournament with neither was always scheduled with the engine defaults, so those are what the wizard shows and a plain save rewrites.
+ */
+function scheduleFromInitial(initial: WizardInitialData | null): Pick<WizardData, "horarios" | "duracionPartido" | "margenEntrePartidos"> {
+  const saved = initial?.schedulingConfig;
+  const hasRows = Boolean(initial?.horarios?.length);
+  const config = Array.isArray(saved?.horariosPorDia) ? saved : initial?.id && !saved && !hasRows ? DEFAULT_SCHEDULING_CONFIG : null;
+  const stored = hasRows ? initial!.horarios! : defaultSchedule();
+  return {
+    horarios: config ? horariosFromConfig(config, defaultSchedule()) : stored,
+    duracionPartido: config?.duracionMin ?? (initial?.duracionPartido || 60),
+    margenEntrePartidos: config?.margenMin ?? initial?.margenEntrePartidos ?? 10,
+  };
+}
 
 /** Valores con los que arranca el asistente, con los datos iniciales encima cuando se edita un torneo. */
 export function createInitialData(initial: WizardInitialData | null = null): WizardData {
@@ -43,10 +62,8 @@ export function createInitialData(initial: WizardInitialData | null = null): Wiz
     autoBorrador: true,
     sedeUbicacion: initial?.sedeUbicacion || "",
     numCanchas: initial?.numCanchas || 1,
-    duracionPartido: initial?.duracionPartido || 60,
-    margenEntrePartidos: initial?.margenEntrePartidos || 10,
     arbitros: initial?.arbitros || [],
-    horarios: initial?.horarios?.length ? initial.horarios : defaultSchedule(),
+    ...scheduleFromInitial(initial),
   };
 }
 
@@ -98,9 +115,9 @@ export function mapInitialData(initial: WizardInitialData): { structures: Struct
     } as CategoryStructure;
   });
 
+  const categoryOf = teamCategoryResolver(initial);
   (initial.equipos || []).forEach(e => {
-    const category = categories.find(c => c.nombre === e.grupo);
-    const catId = String(category ? category.id : (categories[0]?.id || "general"));
+    const catId = categoryOf(e) ?? String(categories[0]?.id || "general");
     (teams[catId] ??= []).push({
       id: e.id,
       name: e.nombre,
@@ -118,7 +135,7 @@ export function mapInitialData(initial: WizardInitialData): { structures: Struct
 
 const EDITABLE_FIELDS = [
   "nombre", "deporte", "temporada", "fechaInicio", "fechaFin", "organizador", "sedePrincipal", "descripcion",
-  "formato", "categorias", "arbitros", "horarios", "sedeUbicacion", "numCanchas", "duracionPartido", "margenEntrePartidos",
+  "formato", "categorias", "arbitros", "sedeUbicacion", "numCanchas",
 ] as const;
 
 /**
@@ -130,7 +147,7 @@ export function stateFromInitialData(initial: WizardInitialData, current: Wizard
   const data: WizardData = { ...current.data };
   const target = data as unknown as Record<string, unknown>;
   EDITABLE_FIELDS.forEach(key => { if (initial[key]) target[key] = initial[key]; });
-  data.horarios = withSchedule(data).horarios;
+  Object.assign(data, scheduleFromInitial(initial));
   return stateWithoutDraft(
     { ...current, data: { ...data, categorias: sortCategories(data.categorias) }, structures, teams, seasonTouched: Boolean(initial.temporada) },
     data.categorias,

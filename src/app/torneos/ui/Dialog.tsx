@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useState } from "react";
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import { Dialog as RadixDialog } from "radix-ui";
 import { X } from "lucide-react";
@@ -59,14 +59,20 @@ export function DialogPanel({
   );
 }
 
-export function Dialog({ open, defaultOpen, onOpenChange, trigger, ...panel }: DialogProps) {
-  const openerRef = useRef<HTMLElement | null>(null);
+function focusedElement(): HTMLElement | null {
+  return typeof document !== "undefined" && document.activeElement instanceof HTMLElement ? document.activeElement : null;
+}
 
-  const rememberOpener = () => {
-    openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-  };
+export function Dialog({ open, defaultOpen, onOpenChange, trigger, ...panel }: DialogProps) {
+  // Read while rendering: once the content commits, an `autoFocus` field inside it has already taken focus from the opener.
+  const [opener, setOpener] = useState<HTMLElement | null>(() => (open ? focusedElement() : null));
+  const [wasOpen, setWasOpen] = useState(Boolean(open));
+  if (Boolean(open) !== wasOpen) {
+    setWasOpen(Boolean(open));
+    if (open) setOpener(focusedElement());
+  }
+
   const restoreOpener = (event: Event) => {
-    const opener = openerRef.current;
     if (trigger || !opener?.isConnected) return;
     event.preventDefault();
     opener.focus();
@@ -77,7 +83,7 @@ export function Dialog({ open, defaultOpen, onOpenChange, trigger, ...panel }: D
       {trigger && <RadixDialog.Trigger asChild>{trigger}</RadixDialog.Trigger>}
       <RadixDialog.Portal>
         <RadixDialog.Overlay className={styles.overlay} />
-        <DialogPanel {...panel} contentProps={{ onOpenAutoFocus: rememberOpener, onCloseAutoFocus: restoreOpener }} />
+        <DialogPanel {...panel} contentProps={{ onCloseAutoFocus: restoreOpener }} />
       </RadixDialog.Portal>
     </RadixDialog.Root>
   );

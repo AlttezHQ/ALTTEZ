@@ -4,7 +4,9 @@
  * → [{ id, fechaHora, sedeId, lugar, arbitroId }]
  */
 
-import { matchDurationError, timeRangeError } from "./scheduleValidation";
+import { dateRangeError, matchDurationError, timeRangeError } from "./scheduleValidation";
+import { toDateOnly } from "./dateOnly";
+import { DEFAULT_SCHEDULING_CONFIG, slotMinutes, windowForWeekday } from "./scheduleWindows";
 
 const DAY_MS = 86_400_000;
 
@@ -28,24 +30,24 @@ function dateKey(date) {
 }
 
 export function autoSchedule({ partidos, sedes, arbitros, torneo }) {
-  const cfg = torneo.schedulingConfig ?? {
-    diasDisponibles: [6, 0],
-    horaInicio: "10:00",
-    horaFin: "22:00",
-    duracionMin: 90,
-    descansoDias: 2,
-    maxPartidosDia: 3,
-  };
+  const cfg = torneo.schedulingConfig ?? DEFAULT_SCHEDULING_CONFIG;
 
-  const configError = matchDurationError(cfg.duracionMin) ?? timeRangeError(cfg.horaInicio, cfg.horaFin);
+  const configError =
+    matchDurationError(cfg.duracionMin) ??
+    timeRangeError(cfg.horaInicio, cfg.horaFin) ??
+    (cfg.horariosPorDia ?? []).map(day => timeRangeError(day.inicio, day.fin)).find(Boolean) ??
+    null;
   if (configError) throw new Error(configError);
 
+  const dateError = dateRangeError(torneo.fechaInicio, torneo.fechaFin);
+  if (dateError) throw new Error(dateError);
+
   const startDate = torneo.fechaInicio
-    ? new Date(torneo.fechaInicio + "T00:00:00")
+    ? new Date(toDateOnly(torneo.fechaInicio) + "T00:00:00")
     : new Date();
 
   const endDate = torneo.fechaFin
-    ? new Date(torneo.fechaFin + "T23:59:59")
+    ? new Date(toDateOnly(torneo.fechaFin) + "T23:59:59")
     : new Date(startDate.getTime() + 365 * DAY_MS);
 
   // Build all valid dates (up to endDate)
@@ -55,20 +57,19 @@ export function autoSchedule({ partidos, sedes, arbitros, torneo }) {
   for (let i = 0; i < limitDays; i++) {
     const d = new Date(startDate.getTime() + i * DAY_MS);
     if (d > endDate) break;
-    if (cfg.diasDisponibles.includes(d.getDay())) {
-      validDates.push(d);
-    }
+    const window = windowForWeekday(cfg, d.getDay());
+    if (window) validDates.push({ date: d, window });
   }
 
   // Build slots per date: [{ dateStr, time: Date }]
   const slots = [];
-  for (const d of validDates) {
-    const start = parseTime(cfg.horaInicio, d);
-    const end   = parseTime(cfg.horaFin, d);
-    let cur = new Date(start);
+  const step = slotMinutes(cfg.duracionMin, cfg.margenMin);
+  for (const { date, window } of validDates) {
+    const end = parseTime(window.fin, date);
+    let cur = parseTime(window.inicio, date);
     while (addMinutes(cur, cfg.duracionMin) <= end) {
-      slots.push({ dateStr: dateKey(d), time: new Date(cur) });
-      cur = addMinutes(cur, cfg.duracionMin);
+      slots.push({ dateStr: dateKey(date), time: new Date(cur) });
+      cur = addMinutes(cur, step);
     }
   }
 
@@ -77,17 +78,21 @@ export function autoSchedule({ partidos, sedes, arbitros, torneo }) {
     .filter(p => p.equipoLocalId && p.equipoVisitaId)
     .sort((a, b) => (a.ronda - b.ronda) || (a.orden - b.orden));
 
-  // Tracking state
-  const teamLastMatch = {};    // equipoId → dateStr
+  const teamDates     = {};    // equipoId → dateStr[]
+  const teamSlotUse   = {};    // equipoId → Set<slotKey>
   const dayCount      = {};    // dateStr → count
-  const slotCount     = {};    // dateStr_timeStr → count
+  const slotCount     = {};    // slotKey → count
   const venueSlotUse  = {};
   const venueDayCount = {};
   const refereeSlotUse = {};
-  const arbitroIndex  = { v: 0 };
-  
+  let arbitroIndex = 0;
+
   const slotCapacity = Math.max(1, sedes.length);
   const maxMatchesPerVenueDay = cfg.maxPartidosCanchaDia ?? cfg.maxPartidosPorCanchaDia ?? Infinity;
+
+  const teamIsFree = (teamId, slot, slotKey) =>
+    !teamSlotUse[teamId]?.has(slotKey) &&
+    (teamDates[teamId] ?? []).every(date => daysBetween(slot.dateStr, date) >= cfg.descansoDias);
 
   const patches = [];
 
@@ -95,69 +100,55 @@ export function autoSchedule({ partidos, sedes, arbitros, torneo }) {
     const local   = partido.equipoLocalId;
     const visita  = partido.equipoVisitaId;
 
-    let assigned = null;
     for (const slot of slots) {
-      const usedToday = dayCount[slot.dateStr] ?? 0;
-      if (usedToday >= cfg.maxPartidosDia) continue;
+      if ((dayCount[slot.dateStr] ?? 0) >= cfg.maxPartidosDia) continue;
 
       const slotKey = `${slot.dateStr}_${slot.time.toISOString()}`;
-      const usedSlot = slotCount[slotKey] ?? 0;
-      if (usedSlot >= slotCapacity) continue;
+      if ((slotCount[slotKey] ?? 0) >= slotCapacity) continue;
+      if (!teamIsFree(local, slot, slotKey) || !teamIsFree(visita, slot, slotKey)) continue;
 
-      // Check rest days for both teams
-      const lastLocal  = teamLastMatch[local];
-      const lastVisita = teamLastMatch[visita];
-      if (lastLocal  && daysBetween(slot.dateStr, lastLocal)  < cfg.descansoDias) continue;
-      if (lastVisita && daysBetween(slot.dateStr, lastVisita) < cfg.descansoDias) continue;
+      const sede = sedes.find(candidate =>
+        !venueSlotUse[candidate.id]?.has(slotKey) &&
+        (venueDayCount[`${candidate.id}_${slot.dateStr}`] ?? 0) < maxMatchesPerVenueDay
+      ) ?? null;
+      if (sedes.length > 0 && !sede) continue;
 
-      assigned = { ...slot, key: slotKey };
+      let arbitro = null;
+      for (let offset = 0; offset < arbitros.length; offset++) {
+        const candidate = arbitros[(arbitroIndex + offset) % arbitros.length];
+        if (!refereeSlotUse[candidate.id]?.has(slotKey)) {
+          arbitro = candidate;
+          break;
+        }
+      }
+      if (arbitros.length > 0 && !arbitro) continue;
+
+      dayCount[slot.dateStr] = (dayCount[slot.dateStr] ?? 0) + 1;
+      slotCount[slotKey] = (slotCount[slotKey] ?? 0) + 1;
+      for (const teamId of [local, visita]) {
+        (teamDates[teamId] ??= []).push(slot.dateStr);
+        (teamSlotUse[teamId] ??= new Set()).add(slotKey);
+      }
+
+      if (sede) {
+        (venueSlotUse[sede.id] ??= new Set()).add(slotKey);
+        venueDayCount[`${sede.id}_${slot.dateStr}`] = (venueDayCount[`${sede.id}_${slot.dateStr}`] ?? 0) + 1;
+      }
+
+      if (arbitro) {
+        (refereeSlotUse[arbitro.id] ??= new Set()).add(slotKey);
+        arbitroIndex = (arbitros.indexOf(arbitro) + 1) % arbitros.length;
+      }
+
+      patches.push({
+        id:        partido.id,
+        fechaHora: slot.time.toISOString(),
+        sedeId:    sede?.id    ?? null,
+        lugar:     sede?.nombre ?? null,
+        arbitroId: arbitro?.id  ?? null,
+      });
       break;
     }
-
-    if (!assigned) continue; // no slot found, skip
-
-    const sede = sedes.find(candidate => {
-      const usedSlots = venueSlotUse[candidate.id] ?? new Set();
-      const usedDay = venueDayCount[`${candidate.id}_${assigned.dateStr}`] ?? 0;
-      return !usedSlots.has(assigned.key) && usedDay < maxMatchesPerVenueDay;
-    }) ?? null;
-
-    if (sedes.length > 0 && !sede) continue;
-
-    const arbitro = arbitros.find((_, idx) => {
-      const candidate = arbitros[(arbitroIndex.v + idx) % arbitros.length];
-      const usedSlots = refereeSlotUse[candidate.id] ?? new Set();
-      return !usedSlots.has(assigned.key);
-    }) ?? null;
-
-    if (arbitros.length > 0 && !arbitro) continue;
-
-    // Mark slot consumed
-    dayCount[assigned.dateStr] = (dayCount[assigned.dateStr] ?? 0) + 1;
-    slotCount[assigned.key] = (slotCount[assigned.key] ?? 0) + 1;
-    teamLastMatch[local]  = assigned.dateStr;
-    teamLastMatch[visita] = assigned.dateStr;
-
-    // Round-robin sede & árbitro
-    if (sede) {
-      if (!venueSlotUse[sede.id]) venueSlotUse[sede.id] = new Set();
-      venueSlotUse[sede.id].add(assigned.key);
-      venueDayCount[`${sede.id}_${assigned.dateStr}`] = (venueDayCount[`${sede.id}_${assigned.dateStr}`] ?? 0) + 1;
-    }
-
-    if (arbitro) {
-      if (!refereeSlotUse[arbitro.id]) refereeSlotUse[arbitro.id] = new Set();
-      refereeSlotUse[arbitro.id].add(assigned.key);
-      arbitroIndex.v = (arbitroIndex.v + 1) % arbitros.length;
-    }
-
-    patches.push({
-      id:        partido.id,
-      fechaHora: assigned.time.toISOString(),
-      sedeId:    sede?.id    ?? null,
-      lugar:     sede?.nombre ?? null,
-      arbitroId: arbitro?.id  ?? null,
-    });
   }
 
   return patches;

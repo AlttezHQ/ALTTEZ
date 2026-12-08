@@ -41,7 +41,7 @@ export interface ImportConflict {
   category: string;
   teamName: string;
   newData: ImportedTeam;
-  existingId: WizardTeam["id"];
+  existingId: WizardTeam["id"] | null;
 }
 
 /** Resultado de analizar el archivo contra lo ya cargado; espera la decisión del usuario si hay algo pendiente. */
@@ -140,13 +140,22 @@ export function planImport(imported: ImportedTeam[], current: Pick<ImportSnapsho
   const copied = new Set<string>();
   const conflicts: ImportConflict[] = [];
   const orphans: string[] = [];
+  const orphanTeams: ImportedTeam[] = [];
 
   const findCategory = (name: string): WizardCategory | undefined => current.data.categorias.find(c => normalizeName(c.nombre) === normalizeName(name));
 
   imported.forEach(item => {
     const category = findCategory(item.category);
     if (!category) {
-      if (!orphans.some(o => normalizeName(o) === normalizeName(item.category))) orphans.push(item.category);
+      const orphan = orphans.find(o => normalizeName(o) === normalizeName(item.category));
+      if (!orphan) {
+        orphans.push(item.category);
+        orphanTeams.push(item);
+      } else if (orphanTeams.some(t => normalizeName(t.category) === normalizeName(orphan) && normalizeName(t.name) === normalizeName(item.name))) {
+        conflicts.push({ category: orphan, teamName: item.name, newData: item, existingId: null });
+      } else {
+        orphanTeams.push(item);
+      }
       return;
     }
 
@@ -160,7 +169,6 @@ export function planImport(imported: ImportedTeam[], current: Pick<ImportSnapsho
     else teams[key].push({ ...item, id: uniqueTeamId(newId, usedIds), status: "Completo" });
   });
 
-  const orphanTeams = imported.filter(item => !findCategory(item.category));
   return { conflicts, orphans, orphanTeams, teams };
 }
 
@@ -196,7 +204,8 @@ export function resolveImport(
       const category = categorias.find(c => c.nombre === conflict.category);
       if (!category) return;
       const key = String(category.id);
-      teams[key] = teams[key].map(team => (team.id === conflict.existingId ? { ...conflict.newData, id: team.id, status: "Completo" } : team));
+      const isReplaced = (team: WizardTeam) => (conflict.existingId === null ? normalizeName(team.name) === normalizeName(conflict.teamName) : team.id === conflict.existingId);
+      teams[key] = teams[key].map(team => (isReplaced(team) ? { ...conflict.newData, id: team.id, status: "Completo" } : team));
     });
   }
 

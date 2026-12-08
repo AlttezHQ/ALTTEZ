@@ -31,6 +31,7 @@ export default function EstadisticasPage({ torneoId, onGoTorneos }: Estadisticas
       <PageContainer>
         <PageHeader title="Estadísticas" />
         <EmptyState
+          headingLevel={2}
           icon={<BarChart3 />}
           title="Selecciona un torneo"
           description="Abre un torneo para consultar sus estadísticas."
@@ -52,6 +53,7 @@ export default function EstadisticasPage({ torneoId, onGoTorneos }: Estadisticas
       <PageContainer>
         <PageHeader title="Estadísticas" />
         <EmptyState
+          headingLevel={2}
           icon={<BarChart3 />}
           title="Sin equipos"
           description="Agrega equipos y registra resultados para consultar la tabla de posiciones."

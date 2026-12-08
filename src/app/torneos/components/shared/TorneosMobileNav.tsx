@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { CalendarDays, LayoutDashboard, Menu, Shirt, Trophy } from "lucide-react";
-import { getActiveNavId } from "./shell/navModel";
+import { NAV_LANDMARK_LABEL, getActiveNavId } from "./shell/navModel";
 import styles from "./TorneosShell.module.css";
 
 type Props = { pathname: string; torneoId?: string; onMore: () => void };
@@ -15,10 +15,10 @@ export default function TorneosMobileNav({ pathname, torneoId, onMore }: Props) 
     { id: "fixtures", label: "Partidos", icon: CalendarDays, href: torneoId ? `/torneos/${torneoId}/fixtures` : "/torneos/lista" },
     { id: "equipos", label: "Equipos", icon: Shirt, href: torneoId ? `/torneos/${torneoId}/equipos` : "/torneos/lista" },
   ];
-  const moreIsActive = !items.some(({ id }) => id === activeId);
+  const moreIsActive = activeId !== null && !items.some(({ id }) => id === activeId);
 
   return (
-    <nav className={styles.mobileNav} aria-label="Navegación principal de Torneos">
+    <nav className={styles.mobileNav} aria-label={NAV_LANDMARK_LABEL.primary}>
       {items.map(({ id, label, icon: Icon, href }) => {
         const active = activeId === id;
         return (

@@ -24,6 +24,7 @@ import {
 } from "./selectors";
 import { LEGACY_MATCH_STATUS, MATCH_STATUS, toLegacyMatchStatus } from "../domain/fixtureState";
 import { optimizeSchedule } from "../utils/scheduleOptimizer";
+import { DEFAULT_SCHEDULING_CONFIG } from "../utils/scheduleWindows";
 import * as svc from "../services/torneosService";
 import { showToast } from "../../../shared/ui/Toast";
 
@@ -31,15 +32,6 @@ const ID  = () => crypto.randomUUID();
 const NOW = () => new Date().toISOString();
 
 const publishing = new Map();
-
-const DEFAULT_SCHEDULING = {
-  diasDisponibles: [6, 0],
-  horaInicio:  "10:00",
-  horaFin:     "22:00",
-  duracionMin:  90,
-  descansoDias: 2,
-  maxPartidosDia: 3,
-};
 
 const FORMAT_MAP = {
   "Todos contra todos":    "todos_contra_todos",
@@ -93,7 +85,7 @@ export const useTorneosStore = create(
           reglamentoUrl:  null,
           seguidoresCount: 0,
           vistasCount:     0,
-          schedulingConfig: { ...DEFAULT_SCHEDULING },
+          schedulingConfig: { ...DEFAULT_SCHEDULING_CONFIG },
           createdAt:     NOW(),
           updatedAt:     NOW(),
         };
@@ -156,7 +148,7 @@ export const useTorneosStore = create(
         set(s => ({
           torneos: s.torneos.map(t =>
             t.id === torneoId
-              ? { ...t, schedulingConfig: { ...t.schedulingConfig, ...patch }, updatedAt: NOW() }
+              ? { ...t, schedulingConfig: { ...DEFAULT_SCHEDULING_CONFIG, ...t.schedulingConfig, ...patch }, updatedAt: NOW() }
               : t
           ),
         }));

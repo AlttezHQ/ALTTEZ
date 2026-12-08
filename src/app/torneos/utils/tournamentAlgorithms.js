@@ -4,6 +4,7 @@
  */
 
 import { formatDateOnly, parseDateOnly } from "./dateOnly";
+import { kickoffsInWindow } from "./scheduleWindows";
 
 export function isPowerOfTwo(n) {
   return n > 0 && (n & (n - 1)) === 0;
@@ -228,14 +229,13 @@ export function recommendStructure(teamsCount) {
  */
 export function calculateSchedulingStats(horarios, numCanchas = 1, matchDuration = 60, matchBuffer = 10) {
   const activeDays = Array.isArray(horarios) ? horarios.filter(h => h.activo) : [];
-  const totalSlot = (matchDuration || 60) + (matchBuffer || 0);
   let weeklyCapacity = 0;
 
   activeDays.forEach(h => {
     const [h1, m1] = h.inicio.split(":").map(Number);
     const [h2, m2] = h.fin.split(":").map(Number);
     const totalMinutes = (h2 * 60 + m2) - (h1 * 60 + m1);
-    const matchesInDay = Math.floor(totalMinutes / totalSlot);
+    const matchesInDay = kickoffsInWindow(totalMinutes, matchDuration || 60, matchBuffer);
     weeklyCapacity += Math.max(0, matchesInDay * numCanchas);
   });
 

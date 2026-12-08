@@ -6,7 +6,7 @@ type TeamsSummarySidebarProps = { summary: TeamSummaryViewModel };
 
 export default function TeamsSummarySidebar({ summary }: TeamsSummarySidebarProps) {
   return (
-    <aside className={styles.sidebar} aria-labelledby="teams-summary-title">
+    <section className={styles.sidebar} aria-labelledby="teams-summary-title">
       <h2 id="teams-summary-title" className={styles.heading}><Users aria-hidden="true" />Resumen</h2>
       <dl className={styles.stats}>
         <div><dt><Users aria-hidden="true" />Equipos totales</dt><dd>{summary.total}</dd></div>
@@ -14,6 +14,6 @@ export default function TeamsSummarySidebar({ summary }: TeamsSummarySidebarProp
         <div><dt><CheckCircle2 aria-hidden="true" />Plantillas completas</dt><dd>{summary.completeSquads}</dd></div>
       </dl>
       <p className={styles.note}><Info aria-hidden="true" /><span>Recuerda que para el fixture cada equipo debe tener al menos 1 jugador.</span></p>
-    </aside>
+    </section>
   );
 }

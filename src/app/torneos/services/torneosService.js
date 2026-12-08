@@ -7,8 +7,15 @@
 import { isSupabaseReady, supabase } from "../../../shared/lib/supabase";
 import { isDemoMode } from "../../../shared/lib/demoMode";
 import { MATCH_STATUS, normalizeMatchStatus, toLegacyMatchStatus } from "../domain/fixtureState";
+import { KNOCKOUT_PHASES } from "../utils/knockoutBracket";
+import { toDateOnly } from "../utils/dateOnly";
 
 const QUERY_TIMEOUT_MS = 12000;
+
+/** Knockout matches stay knockout even when their stored source is the column default. */
+function sourceOfPhase(fase, stored) {
+  return KNOCKOUT_PHASES.includes(fase) ? "knockout" : (stored ?? "group");
+}
 
 // ── Torneos ───────────────────────────────────────────────────────────────────
 
@@ -45,6 +52,7 @@ export async function saveTorneo(torneo) {
     duracion_partido: torneo.duracionPartido,
     margen_entre_partidos: torneo.margenEntrePartidos,
     horarios:      torneo.horarios || [],
+    scheduling_config: torneo.schedulingConfig ?? null,
     updated_at:   new Date().toISOString(),
   });
   return { ok: !error, error };
@@ -123,6 +131,8 @@ export async function savePartidos(torneoId, partidos) {
     id: p.id, torneo_id: torneoId,
     categoria_id: p.categoriaId ?? null,
     fase: p.fase, ronda: p.ronda, grupo: p.grupo,
+    leg_number: p.legNumber ?? 1,
+    source: sourceOfPhase(p.fase, p.source),
     equipo_local_id: p.equipoLocalId,
     equipo_visita_id: p.equipoVisitaId,
     goles_local: p.golesLocal,
@@ -355,7 +365,7 @@ export async function getTorneoPublico(slug) {
           cancha: p.lugar,
           lugar: p.lugar,
           orden: p.orden,
-          source: ["octavos", "cuartos", "semis", "final", "tercer_puesto"].includes(p.fase) ? "knockout" : "group",
+          source: sourceOfPhase(p.fase),
         };
       }),
       categorias: (categoriasRes.data ?? []).map(c => ({
@@ -474,8 +484,8 @@ function mapPublicTorneo(r) {
     temporada: r.temporada,
     formato: r.formato,
     estado: r.estado,
-    fechaInicio: r.fecha_inicio,
-    fechaFin: r.fecha_fin,
+    fechaInicio: toDateOnly(r.fecha_inicio),
+    fechaFin: toDateOnly(r.fecha_fin),
     sedePrincipal: r.sede_principal,
     organizador: r.organizador_nombre,
     slug: r.slug,
@@ -524,7 +534,7 @@ function mapPublicPartido(r) {
     cancha: r.cancha,
     lugar: r.cancha,
     orden: r.orden,
-    source: ["octavos", "cuartos", "semis", "final", "tercer_puesto"].includes(r.fase) ? "knockout" : "group",
+    source: sourceOfPhase(r.fase),
   };
 }
 
@@ -539,8 +549,8 @@ function mapPublicCategoria(r) {
 function mapTorneo(r) {
   return {
     id: r.id, nombre: r.nombre, deporte: r.deporte, temporada: r.temporada,
-    formato: r.formato, estado: r.estado, fechaInicio: r.fecha_inicio,
-    fechaFin: r.fecha_fin, sedePrincipal: r.sede_principal,
+    formato: r.formato, estado: r.estado, fechaInicio: toDateOnly(r.fecha_inicio),
+    fechaFin: toDateOnly(r.fecha_fin), sedePrincipal: r.sede_principal,
     organizador: r.organizador_nombre,
     slug: r.slug, numGrupos: r.num_grupos, publicado: r.publicado,
     descripcion: r.descripcion, portada: r.portada, perfil: r.perfil,
@@ -550,6 +560,7 @@ function mapTorneo(r) {
     sedeUbicacion: r.sede_ubicacion, numCanchas: r.num_canchas,
     duracionPartido: r.duracion_partido, margenEntrePartidos: r.margen_entre_partidos,
     horarios: r.horarios || [],
+    schedulingConfig: r.scheduling_config ?? null,
     createdAt: r.created_at, updatedAt: r.updated_at,
   };
 }
@@ -570,6 +581,8 @@ function mapPartido(r) {
     equipoLocalId: r.equipo_local_id, equipoVisitaId: r.equipo_visita_id,
     golesLocal: r.goles_local, golesVisita: r.goles_visita, estado: r.estado,
     status: normalizeMatchStatus(r.status ?? r.estado),
+    legNumber: r.leg_number ?? 1,
+    source: sourceOfPhase(r.fase, r.source),
     fechaHora: r.fecha_hora, lugar: r.lugar, orden: r.orden,
     sedeId: r.sede_id, arbitroId: r.arbitro_id,
     eventos: r.eventos ?? [],

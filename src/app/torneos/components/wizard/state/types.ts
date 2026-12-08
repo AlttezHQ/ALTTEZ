@@ -1,3 +1,4 @@
+import type { ScheduleWindows } from "../../../utils/scheduleWindows";
 import type { WizardHorario, WizardStructure } from "../../../utils/wizardEstimate";
 import type { WizardStepId } from "./steps";
 
@@ -113,6 +114,7 @@ export interface WizardState extends WizardDraft {
 
 export interface WizardInitialData extends Partial<WizardData> {
   id?: string;
+  schedulingConfig?: (ScheduleWindows & { duracionMin?: number; margenMin?: number }) | null;
   categorias?: (WizardCategory & { format?: string; fases?: number | string; vueltas?: number | string; grupos?: number; tpg?: number; cpg?: number; faseFinal?: string; desempate?: string; groupsCount?: number; groupLegs?: number | string; qualifyPerGroup?: number; playoffLegs?: number | string; finalLegs?: number | string } & CategoryRules)[];
   equipos?: {
     id: string;
@@ -124,6 +126,11 @@ export interface WizardInitialData extends Partial<WizardData> {
     color?: string | null;
     jugadores?: unknown[];
     estado?: string;
+  }[];
+  partidos?: {
+    categoriaId?: string | number | null;
+    equipoLocalId?: string | number | null;
+    equipoVisitaId?: string | number | null;
   }[];
 }
 

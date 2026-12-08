@@ -1,4 +1,7 @@
-import { pickRules } from "./categories";
+import { activeScheduleDays, windowForWeekday, weekdayIndex, type DaySchedule, type ScheduleWindows } from "../../../utils/scheduleWindows";
+import type { WizardHorario } from "../../../utils/wizardEstimate";
+import { isGeneratedGroupLabel } from "../../../utils/competitionEngine";
+import { pickRules, teamCategoryResolver } from "./categories";
 import type { CategoryStructure, StructureMap, TeamMap, WizardCategory, WizardData, WizardInitialData } from "./types";
 
 export interface CreatedTournament {
@@ -13,6 +16,8 @@ export interface SchedulingConfigPatch {
   horaInicio: string;
   horaFin: string;
   duracionMin: number;
+  margenMin: number;
+  horariosPorDia: DaySchedule[];
 }
 
 export interface TorneosStorePort {
@@ -62,24 +67,26 @@ export function buildCategoryPayload(category: WizardCategory, structure: Catego
 }
 
 const categoryName = (data: WizardData, id: string) => data.categorias.find(category => String(category.id) === id)?.nombre || "General";
-const DAY_NUMBERS: Record<string, number> = {
-  Domingo: 0,
-  Lunes: 1,
-  Martes: 2,
-  Miércoles: 3,
-  Jueves: 4,
-  Viernes: 5,
-  Sábado: 6,
-};
 
 export function buildSchedulingConfig(data: WizardData): SchedulingConfigPatch {
-  const active = data.horarios.filter(day => day.activo);
+  const days = activeScheduleDays(data.horarios);
   return {
-    diasDisponibles: active.flatMap(day => DAY_NUMBERS[day.dia] === undefined ? [] : [DAY_NUMBERS[day.dia]]),
-    horaInicio: active.length ? active.map(day => day.inicio).sort()[0] : "10:00",
-    horaFin: active.length ? active.map(day => day.fin).sort().at(-1) ?? "22:00" : "22:00",
+    diasDisponibles: days.map(day => day.weekday),
+    horaInicio: days.length ? days.map(day => day.inicio).sort()[0] : "10:00",
+    horaFin: days.length ? days.map(day => day.fin).sort().at(-1) ?? "22:00" : "22:00",
     duracionMin: data.duracionPartido,
+    margenMin: data.margenEntrePartidos,
+    horariosPorDia: days.map(day => ({ dia: day.weekday, inicio: day.inicio, fin: day.fin })),
   };
+}
+
+/** Inverse of `buildSchedulingConfig` for the weekly rows: each row of `base` becomes active with its day's saved window, or inactive when that day is not played. */
+export function horariosFromConfig(config: ScheduleWindows, base: readonly WizardHorario[]): WizardHorario[] {
+  return base.map(row => {
+    const weekday = weekdayIndex(row.dia);
+    const window = weekday === null ? null : windowForWeekday(config, weekday);
+    return window ? { ...row, activo: true, ...window } : { ...row, activo: false };
+  });
 }
 
 export async function publishTournament(store: TorneosStorePort, id: string): Promise<void> {
@@ -135,6 +142,7 @@ export async function updateTournament(store: TorneosStorePort, initial: WizardI
   }
 
   await store.actualizarTorneo(tournamentId, data);
+  await store.actualizarSchedulingConfig(tournamentId, buildSchedulingConfig(data));
 
   const storedCategories = initial.categorias || [];
   for (const stored of storedCategories) {
@@ -159,11 +167,20 @@ export async function updateTournament(store: TorneosStorePort, initial: WizardI
     if (!flatTeams.some(team => team.id === stored.id)) await store.eliminarEquipo?.(stored.id);
   }
 
+  const storedCategoryOf = teamCategoryResolver(initial);
+  const storedTeams = new Map((initial.equipos || []).map(stored => [stored.id, stored]));
   for (const [catId, list] of Object.entries(teams)) {
     const grupo = categoryName(data, catId);
     for (const team of list) {
       if (isStoredTeam(team)) {
-        await store.actualizarEquipo?.(String(team.id), { nombre: team.name, delegado: team.delegate, grupo, estado: team.estado || "activo" });
+        const stored = storedTeams.get(String(team.id));
+        const keepsGroupLetter = stored && isGeneratedGroupLabel(stored.grupo) && storedCategoryOf(stored) === catId;
+        await store.actualizarEquipo?.(String(team.id), {
+          nombre: team.name,
+          delegado: team.delegate,
+          ...(keepsGroupLetter ? {} : { grupo }),
+          estado: team.estado || "activo",
+        });
       } else {
         await store.agregarEquipo?.(tournamentId, { nombre: team.name, delegado: team.delegate, grupo, jugadores: [], estado: "activo" });
       }

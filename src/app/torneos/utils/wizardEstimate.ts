@@ -17,12 +17,13 @@ import {
 } from "./competitionEngine";
 import { generarFixture } from "./fixturesEngine";
 import { formatDateOnly, parseDateOnly } from "./dateOnly";
+import { activeScheduleDays, kickoffsInWindow, slotMinutes as slotLength, weekdayIndex } from "./scheduleWindows";
 import {
-  buildPlayoff,
   calculateSchedulingStats,
   calculateTournamentMath,
   estimateProjectedEndDate,
   estimateWeeks,
+  recommendStructure,
 } from "./tournamentAlgorithms";
 
 export type DateOnly = string;
@@ -155,34 +156,21 @@ export interface MatchSlot {
 
 // ── Fechas ────────────────────────────────────────────────────────────────────
 
-const WEEKDAY_BY_PREFIX: Readonly<Record<string, number | undefined>> = {
-  dom: 0, lun: 1, mar: 2, mie: 3, jue: 4, vie: 5, sab: 6,
-};
-
-/** Día de la semana (0 = domingo) de un nombre como "Sábado" o "Miércoles". */
-function weekdayIndex(dia: string): number | null {
-  const prefix = dia.normalize("NFD").replace(/[\u0300-\u036f]/g, "").slice(0, 3).toLowerCase();
-  return WEEKDAY_BY_PREFIX[prefix] ?? null;
-}
-
 function addDays(date: DateOnly, days: number): DateOnly {
   const next = parseDateOnly(date);
   next.setDate(next.getDate() + days);
   return formatDateOnly(next);
 }
 
-function daysFromWeekday(fromWeekday: number, dia: string): number | null {
-  const target = weekdayIndex(dia);
-  return target === null ? null : (target - fromWeekday + 7) % 7;
-}
+const daysUntilWeekday = (fromWeekday: number, target: number): number => (target - fromWeekday + 7) % 7;
 
 /**
  * Fecha real del día configurado `dia` dentro de la semana que empieza en
  * `windowStart`. Cada día de la semana aparece una vez en 7 días seguidos.
  */
 export function dateForWeekday(windowStart: DateOnly, dia: string): DateOnly | null {
-  const offset = daysFromWeekday(parseDateOnly(windowStart).getDay(), dia);
-  return offset === null ? null : addDays(windowStart, offset);
+  const target = weekdayIndex(dia);
+  return target === null ? null : addDays(windowStart, daysUntilWeekday(parseDateOnly(windowStart).getDay(), target));
 }
 
 function minutesOf(time: string): number {
@@ -205,24 +193,35 @@ const legsOf = (value: unknown, fallback: number): number => (value === "ida_vue
 const LEAGUE_FORMATS: Readonly<Record<string, true | undefined>> = { todos_contra_todos: true, liga: true, liguilla: true };
 
 /**
- * Una estructura sin campos usa los valores por defecto de "Grupos + fase final"
- * (los mismos que muestra su panel de configuración y que se guardan al crear).
+ * Una categoría sin formato elegido todavía es la que el asistente recomienda
+ * para su cantidad de equipos: es la tarjeta preseleccionada y la que se
+ * configura al avanzar. Con formato elegido la estructura se respeta tal cual.
  */
-function normalizeStructure(structure: WizardStructure = {}): NormalizedStructure {
-  const format = !structure.format ? "grupos_playoffs" : LEAGUE_FORMATS[structure.format] ? "todos_contra_todos" : structure.format;
+export function effectiveStructure<T extends WizardStructure>(structure: T | undefined, teamCount: number): T {
+  return structure?.format ? structure : { ...structure, ...recommendStructure(teamCount) } as T;
+}
+
+/**
+ * Campos numéricos explícitos de la estructura efectiva; los que falte usan los
+ * valores por defecto de "Grupos + fase final" (los mismos que muestra su panel
+ * de configuración y que se guardan al crear).
+ */
+export function resolveStructure(structure: WizardStructure | undefined, teamCount: number): NormalizedStructure {
+  const raw = effectiveStructure(structure, teamCount);
   return {
-    format,
-    groupsCount: positiveInt(structure.groupsCount, DEFAULTS.groupsCount),
-    groupLegs: legsOf(structure.groupLegs ?? structure.vueltas, DEFAULTS.groupLegs),
-    qualifyPerGroup: positiveInt(structure.qualifyPerGroup, DEFAULTS.qualifyPerGroup),
-    bestThirdsCount: Math.max(0, Math.floor(Number(structure.bestThirdsCount ?? DEFAULTS.bestThirdsCount) || 0)),
-    playoffLegs: legsOf(structure.playoffLegs, DEFAULTS.playoffLegs),
-    finalLegs: legsOf(structure.finalLegs, DEFAULTS.finalLegs),
+    format: LEAGUE_FORMATS[raw.format!] ? "todos_contra_todos" : raw.format!,
+    groupsCount: positiveInt(raw.groupsCount, DEFAULTS.groupsCount),
+    groupLegs: legsOf(raw.groupLegs ?? raw.vueltas, DEFAULTS.groupLegs),
+    qualifyPerGroup: positiveInt(raw.qualifyPerGroup, DEFAULTS.qualifyPerGroup),
+    bestThirdsCount: Math.max(0, Math.floor(Number(raw.bestThirdsCount ?? DEFAULTS.bestThirdsCount) || 0)),
+    playoffLegs: legsOf(raw.playoffLegs, DEFAULTS.playoffLegs),
+    finalLegs: legsOf(raw.finalLegs, DEFAULTS.finalLegs),
   };
 }
 
-function estimateCategory(id: string | number, teamCount: number, rawStructure?: WizardStructure): CategoryEstimate {
-  const structure = normalizeStructure(rawStructure);
+/** Cálculo de una categoría: lo usan el resumen, los pasos del asistente y las tarjetas de formato. */
+export function estimateCategory(id: string | number, teamCount: number, rawStructure?: WizardStructure): CategoryEstimate {
+  const structure = resolveStructure(rawStructure, teamCount);
   if (teamCount < 2) return { id, teamCount, structure, math: null, totalMatches: 0, matchesByRound: [], rounds: 0 };
   const math: TournamentMath = calculateTournamentMath(structure, teamCount);
   return {
@@ -249,19 +248,18 @@ export function estimateWizard(input: WizardEstimateInput): WizardEstimate {
   );
 
   const numCanchas = Math.max(1, input.numCanchas || 1);
-  const slotMinutes = (input.duracionPartido || 60) + (input.margenEntrePartidos || 0);
+  const duracion = input.duracionPartido || 60;
+  const slotMinutes = slotLength(duracion, input.margenEntrePartidos);
   const capacity = calculateSchedulingStats(input.horarios, numCanchas, input.duracionPartido, input.margenEntrePartidos);
   const { weeksPerJornada, estimatedWeeks } = estimateWeeks(jornadaMatches, capacity.weeklyCapacity);
 
   const startDate = input.fechaInicio || null;
   const startWeekday = startDate ? parseDateOnly(startDate).getDay() : 1;
   const weekPlan: WeekDay[] = [];
-  for (const h of input.horarios) {
-    const order = h.activo ? daysFromWeekday(startWeekday, h.dia) : null;
-    if (order === null) continue;
-    const startMinutes = minutesOf(h.inicio);
-    const slots = Math.floor((minutesOf(h.fin) - startMinutes) / slotMinutes);
-    if (slots > 0) weekPlan.push({ dia: h.dia, order, startMinutes, capacity: slots * numCanchas });
+  for (const day of activeScheduleDays(input.horarios)) {
+    const startMinutes = minutesOf(day.inicio);
+    const slots = kickoffsInWindow(minutesOf(day.fin) - startMinutes, duracion, input.margenEntrePartidos);
+    if (slots > 0) weekPlan.push({ dia: day.dia, order: daysUntilWeekday(startWeekday, day.weekday), startMinutes, capacity: slots * numCanchas });
   }
   weekPlan.sort((a, b) => a.order - b.order);
 
@@ -343,15 +341,20 @@ export interface PreviewMatch<T> {
   away: T;
 }
 
-/** Primera ronda de eliminatoria: los sin bye juegan entre sí, mejor sembrado contra peor. */
-function firstKnockoutRound<T>(teams: readonly T[]): PreviewMatch<T>[] {
-  const playoff = buildPlayoff(teams.length);
-  const entrants = playoff.needsPreliminary ? teams.slice(playoff.directSeeds) : teams;
-  const round: PreviewMatch<T>[] = [];
-  for (let i = 0; i < entrants.length / 2; i++) {
-    round.push({ home: entrants[i], away: entrants[entrants.length - 1 - i] });
-  }
-  return round;
+/**
+ * Partidos jugables de la primera ronda del mismo bracket que crea `generarFixture`
+ * (siembra, byes e ida y vuelta incluidos); los byes no son partidos.
+ */
+function firstKnockoutRound<T>(config: NormalizedStructure, teams: readonly T[]): PreviewMatch<T>[] {
+  const bracket = generarFixture(
+    { id: "preview", formato: "eliminacion", playoffLegs: config.playoffLegs, finalLegs: config.finalLegs },
+    teams.map((_, index) => ({ id: index }))
+  ) as { ronda: number; equipoLocalId: number | null; equipoVisitaId: number | null }[];
+  return bracket.flatMap(match =>
+    match.ronda === 1 && match.equipoLocalId !== null && match.equipoVisitaId !== null
+      ? [{ home: teams[match.equipoLocalId], away: teams[match.equipoVisitaId] }]
+      : []
+  );
 }
 
 export interface PreviewGroup<T> {
@@ -386,7 +389,7 @@ function groupsOf<T>(config: NormalizedStructure, teams: readonly T[]): IndexedG
  * con todos los equipos.
  */
 export function previewGroups<T>(structure: WizardStructure | undefined, teams: readonly T[]): PreviewGroup<T>[] {
-  const config = normalizeStructure(structure);
+  const config = resolveStructure(structure, teams.length);
   if (config.format !== "grupos_playoffs") return [{ label: "A", teams: [...teams] }];
   if (teams.length < 2) return [];
   return groupsOf(config, teams).map(group => ({ label: group.label, teams: group.teams.map(entry => entry.team) }));
@@ -403,8 +406,8 @@ export function previewGroups<T>(structure: WizardStructure | undefined, teams: 
  */
 export function previewFixture<T>(structure: WizardStructure | undefined, teams: readonly T[]): PreviewMatch<T>[][] {
   if (teams.length < 2) return [];
-  const config = normalizeStructure(structure);
-  if (config.format === "eliminacion") return [firstKnockoutRound(teams)];
+  const config = resolveStructure(structure, teams.length);
+  if (config.format === "eliminacion") return [firstKnockoutRound(config, teams)];
 
   const rounds: PreviewMatch<T>[][] = [];
   if (config.format === "grupos_playoffs") {

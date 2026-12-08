@@ -117,6 +117,19 @@ describe("evaluateAdvance", () => {
     });
   });
 
+  it("configures a category that already has a format without announcing a recommendation", () => {
+    const state = filledState();
+    state.step = "format";
+    state.data.categorias = [category];
+    state.teams = { sub9: Array.from({ length: 8 }, (_, i) => ({ id: i, name: `Equipo ${i}` })) };
+    state.structures = { sub9: { format: "liguilla" } };
+    expect(evaluateAdvance(state)).toEqual({
+      status: "advance",
+      actions: [{ type: "configurePending", ids: ["sub9"] }, { type: "goToStep", step: "schedule" }],
+      toast: undefined,
+    });
+  });
+
   it("requires an active schedule day but does not require referees", () => {
     const state = filledState();
     state.data.horarios = state.data.horarios.map(day => ({ ...day, activo: false }));
