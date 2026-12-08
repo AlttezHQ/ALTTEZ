@@ -10,6 +10,7 @@ import type {
 } from "./types";
 import { pickRules, sortCategories, teamCategoryResolver } from "./categories";
 import { horariosFromConfig } from "./submit";
+import { DEFAULT_SCHEDULING_CONFIG } from "../../../utils/scheduleWindows";
 
 const DEFAULT_SCHEDULE = [
   { dia: "Lunes", activo: false, inicio: "08:00", fin: "18:00" },
@@ -30,11 +31,13 @@ const withSchedule = (data: WizardData): WizardData =>
 /**
  * A config with `horariosPorDia` was written by the wizard and owns the schedule, duration and margin; creation leaves the tournament's separate fields empty.
  * Tournaments saved before keep their stored rows, duration and margin.
+ * An existing tournament with neither was always scheduled with the engine defaults, so those are what the wizard shows and a plain save rewrites.
  */
 function scheduleFromInitial(initial: WizardInitialData | null): Pick<WizardData, "horarios" | "duracionPartido" | "margenEntrePartidos"> {
   const saved = initial?.schedulingConfig;
-  const config = Array.isArray(saved?.horariosPorDia) ? saved : null;
-  const stored = initial?.horarios?.length ? initial.horarios : defaultSchedule();
+  const hasRows = Boolean(initial?.horarios?.length);
+  const config = Array.isArray(saved?.horariosPorDia) ? saved : initial?.id && !saved && !hasRows ? DEFAULT_SCHEDULING_CONFIG : null;
+  const stored = hasRows ? initial!.horarios! : defaultSchedule();
   return {
     horarios: config ? horariosFromConfig(config, defaultSchedule()) : stored,
     duracionPartido: config?.duracionMin ?? (initial?.duracionPartido || 60),

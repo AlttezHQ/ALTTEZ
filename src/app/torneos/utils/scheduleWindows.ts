@@ -22,6 +22,17 @@ export interface ScheduleWindows {
   horariosPorDia?: readonly DaySchedule[];
 }
 
+/** What the scheduler uses for a tournament with no stored `schedulingConfig`, and what the wizard shows when reopening one. */
+export const DEFAULT_SCHEDULING_CONFIG = {
+  diasDisponibles: [6, 0],
+  horaInicio: "10:00",
+  horaFin: "22:00",
+  duracionMin: 90,
+  margenMin: 0,
+  descansoDias: 2,
+  maxPartidosDia: 3,
+} as const satisfies ScheduleWindows & { duracionMin: number; margenMin: number; descansoDias: number; maxPartidosDia: number };
+
 const WEEKDAY_BY_PREFIX: Readonly<Record<string, number | undefined>> = {
   dom: 0, lun: 1, mar: 2, mie: 3, jue: 4, vie: 5, sab: 6,
 };

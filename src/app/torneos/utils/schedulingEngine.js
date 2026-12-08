@@ -5,7 +5,7 @@
  */
 
 import { matchDurationError, timeRangeError } from "./scheduleValidation";
-import { slotMinutes, windowForWeekday } from "./scheduleWindows";
+import { DEFAULT_SCHEDULING_CONFIG, slotMinutes, windowForWeekday } from "./scheduleWindows";
 
 const DAY_MS = 86_400_000;
 
@@ -29,14 +29,7 @@ function dateKey(date) {
 }
 
 export function autoSchedule({ partidos, sedes, arbitros, torneo }) {
-  const cfg = torneo.schedulingConfig ?? {
-    diasDisponibles: [6, 0],
-    horaInicio: "10:00",
-    horaFin: "22:00",
-    duracionMin: 90,
-    descansoDias: 2,
-    maxPartidosDia: 3,
-  };
+  const cfg = torneo.schedulingConfig ?? DEFAULT_SCHEDULING_CONFIG;
 
   const configError =
     matchDurationError(cfg.duracionMin) ??
