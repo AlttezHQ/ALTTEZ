@@ -8,6 +8,7 @@ import { isSupabaseReady, supabase } from "../../../shared/lib/supabase";
 import { isDemoMode } from "../../../shared/lib/demoMode";
 import { MATCH_STATUS, normalizeMatchStatus, toLegacyMatchStatus } from "../domain/fixtureState";
 import { PHASE_ORDER } from "../utils/knockoutBracket";
+import { toDateOnly } from "../utils/dateOnly";
 
 const QUERY_TIMEOUT_MS = 12000;
 
@@ -485,8 +486,8 @@ function mapPublicTorneo(r) {
     temporada: r.temporada,
     formato: r.formato,
     estado: r.estado,
-    fechaInicio: r.fecha_inicio,
-    fechaFin: r.fecha_fin,
+    fechaInicio: toDateOnly(r.fecha_inicio),
+    fechaFin: toDateOnly(r.fecha_fin),
     sedePrincipal: r.sede_principal,
     organizador: r.organizador_nombre,
     slug: r.slug,
@@ -550,8 +551,8 @@ function mapPublicCategoria(r) {
 function mapTorneo(r) {
   return {
     id: r.id, nombre: r.nombre, deporte: r.deporte, temporada: r.temporada,
-    formato: r.formato, estado: r.estado, fechaInicio: r.fecha_inicio,
-    fechaFin: r.fecha_fin, sedePrincipal: r.sede_principal,
+    formato: r.formato, estado: r.estado, fechaInicio: toDateOnly(r.fecha_inicio),
+    fechaFin: toDateOnly(r.fecha_fin), sedePrincipal: r.sede_principal,
     organizador: r.organizador_nombre,
     slug: r.slug, numGrupos: r.num_grupos, publicado: r.publicado,
     descripcion: r.descripcion, portada: r.portada, perfil: r.perfil,

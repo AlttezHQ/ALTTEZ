@@ -19,6 +19,17 @@ export function formatDateOnly(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
+/** Calendar day of a stored date: "YYYY-MM-DD" or an ISO timestamp (timestamptz columns), read as written with no timezone shift. */
+const DATE_PART = /^(\d{4}-\d{2}-\d{2})(?:[T ]|$)/;
+
+export function toDateOnly(value: string | null | undefined): string | null {
+  return value?.match(DATE_PART)?.[1] ?? null;
+}
+
+export function isRealDateOnly(value: string): boolean {
+  return formatDateOnly(parseDateOnly(value)) === value;
+}
+
 /** Fecha corta de la interfaz: "1 mar 2027". */
 export function formatDateShort(value: string): string {
   return parseDateOnly(value).toLocaleDateString("es", { day: "numeric", month: "short", year: "numeric" });
