@@ -6,21 +6,22 @@ import {
 } from "lucide-react";
 import { useTorneosStore } from "../store/useTorneosStore";
 import ModuleEmptyState from "../components/shared/ModuleEmptyState";
-import { PALETTE, ELEVATION } from "../../../shared/tokens/palette";
 import { capitalizeFirst } from "../utils/textFormat";
+import PageContainer from "../components/page/PageContainer";
+import PageHeader from "../components/page/PageHeader";
+import styles from "./CalendarioPage.module.css";
 
-const CU     = PALETTE.bronce;
-const CU_DIM = PALETTE.bronceDim;
-const CU_BOR = PALETTE.bronceBorder;
-const CARD   = PALETTE.surface;
-const BG     = PALETTE.bg;
-const TEXT   = PALETTE.text;
-const MUTED  = PALETTE.textMuted;
-const HINT   = PALETTE.textHint;
-const BORDER = PALETTE.border;
-const ELEV   = ELEVATION?.card ?? "0 10px 28px rgba(23,26,28,0.07)";
-const FONT   = "var(--font-inter), system-ui, sans-serif";
-const EASE   = [0.22, 1, 0.36, 1];
+const CU = "var(--tz-action)";
+const CU_DIM = "color-mix(in oklch, var(--tz-action) 14%, transparent)";
+const CU_BOR = "color-mix(in oklch, var(--tz-action) 35%, transparent)";
+const CARD = "var(--tz-surface-1)";
+const BG = "var(--tz-surface-inset)";
+const TEXT = "var(--tz-text-primary)";
+const MUTED = "var(--tz-text-secondary)";
+const HINT = "var(--tz-text-tertiary)";
+const BORDER = "var(--tz-border-subtle)";
+const FONT = "var(--font-inter), system-ui, sans-serif";
+const EASE = [0.22, 1, 0.36, 1];
 
 const DIAS = [
   { d: 1, label: "L" }, { d: 2, label: "M" }, { d: 3, label: "X" },
@@ -34,8 +35,10 @@ const FASE_SHORT = {
 };
 
 const ESTADO_COLOR = {
-  programado: HINT, en_curso: PALETTE.amber ?? "#F59E0B",
-  finalizado: PALETTE.success ?? "#22C55E", pendiente: HINT,
+  programado: "var(--tz-info)",
+  en_curso: "var(--tz-warning)",
+  finalizado: "var(--tz-success)",
+  pendiente: "var(--tz-text-tertiary)",
 };
 
 function SectionLabel({ children }) {
@@ -144,16 +147,18 @@ export default function CalendarioPage({ torneoId, onGoTorneos }) {
   };
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.28, ease: EASE }}
-      style={{ fontFamily: FONT, display: "flex", gap: 20, alignItems: "flex-start" }}
-    >
+    <PageContainer as="section" aria-labelledby="calendar-title">
+      <PageHeader titleId="calendar-title" title="Calendario" description="Configura días, horarios y sedes de los partidos." />
+      <motion.div
+        initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.28, ease: EASE }}
+        className={styles.layout}
+      >
       {/* ── LEFT CONFIG PANEL ─────────────────────────────────────────── */}
       <div style={{
         width: 268, flexShrink: 0, background: CARD,
         borderRadius: 14, border: `1px solid ${BORDER}`,
-        padding: "18px 16px", boxShadow: ELEV,
+        padding: "18px 16px",
       }}>
         {/* Panel header */}
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 4 }}>
@@ -317,7 +322,7 @@ export default function CalendarioPage({ torneoId, onGoTorneos }) {
             marginTop: 16, width: "100%", display: "flex", alignItems: "center",
             justifyContent: "center", gap: 7,
             background: partidos.length === 0 ? BORDER : CU,
-            color: partidos.length === 0 ? MUTED : "#FFF",
+            color: partidos.length === 0 ? MUTED : "var(--tz-on-action)",
             border: "none", borderRadius: 8, padding: "11px 0",
             fontSize: 13, fontWeight: 600, fontFamily: FONT,
             cursor: partidos.length === 0 ? "not-allowed" : "pointer",
@@ -332,7 +337,7 @@ export default function CalendarioPage({ torneoId, onGoTorneos }) {
           {scheduled !== null && (
             <motion.div
               initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-              style={{ marginTop: 10, display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: PALETTE.success ?? "#22C55E" }}
+              style={{ marginTop: 10, display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--tz-success)" }}
             >
               <CheckCircle size={13} />
               {scheduled} partido{scheduled !== 1 ? "s" : ""} programado{scheduled !== 1 ? "s" : ""}
@@ -345,7 +350,7 @@ export default function CalendarioPage({ torneoId, onGoTorneos }) {
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 20 }}>
           <div>
-            <h2 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: TEXT, letterSpacing: "-0.02em" }}>Calendario</h2>
+
             <div style={{ fontSize: 12, color: MUTED, marginTop: 2 }}>
               {torneo?.nombre} · {partidos.length} partido{partidos.length !== 1 ? "s" : ""}
             </div>
@@ -370,7 +375,7 @@ export default function CalendarioPage({ torneoId, onGoTorneos }) {
                   }}>
                     {dateLabel}
                   </div>
-                  <div style={{ flex: 1, height: 1, background: `linear-gradient(90deg, ${CU_BOR}, ${BORDER})` }} />
+                  <div style={{ flex: 1, height: 1, background: BORDER }} />
                   <div style={{ fontSize: 10, color: HINT }}>
                     {ps.length} partido{ps.length !== 1 ? "s" : ""}
                   </div>
@@ -392,7 +397,6 @@ export default function CalendarioPage({ torneoId, onGoTorneos }) {
                           background: CARD, borderRadius: 10,
                           border: `1px solid ${BORDER}`,
                           padding: isEdit ? "14px 16px" : "12px 16px",
-                          boxShadow: "0 2px 8px rgba(23,26,28,0.04)",
                         }}
                       >
                         {isEdit ? (
@@ -489,5 +493,6 @@ export default function CalendarioPage({ torneoId, onGoTorneos }) {
         )}
       </div>
     </motion.div>
+    </PageContainer>
   );
 }

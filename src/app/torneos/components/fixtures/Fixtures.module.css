@@ -1,0 +1,84 @@
+.page {
+  display: grid;
+  gap: var(--tz-space-5);
+  min-width: 0;
+}
+
+.headerRow,
+.categoryRow,
+.sectionHeading,
+.dateHeading,
+.matchMeta,
+.matchTeams,
+.actions,
+.inlineControls,
+.between {
+  display: flex;
+  align-items: center;
+}
+
+.headerRow { justify-content: space-between; gap: var(--tz-space-4); flex-wrap: wrap; margin-bottom: var(--tz-space-5); }
+.categoryRow { gap: var(--tz-space-3); flex-wrap: wrap; }
+.categoryField { min-width: 12rem; }
+.tabs { max-width: 100%; }
+.toolbar { display: grid; grid-template-columns: minmax(10rem, 1fr) minmax(12rem, 1.5fr) minmax(9rem, 1fr) auto; align-items: end; gap: var(--tz-space-3); padding: var(--tz-space-4); border-bottom: 1px solid var(--tz-border-subtle); }
+.filterField { min-width: 0; }
+.actionButton { min-height: var(--tz-control-height); white-space: nowrap; }
+.list { display: grid; gap: var(--tz-space-4); min-width: 0; }
+.dateGroup { border-bottom: 1px solid var(--tz-border-subtle); min-width: 0; }
+.dateToggle { width: 100%; min-height: var(--tz-control-height); justify-content: flex-start; gap: var(--tz-space-3); text-align: left; }
+.dateHeading { min-width: 0; gap: var(--tz-space-2); flex: 1; }
+.dateTitle { font-size: var(--tz-text-md); font-weight: 650; }
+.dateCount { color: var(--tz-text-secondary); font-size: var(--tz-text-sm); white-space: nowrap; }
+.tableWrap { min-width: 0; }
+.matchTable { min-width: 45rem; table-layout: fixed; }
+.matchTable th, .matchTable td { white-space: nowrap; }
+.matchTable th:nth-child(1), .matchTable td:nth-child(1) { width: 15%; }
+.matchTable th:nth-child(2), .matchTable td:nth-child(2) { width: 21%; }
+.matchTable th:nth-child(3), .matchTable td:nth-child(3) { width: 17%; }
+.matchTable th:nth-child(4), .matchTable td:nth-child(4) { width: 13%; }
+.matchTable th:nth-child(5), .matchTable td:nth-child(5) { width: 17%; }
+.matchTable th:nth-child(6), .matchTable td:nth-child(6) { width: 17%; }
+.matchRow { cursor: pointer; }
+.matchRow:focus-visible { outline: 2px solid var(--tz-focus); outline-offset: -2px; }
+.time { font-variant-numeric: tabular-nums; }
+.teamName { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.matchTeams { gap: var(--tz-space-2); }
+.result { font-family: var(--font-jetbrains-mono), monospace; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.status { white-space: nowrap; }
+.empty { padding: var(--tz-space-6) var(--tz-space-4); text-align: center; color: var(--tz-text-secondary); }
+.columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(17rem, 19rem); gap: var(--tz-space-5); align-items: start; min-width: 0; }
+.mainColumn, .sideColumn, .panelStack { display: grid; gap: var(--tz-space-5); min-width: 0; }
+.sideColumn { color: var(--tz-text-secondary); }
+.panel { min-width: 0; padding: var(--tz-space-4) 0; border-top: 1px solid var(--tz-border-subtle); }
+.sectionHeading { gap: var(--tz-space-2); margin: 0 0 var(--tz-space-3); color: var(--tz-text-primary); font-size: var(--tz-text-md); }
+.stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--tz-space-3); }
+.stat { min-width: 0; }
+.statValue { display: block; color: var(--tz-text-primary); font: 700 var(--tz-text-xl)/1.2 var(--font-jetbrains-mono), monospace; font-variant-numeric: tabular-nums; }
+.statLabel { color: var(--tz-text-secondary); font-size: var(--tz-text-xs); }
+.upcomingList { display: grid; gap: var(--tz-space-3); }
+.upcomingItem { display: grid; gap: var(--tz-space-2); padding: var(--tz-space-3) 0; border-top: 1px solid var(--tz-border-subtle); }
+.upcomingMeta { display: flex; justify-content: space-between; align-items: center; gap: var(--tz-space-2); color: var(--tz-text-secondary); font-size: var(--tz-text-xs); }
+.standingRow { display: flex; justify-content: space-between; align-items: center; gap: var(--tz-space-3); min-width: 0; padding: var(--tz-space-2) 0; border-top: 1px solid var(--tz-border-subtle); }
+.standingTeam { min-width: 0; }
+.standingTeam strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.standingMeta { color: var(--tz-text-secondary); font-size: var(--tz-text-xs); }
+.dialogBody { display: grid; gap: var(--tz-space-4); }
+.dialogFooter { display: flex; justify-content: flex-end; gap: var(--tz-space-3); flex-wrap: wrap; }
+.formGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--tz-space-4); }
+.inputRow { display: flex; gap: var(--tz-space-2); align-items: end; }
+.scheduleGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--tz-space-5); }
+.scheduleList { display: grid; gap: var(--tz-space-3); }
+.scheduleItem { display: flex; align-items: center; gap: var(--tz-space-3); min-width: 0; padding: var(--tz-space-3) 0; border-bottom: 1px solid var(--tz-border-subtle); }
+.wrap { min-width: 0; overflow-wrap: anywhere; }
+
+@media (max-width: 1279px) {
+  .columns { grid-template-columns: minmax(0, 1fr); }
+  .sideColumn { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 767px) {
+  .toolbar { grid-template-columns: minmax(0, 1fr); }
+  .sideColumn, .scheduleGrid, .formGrid { grid-template-columns: minmax(0, 1fr); }
+  .tableWrap { overflow-x: auto; }
+  .dialogFooter > * { flex: 1 1 100%; }
+}

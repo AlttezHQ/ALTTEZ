@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
 import { BarChart2, List, Trophy } from "lucide-react";
 import { useTorneosStore } from "../store/useTorneosStore";
 import { generarFixture } from "../utils/fixturesEngine";
@@ -9,7 +8,6 @@ import { selectFixturesPageViewModel } from "../domain/fixtures/fixtureSelectors
 import ModuleEmptyState from "../components/shared/ModuleEmptyState";
 import AlttezLoader from "../components/shared/AlttezLoader";
 import { showToast } from "../../../shared/ui/Toast";
-import ConfirmModal from "../../../shared/ui/ConfirmModal";
 import FixturesHeader from "../components/fixtures/FixturesHeader";
 import FixtureFiltersBar from "../components/fixtures/FixtureFiltersBar";
 import FixtureDateGroup from "../components/fixtures/FixtureDateGroup";
@@ -19,23 +17,18 @@ import StandingsPanel from "../components/fixtures/StandingsPanel";
 import GenerateFixtureModal from "../components/fixtures/GenerateFixtureModal";
 import ResultModal from "../components/fixtures/ResultModal";
 import MatchDetailsModal from "../components/fixtures/MatchDetailsModal";
-import { PALETTE, ELEVATION } from "../../../shared/tokens/palette";
-
-const CU = PALETTE.bronce;
-const CARD = PALETTE.surface;
-const TEXT = PALETTE.text;
-const MUTED = PALETTE.textMuted;
-const BORDER = PALETTE.border;
-const HINT = PALETTE.textHint;
-const FONT = "var(--font-inter), system-ui, sans-serif";
+import PageContainer from "../components/page/PageContainer";
+import PageHeader from "../components/page/PageHeader";
+import { Button, Dialog, DialogFooter } from "../ui";
+import styles from "../components/fixtures/Fixtures.module.css";
 
 const ESTADO_CFG = {
-  programado: { label: "Programado", color: PALETTE.success, dot: PALETTE.success },
-  propuesto: { label: "Propuesto", color: HINT, dot: HINT },
-  aplazado: { label: "Aplazado", color: PALETTE.error ?? "#EF4444", dot: PALETTE.error ?? "#EF4444" },
-  en_curso: { label: "En curso", color: "#F59E0B", dot: "#F59E0B" },
-  finalizado: { label: "Finalizado", color: CU, dot: CU },
-  pendiente: { label: "Pendiente", color: MUTED, dot: MUTED },
+  programado: { label: "Programado", color: "var(--tz-success)", dot: "var(--tz-success)" },
+  propuesto: { label: "Propuesto", color: "var(--tz-text-tertiary)", dot: "var(--tz-text-tertiary)" },
+  aplazado: { label: "Aplazado", color: "var(--tz-warning)", dot: "var(--tz-warning)" },
+  en_curso: { label: "En curso", color: "var(--tz-info)", dot: "var(--tz-info)" },
+  finalizado: { label: "Finalizado", color: "var(--tz-success)", dot: "var(--tz-success)" },
+  pendiente: { label: "Pendiente", color: "var(--tz-text-secondary)", dot: "var(--tz-text-secondary)" },
 };
 
 export default function FixturesPage({ torneoId, onGoTorneos }) {
@@ -98,8 +91,8 @@ export default function FixturesPage({ torneoId, onGoTorneos }) {
         },
         stateConfig: ESTADO_CFG,
         colors: {
-          primary: CU,
-          border: BORDER,
+          primary: "var(--tz-action)",
+          border: "var(--tz-border-subtle)",
         },
       }),
     [
@@ -396,7 +389,8 @@ export default function FixturesPage({ torneoId, onGoTorneos }) {
     : null;
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ fontFamily: FONT }}>
+    <PageContainer as="section" aria-labelledby="fixtures-title">
+      <PageHeader titleId="fixtures-title" title="Gestión de Torneo" eyebrow="Partidos" />
       <FixturesHeader
         categories={viewModel.categories}
         activeCategory={viewModel.activeCategory}
@@ -405,196 +399,188 @@ export default function FixturesPage({ torneoId, onGoTorneos }) {
         onTabChange={setTab}
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6">
-        <section aria-label="Contenido de partidos">
-          <AnimatePresence mode="wait">
-            {tab === "fixture" && (
-              <motion.div key="f" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
-                {viewModel.fixtureTab.isEmpty ? (
-                  <div style={{ background: CARD, borderRadius: 20, padding: 60, textAlign: "center", border: `1px solid ${BORDER}`, boxShadow: ELEVATION.card }}>
-                    <Trophy size={48} color={PALETTE.bronceBorder} style={{ margin: "0 auto 20px" }} />
-                    <h3 style={{ fontSize: 18, fontWeight: 700, color: TEXT, marginBottom: 8 }}>
-                      Sin fixture en {activeCategory}
-                    </h3>
-                    <p style={{ color: MUTED, fontSize: 14, marginBottom: 24 }}>
-                      Genera los partidos base para esta categoría.
-                    </p>
-                    <button onClick={handleGenerar} style={{ background: CU, color: "#FFF", border: "none", borderRadius: 10, padding: "12px 24px", fontWeight: 700, cursor: "pointer", boxShadow: ELEVATION.card }}>
-                      Generar Fixture
-                    </button>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-6 items-start">
-                    <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-                      <FixtureFiltersBar
-                        filters={viewModel.fixtureTab.filters}
-                        onRoundChange={setFilterJornada}
-                        onQueryChange={setFilterQuery}
-                        onStateChange={setFilterEstado}
-                        onRegenerate={handleGenerar}
+      <div className={styles.columns}>
+        <section className={styles.mainColumn} aria-label="Contenido de partidos">
+          {tab === "fixture" && (
+            viewModel.fixtureTab.isEmpty ? (
+              <section className={styles.panel}>
+                <Trophy aria-hidden="true" size={32} />
+                <h2>Sin fixture en {activeCategory}</h2>
+                <p>Genera los partidos base para esta categoría.</p>
+                <Button onClick={handleGenerar}>Generar fixture</Button>
+              </section>
+            ) : (
+              <>
+                <FixtureFiltersBar
+                  filters={viewModel.fixtureTab.filters}
+                  onRoundChange={setFilterJornada}
+                  onQueryChange={setFilterQuery}
+                  onStateChange={setFilterEstado}
+                  onRegenerate={handleGenerar}
+                />
+                <div className={styles.list}>
+                  {viewModel.fixtureTab.groups.length === 0 ? (
+                    <p className={styles.empty}>No hay partidos que coincidan con esos filtros.</p>
+                  ) : (
+                    viewModel.fixtureTab.groups.map((group) => (
+                      <FixtureDateGroup
+                        key={group.key}
+                        group={group}
+                        onToggle={(key) =>
+                          setExpandedDates((current) => ({
+                            ...current,
+                            [key]: !(current[key] ?? false),
+                          }))
+                        }
+                        onOpenMatch={setModalPartido}
                       />
-                      <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                        {viewModel.fixtureTab.groups.map((group) => (
-                          <FixtureDateGroup
-                            key={group.key}
-                            group={group}
-                            onToggle={(key) =>
-                              setExpandedDates((current) => ({
-                                ...current,
-                                [key]: !(current[key] ?? false),
-                              }))
-                            }
-                            onOpenMatch={setModalPartido}
-                          />
-                        ))}
-                      </div>
-                    </div>
+                    ))
+                  )}
+                </div>
+              </>
+            )
+          )}
 
-                    <FixtureStatsRail
-                      stats={viewModel.fixtureTab.stats}
-                      upcomingMatches={viewModel.fixtureTab.upcomingMatches}
-                      onGoScheduling={() => setTab("programacion")}
-                    />
-                  </div>
-                )}
-              </motion.div>
-            )}
-
-            {tab === "programacion" && (
-              <SchedulingPanel
-                scheduling={viewModel.schedulingTab}
-                venueDraft={newSede.nombre}
-                refereeDraft={newArbitro.nombre}
-                schedRound={schedRound}
-                schedFrom={schedFrom}
-                schedTo={schedTo}
-                selectedMatch={
-                  selectedMatchDetails
-                    ? {
-                        localName: selectedMatchDetails.local,
-                        visitaName: selectedMatchDetails.visita,
-                        hourLabel: selectedMatchDetails.hour,
-                        venueLabel: selectedMatchDetails.venue,
-                        refereeLabel: selectedMatchDetails.referee,
-                        state: selectedMatchDetails.state,
-                      }
-                    : null
+          {tab === "programacion" && (
+            <SchedulingPanel
+              scheduling={viewModel.schedulingTab}
+              venueDraft={newSede.nombre}
+              refereeDraft={newArbitro.nombre}
+              schedRound={schedRound}
+              schedFrom={schedFrom}
+              schedTo={schedTo}
+              selectedMatch={
+                selectedMatchDetails
+                  ? {
+                      localName: selectedMatchDetails.local,
+                      visitaName: selectedMatchDetails.visita,
+                      hourLabel: selectedMatchDetails.hour,
+                      venueLabel: selectedMatchDetails.venue,
+                      refereeLabel: selectedMatchDetails.referee,
+                      state: selectedMatchDetails.state,
+                    }
+                  : null
+              }
+              onVenueDraftChange={(value) => setNewSede({ nombre: value })}
+              onRefereeDraftChange={(value) => setNewArbitro({ nombre: value })}
+              onRoundChange={setSchedRound}
+              onFromChange={setSchedFrom}
+              onToChange={setSchedTo}
+              onOpenMatch={setSelectedMatch}
+              onCloseMatch={() => setSelectedMatch(null)}
+              onAddVenue={() => {
+                if (newSede.nombre) {
+                  agregarSede(torneoActivoId, newSede);
+                  setNewSede({ nombre: "" });
                 }
-                onVenueDraftChange={(value) => setNewSede({ nombre: value })}
-                onRefereeDraftChange={(value) => setNewArbitro({ nombre: value })}
-                onRoundChange={setSchedRound}
-                onFromChange={setSchedFrom}
-                onToChange={setSchedTo}
-                onOpenMatch={setSelectedMatch}
-                onCloseMatch={() => setSelectedMatch(null)}
-                onAddVenue={() => {
-                  if (newSede.nombre) {
-                    agregarSede(torneoActivoId, newSede);
-                    setNewSede({ nombre: "" });
-                  }
-                }}
-                onRemoveVenue={eliminarSede}
-                onAddReferee={() => {
-                  if (newArbitro.nombre) {
-                    agregarArbitro(torneoActivoId, newArbitro);
-                    setNewArbitro({ nombre: "" });
-                  }
-                }}
-                onRemoveReferee={eliminarArbitro}
-                onScheduleRound={handleSchedRound}
-                onScheduleGlobal={handleGlobalSchedule}
-              />
-            )}
-
-            {tab === "tabla" && (
-              <motion.div key="t" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
-                <StandingsPanel rows={viewModel.standingsTab.rows} />
-              </motion.div>
-            )}
-          </AnimatePresence>
+              }}
+              onRemoveVenue={eliminarSede}
+              onAddReferee={() => {
+                if (newArbitro.nombre) {
+                  agregarArbitro(torneoActivoId, newArbitro);
+                  setNewArbitro({ nombre: "" });
+                }
+              }}
+              onRemoveReferee={eliminarArbitro}
+              onScheduleRound={handleSchedRound}
+              onScheduleGlobal={handleGlobalSchedule}
+            />
+          )}
+          {tab === "tabla" && <StandingsPanel rows={viewModel.standingsTab.rows} />}
         </section>
 
         {tab !== "programacion" && (
-          <aside style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-            <section style={{ background: CARD, borderRadius: 16, border: `1px solid ${BORDER}`, padding: 20 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 16 }}>
-                <BarChart2 size={18} color={CU} />
-                <h4 style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>Tabla rápida</h4>
-              </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                {viewModel.standingsTab.rows.slice(0, 4).map((row, index) => (
-                  <div key={row.equipoId} style={{ background: PALETTE.bg, border: `1px solid ${BORDER}`, borderRadius: 10, padding: 10, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                    <div>
-                      <div style={{ fontSize: 12, fontWeight: 800, color: TEXT }}>
-                        {index + 1}. {row.nombre}
-                      </div>
-                      <div style={{ fontSize: 10, color: MUTED }}>
-                        PJ {row.pj} · DG {row.dg > 0 ? `+${row.dg}` : row.dg}
-                      </div>
-                    </div>
-                    <div style={{ fontSize: 16, fontWeight: 900, color: CU }}>{row.pts}</div>
+          <aside className={styles.sideColumn} aria-label="Resumen y tabla rápida">
+            {tab === "fixture" && (
+              <FixtureStatsRail
+                stats={viewModel.fixtureTab.stats}
+                upcomingMatches={viewModel.fixtureTab.upcomingMatches}
+                onGoScheduling={() => setTab("programacion")}
+              />
+            )}
+            <section className={styles.panel} aria-labelledby="quick-standings-title">
+              <h2 className={styles.sectionHeading} id="quick-standings-title">
+                <BarChart2 aria-hidden="true" size={18} />
+                Tabla rápida
+              </h2>
+              {viewModel.standingsTab.rows.slice(0, 4).map((row, index) => (
+                <div className={styles.standingRow} key={row.equipoId}>
+                  <div className={styles.standingTeam}>
+                    <strong title={row.nombre}>{index + 1}. {row.nombre}</strong>
+                    <span className={styles.standingMeta}>PJ {row.pj} · DG {row.dg > 0 ? `+${row.dg}` : row.dg}</span>
                   </div>
-                ))}
-              </div>
-              <button onClick={() => setTab("tabla")} style={{ width: "100%", marginTop: 16, background: "none", border: `1.5px solid ${PALETTE.bronceBorder}`, color: CU, borderRadius: 8, padding: 8, fontWeight: 700, cursor: "pointer", fontSize: 12 }}>
+                  <strong className={styles.result}>{row.pts}</strong>
+                </div>
+              ))}
+              <Button
+                variant="secondary"
+                className={styles.actionButton}
+                onClick={() => setTab("tabla")}
+              >
                 Ver tabla completa
-              </button>
+              </Button>
             </section>
           </aside>
         )}
       </div>
 
-      <AnimatePresence>
-        {modalPartido && (
-          <ResultModal
-            partido={modalPartido}
-            equipos={allEquipos}
-            onSave={async (gl, gv, eventos) => {
-              await registrarResultado(modalPartido.id, gl, gv, eventos);
-              setModalPartido(null);
-            }}
-            onClose={() => setModalPartido(null)}
-          />
-        )}
-        {showGenModal && (
-          <GenerateFixtureModal
-            torneo={tournament}
-            category={activeCategory}
-            categoryConfig={activeCategoryConfig}
-            equipos={categoryTeams}
-            existingMatches={categoryMatches.length}
-            onConfirm={handleConfirmGenerar}
-            onClose={() => setShowGenModal(false)}
-          />
-        )}
-        {showReplaceConfirm && (
-          <ConfirmModal
-            title="Regenerar fixture"
-            message={`Se reemplazarán ${categoryMatches.length} partidos existentes de ${activeCategory}. Esta acción solo está permitida porque no hay partidos finalizados.`}
-            confirmLabel="Continuar"
-            cancelLabel="Cancelar"
-            accentColor={CU}
-            onCancel={() => setShowReplaceConfirm(false)}
-            onConfirm={() => {
-              setShowReplaceConfirm(false);
-              setShowGenModal(true);
-            }}
-          />
-        )}
-        {selectedMatchDetails && (
-          <MatchDetailsModal
-            match={selectedMatchDetails.match}
-            local={selectedMatchDetails.local}
-            visita={selectedMatchDetails.visita}
-            venue={selectedMatchDetails.venue}
-            referee={selectedMatchDetails.referee}
-            hour={selectedMatchDetails.hour}
-            state={selectedMatchDetails.state}
-            onClose={() => setSelectedMatch(null)}
-          />
-        )}
-        {isGenerating && <AlttezLoader fullScreen text="Generando Fixture..." />}
-      </AnimatePresence>
-    </motion.div>
+      {modalPartido && (
+        <ResultModal
+          partido={modalPartido}
+          equipos={allEquipos}
+          onSave={async (gl, gv, eventos) => {
+            await registrarResultado(modalPartido.id, gl, gv, eventos);
+            setModalPartido(null);
+          }}
+          onClose={() => setModalPartido(null)}
+        />
+      )}
+      {showGenModal && (
+        <GenerateFixtureModal
+          torneo={tournament}
+          category={activeCategory}
+          categoryConfig={activeCategoryConfig}
+          equipos={categoryTeams}
+          existingMatches={categoryMatches.length}
+          onConfirm={handleConfirmGenerar}
+          onClose={() => setShowGenModal(false)}
+        />
+      )}
+      {showReplaceConfirm && (
+        <Dialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setShowReplaceConfirm(false);
+          }}
+          title="Regenerar fixture"
+          description={`Se reemplazarán ${categoryMatches.length} partidos existentes de ${activeCategory}. Esta acción solo está permitida porque no hay partidos finalizados.`}
+        >
+          <DialogFooter className={styles.dialogFooter}>
+            <Button variant="secondary" onClick={() => setShowReplaceConfirm(false)}>Cancelar</Button>
+            <Button
+              onClick={() => {
+                setShowReplaceConfirm(false);
+                setShowGenModal(true);
+              }}
+            >
+              Continuar
+            </Button>
+          </DialogFooter>
+        </Dialog>
+      )}
+      {selectedMatchDetails && (
+        <MatchDetailsModal
+          match={selectedMatchDetails.match}
+          local={selectedMatchDetails.local}
+          visita={selectedMatchDetails.visita}
+          venue={selectedMatchDetails.venue}
+          referee={selectedMatchDetails.referee}
+          hour={selectedMatchDetails.hour}
+          state={selectedMatchDetails.state}
+          onClose={() => setSelectedMatch(null)}
+        />
+      )}
+      {isGenerating && <AlttezLoader fullScreen text="Generando Fixture..." />}
+    </PageContainer>
   );
 }

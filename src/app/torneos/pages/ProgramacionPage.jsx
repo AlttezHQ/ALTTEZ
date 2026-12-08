@@ -1,19 +1,21 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Trophy, Calendar as CalendarIcon, Clock, MapPin, Plus, Flag, CheckCircle, Circle, PlayCircle, XCircle } from "lucide-react";
-import { PALETTE, ELEVATION } from "../../../shared/tokens/palette";
+import { Trophy, Calendar as CalendarIcon, Clock, MapPin, Flag, CheckCircle, Circle, XCircle } from "lucide-react";
+import PageContainer from "../components/page/PageContainer";
+import PageHeader from "../components/page/PageHeader";
+import styles from "./ProgramacionPage.module.css";
+import { Badge } from "../ui";
 
-const CU     = PALETTE.bronce;
-const CU_DIM = PALETTE.bronceDim;
-const CU_BOR = PALETTE.bronceBorder;
-const CARD   = PALETTE.surface;
-const BG     = PALETTE.bg;
-const TEXT   = PALETTE.text;
-const MUTED  = PALETTE.textMuted;
-const HINT   = PALETTE.textHint;
-const BORDER = PALETTE.border;
-const ELEV   = ELEVATION?.card ?? "0 10px 28px rgba(23,26,28,0.07)";
-const FONT   = "var(--font-inter), system-ui, sans-serif";
+const CU = "var(--tz-action)";
+const CU_DIM = "color-mix(in oklch, var(--tz-action) 14%, transparent)";
+const CU_BOR = "color-mix(in oklch, var(--tz-action) 35%, transparent)";
+const CARD = "var(--tz-surface-1)";
+const BG = "var(--tz-surface-inset)";
+const TEXT = "var(--tz-text-primary)";
+const MUTED = "var(--tz-text-secondary)";
+const HINT = "var(--tz-text-tertiary)";
+const BORDER = "var(--tz-border-subtle)";
+const FONT = "var(--font-inter), system-ui, sans-serif";
 
 import { useTorneosStore } from "../store/useTorneosStore";
 
@@ -61,27 +63,22 @@ export default function ProgramacionPage({ torneoId, onGoTorneos }) {
   };
 
   const lbl = {
-    display: "block", fontSize: 11, fontWeight: 600, color: MUTED,
+    display: "block", fontSize: 12, fontWeight: 600, color: MUTED,
     marginBottom: 6, fontFamily: FONT
   };
 
   return (
-    <div style={{ fontFamily: FONT }}>
-      {/* Header */}
-      <div style={{ marginBottom: 28 }}>
-        <h1 style={{ fontSize: 24, fontWeight: 800, color: TEXT, letterSpacing: "-0.03em", margin: "0 0 6px" }}>
-          Programación de partidos
-        </h1>
-        <p style={{ fontSize: 14, color: MUTED, margin: 0 }}>
-          Configura partidos por torneo y jornada
-        </p>
-      </div>
+    <PageContainer as="section" aria-labelledby="programming-title">
+      <PageHeader
+        titleId="programming-title"
+        title="Programación de partidos"
+        description="Configura partidos por torneo y jornada"
+      />
 
       {/* Top filters */}
       <div style={{
         background: CARD, borderRadius: 16, border: `1px solid ${BORDER}`,
         padding: "16px 20px", display: "flex", gap: 20, marginBottom: 24,
-        boxShadow: "0 4px 16px rgba(0,0,0,0.02)"
       }}>
         <div style={{ flex: 1 }}>
           <label style={{ ...lbl, color: CU }}>Torneo / Categoría</label>
@@ -111,18 +108,18 @@ export default function ProgramacionPage({ torneoId, onGoTorneos }) {
       </div>
 
       {/* Main Grid */}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 340px", gap: 24, alignItems: "start" }}>
+      <div className={styles.layout}>
         
         {/* Form Container */}
         <div style={{
           background: CARD, borderRadius: 16, border: `1px solid ${BORDER}`,
-          padding: 24, boxShadow: "0 4px 16px rgba(0,0,0,0.02)", opacity: selectedPartido ? 1 : 0.5, pointerEvents: selectedPartido ? "auto" : "none"
+          padding: 24, opacity: selectedPartido ? 1 : 0.5, pointerEvents: selectedPartido ? "auto" : "none"
         }}>
           <h2 style={{ fontSize: 16, fontWeight: 700, color: TEXT, margin: "0 0 24px" }}>
             {selectedPartido ? "Editar partido" : "Selecciona un partido"}
           </h2>
 
-          <div style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", gap: 16, alignItems: "center", marginBottom: 20 }}>
+          <div className={styles.matchup}>
             <div style={{ textAlign: "right", fontSize: 14, fontWeight: 700, color: TEXT }}>
               {selectedPartido ? equipos.find(e => e.id === selectedPartido.equipoLocalId)?.nombre : "Local"}
             </div>
@@ -132,7 +129,7 @@ export default function ProgramacionPage({ torneoId, onGoTorneos }) {
             </div>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20, marginBottom: 20 }}>
+          <div className={styles.twoFields}>
             <div>
               <label style={lbl}>Fecha</label>
               <div style={{ position: "relative" }}>
@@ -149,7 +146,7 @@ export default function ProgramacionPage({ torneoId, onGoTorneos }) {
             </div>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20, marginBottom: 20 }}>
+          <div className={styles.twoFields}>
             <div>
               <label style={lbl}>Sede</label>
               <div style={{ position: "relative" }}>
@@ -184,12 +181,12 @@ export default function ProgramacionPage({ torneoId, onGoTorneos }) {
                 <option value="programado">Programado</option>
                 <option value="aplazado">Aplazado</option>
               </select>
-              <Circle size={16} color={form.estado === "aplazado" ? PALETTE.error : MUTED} style={{ position: "absolute", left: 12, top: 11 }} />
+              <Circle size={16} color={form.estado === "aplazado" ? "var(--tz-danger)" : MUTED} style={{ position: "absolute", left: 12, top: 11 }} />
             </div>
           </div>
 
           {form.estado === "aplazado" && (
-            <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} style={{ marginBottom: 20, padding: 12, background: "rgba(239, 68, 68, 0.05)", borderRadius: 8, border: `1px dashed rgba(239, 68, 68, 0.3)` }}>
+            <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} style={{ marginBottom: 20, padding: 12, background: "color-mix(in oklch, var(--tz-danger) 8%, transparent)", borderRadius: 8, border: `1px dashed color-mix(in oklch, var(--tz-danger) 30%, transparent)` }}>
               <label style={lbl}>Aplazamiento solicitado por:</label>
               <select aria-label="Aplazamiento solicitado por" style={{ ...inp, marginBottom: 12 }} value={solicitadoPor} onChange={e => {
                 setSolicitadoPor(e.target.value);
@@ -229,7 +226,7 @@ export default function ProgramacionPage({ torneoId, onGoTorneos }) {
           )}
 
           {form.estado === "aplazado" && (
-            <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} style={{ marginBottom: 20, padding: 12, background: "rgba(239, 68, 68, 0.05)", borderRadius: 8, border: `1px dashed rgba(239, 68, 68, 0.3)` }}>
+            <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} style={{ marginBottom: 20, padding: 12, background: "color-mix(in oklch, var(--tz-danger) 8%, transparent)", borderRadius: 8, border: `1px dashed color-mix(in oklch, var(--tz-danger) 30%, transparent)` }}>
               <label style={lbl}>Aplazamiento solicitado por:</label>
               <select aria-label="Aplazamiento solicitado por" style={{ ...inp, marginBottom: 12 }} value={solicitadoPor} onChange={e => {
                 setSolicitadoPor(e.target.value);
@@ -314,7 +311,7 @@ export default function ProgramacionPage({ torneoId, onGoTorneos }) {
               }}
               style={{
                 padding: "10px 20px", borderRadius: 10, border: "none",
-                background: form.estado === "aplazado" ? PALETTE.error : `linear-gradient(135deg, ${CU}, #A66F38)`, color: "#FFF",
+                background: form.estado === "aplazado" ? "var(--tz-danger)" : CU, color: "var(--tz-on-action)",
                 fontSize: 13, fontWeight: 600, fontFamily: FONT, cursor: "pointer",
                 display: "flex", alignItems: "center", gap: 8
               }}
@@ -328,7 +325,7 @@ export default function ProgramacionPage({ torneoId, onGoTorneos }) {
         {/* Partidos List */}
         <div style={{
           background: CARD, borderRadius: 16, border: `1px solid ${BORDER}`,
-          padding: 24, boxShadow: "0 4px 16px rgba(0,0,0,0.02)", maxHeight: "calc(100vh - 200px)", overflowY: "auto"
+          padding: 24, maxHeight: "calc(100vh - 200px)", overflowY: "auto"
         }}>
           <h2 style={{ fontSize: 16, fontWeight: 700, color: TEXT, margin: "0 0 20px" }}>Jornada {selectedRonda}</h2>
 
@@ -337,11 +334,15 @@ export default function ProgramacionPage({ torneoId, onGoTorneos }) {
               const local = equipos.find(e => e.id === p.equipoLocalId);
               const visita = equipos.find(e => e.id === p.equipoVisitaId);
               const selected = selectedPartidoId === p.id;
+              const estadoTone =
+                p.estado === "finalizado" || p.estado === "programado"
+                  ? "success"
+                  : p.estado === "aplazado"
+                    ? "warning"
+                    : p.estado === "propuesto"
+                      ? "info"
+                      : "neutral";
               
-              let color = MUTED;
-              if (p.estado === "propuesto") color = HINT;
-              if (p.estado === "programado") color = PALETTE.success;
-              if (p.estado === "aplazado") color = PALETTE.error;
               
               return (
                 <div 
@@ -366,16 +367,16 @@ export default function ProgramacionPage({ torneoId, onGoTorneos }) {
                   }}
                 >
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
-                    <span style={{ fontSize: 10, fontWeight: 700, color, textTransform: "uppercase" }}>{p.estado}</span>
+                    <Badge tone={estadoTone}>{p.estado?.toUpperCase()}</Badge>
                     {p.fechaHora && (
-                      <span style={{ fontSize: 10, color: MUTED }}>
+                      <span style={{ fontSize: 12, color: MUTED }}>
                         {new Date(p.fechaHora).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </span>
                     )}
                   </div>
                   <div style={{ fontSize: 13, fontWeight: 600, color: TEXT, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                     <span>{local?.nombre || "TBD"}</span>
-                    <span style={{ fontSize: 10, color: HINT }}>vs</span>
+                    <span style={{ fontSize: 12, color: HINT }}>vs</span>
                     <span>{visita?.nombre || "TBD"}</span>
                   </div>
                 </div>
@@ -394,6 +395,6 @@ export default function ProgramacionPage({ torneoId, onGoTorneos }) {
         </div>
 
       </div>
-    </div>
+    </PageContainer>
   );
 }

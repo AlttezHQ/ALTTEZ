@@ -1,17 +1,13 @@
 import { useState } from "react";
-import { motion } from "framer-motion";
-import { X } from "lucide-react";
-import { PALETTE } from "../../../../shared/tokens/palette";
+import { Button, Dialog } from "../../ui";
+import styles from "./Fixtures.module.css";
 
-const CU = PALETTE.bronce;
-const CARD = PALETTE.surface;
-const BG = PALETTE.bg;
-const TEXT = PALETTE.text;
-const MUTED = PALETTE.textMuted;
-const BORDER = PALETTE.border;
+const BG = "var(--tz-surface-inset)";
+const TEXT = "var(--tz-text-primary)";
+const MUTED = "var(--tz-text-secondary)";
+const BORDER = "var(--tz-border-subtle)";
 const FONT = "var(--font-inter), system-ui, sans-serif";
-
-function estimateRoundRobinMatches(teamCount, groupCount = 1, legs = 1) {
+export function estimateRoundRobinMatches(teamCount, groupCount = 1, legs = 1) {
   if (teamCount < 2) return 0;
   const groupsCount = Math.max(1, Number(groupCount) || 1);
   const baseSize = Math.floor(teamCount / groupsCount);
@@ -74,64 +70,28 @@ export default function GenerateFixtureModal({
   const canConfirm = Boolean(ini && fin && equipos.length >= 2 && (!fin || !ini || fin >= ini));
 
   return (
-    <div
-      style={{
-        position: "fixed",
-        inset: 0,
-        background: "rgba(23,26,28,0.5)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        zIndex: 200,
-        fontFamily: FONT,
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
       }}
+      title={`Generar fixture: ${category}`}
+      description="Confirma el periodo para organizar las fechas de esta categoría."
     >
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95, y: 8 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        style={{
-          background: CARD,
-          borderRadius: 16,
-          padding: 28,
-          width: 420,
-          boxShadow: "0 24px 64px rgba(23,26,28,0.2)",
-          border: `1px solid ${BORDER}`,
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            marginBottom: 20,
-          }}
-        >
-          <span style={{ fontSize: 16, fontWeight: 800, color: TEXT }}>
-            Generar Fixture: {category}
-          </span>
-          <button
-            onClick={onClose}
-            style={{ background: "none", border: "none", cursor: "pointer", color: MUTED, padding: 4 }}
-          >
-            <X size={16} />
-          </button>
-        </div>
-        <p style={{ fontSize: 13, color: MUTED, marginBottom: 20, lineHeight: 1.5 }}>
-          Confirma el periodo para organizar las fechas de esta categoría.
-        </p>
+      <div className={styles.dialogBody}>
         <div style={{ display: "flex", flexDirection: "column", gap: 16, marginBottom: 24 }}>
           <div style={{ display: "flex", gap: 12 }}>
             <div style={{ flex: 1 }}>
               <label style={{ fontSize: 10, fontWeight: 700, color: MUTED, display: "block", marginBottom: 5 }}>
                 FECHA DE INICIO
               </label>
-              <input type="date" value={ini} onChange={(event) => setIni(event.target.value)} style={inputStyle} />
+              <input aria-label="Fecha de inicio" type="date" value={ini} onChange={(event) => setIni(event.target.value)} style={inputStyle} />
             </div>
             <div style={{ flex: 1 }}>
               <label style={{ fontSize: 10, fontWeight: 700, color: MUTED, display: "block", marginBottom: 5 }}>
                 FECHA DE FIN
               </label>
-              <input type="date" value={fin} onChange={(event) => setFin(event.target.value)} style={inputStyle} />
+              <input aria-label="Fecha de fin" type="date" value={fin} onChange={(event) => setFin(event.target.value)} style={inputStyle} />
             </div>
           </div>
 
@@ -141,7 +101,7 @@ export default function GenerateFixtureModal({
                 <label style={{ fontSize: 10, fontWeight: 700, color: MUTED, display: "block", marginBottom: 5 }}>
                   GRUPOS
                 </label>
-                <select
+                <select aria-label="Grupos"
                   value={settings.groupsCount}
                   onChange={(event) => updateSetting("groupsCount", Number(event.target.value))}
                   style={inputStyle}
@@ -159,7 +119,7 @@ export default function GenerateFixtureModal({
               <label style={{ fontSize: 10, fontWeight: 700, color: MUTED, display: "block", marginBottom: 5 }}>
                 VUELTAS
               </label>
-              <select
+              <select aria-label="Vueltas"
                 value={settings.groupLegs}
                 onChange={(event) => updateSetting("groupLegs", Number(event.target.value))}
                 style={inputStyle}
@@ -175,7 +135,7 @@ export default function GenerateFixtureModal({
                   <label style={{ fontSize: 10, fontWeight: 700, color: MUTED, display: "block", marginBottom: 5 }}>
                     ASIGNACION
                   </label>
-                  <select
+                  <select aria-label="Método de asignación"
                     value={settings.assignmentMethod}
                     onChange={(event) => updateSetting("assignmentMethod", event.target.value)}
                     style={inputStyle}
@@ -188,7 +148,7 @@ export default function GenerateFixtureModal({
                   <label style={{ fontSize: 10, fontWeight: 700, color: MUTED, display: "block", marginBottom: 5 }}>
                     CLASIFICAN
                   </label>
-                  <select
+                  <select aria-label="Clasifican por grupo"
                     value={settings.qualifyPerGroup}
                     onChange={(event) => updateSetting("qualifyPerGroup", Number(event.target.value))}
                     style={inputStyle}
@@ -223,6 +183,7 @@ export default function GenerateFixtureModal({
                   </span>
                   {settings.allowBestThirds && (
                     <input
+                      aria-label="Cantidad de mejores terceros"
                       type="number"
                       min="1"
                       max="8"
@@ -263,10 +224,10 @@ export default function GenerateFixtureModal({
             <div
               style={{
                 padding: 12,
-                background: PALETTE.amberDim,
+                background: "color-mix(in oklch, var(--tz-warning) 14%, transparent)",
                 borderRadius: 10,
-                border: `1px solid ${PALETTE.amberBorder}`,
-                color: PALETTE.amber,
+                border: `1px solid color-mix(in oklch, var(--tz-warning) 35%, transparent)`,
+                color: "var(--tz-warning)",
                 fontSize: 12,
                 fontWeight: 700,
                 lineHeight: 1.45,
@@ -277,42 +238,13 @@ export default function GenerateFixtureModal({
           )}
         </div>
 
-        <div style={{ display: "flex", gap: 12 }}>
-          <button
-            onClick={onClose}
-            style={{
-              flex: 1,
-              padding: 12,
-              borderRadius: 10,
-              border: `1px solid ${BORDER}`,
-              background: "none",
-              fontSize: 13,
-              fontWeight: 700,
-              color: MUTED,
-              cursor: "pointer",
-            }}
-          >
-            Cancelar
-          </button>
-          <button
-            disabled={!canConfirm}
-            onClick={() => onConfirm(ini, fin, settings)}
-            style={{
-              flex: 2,
-              padding: 12,
-              borderRadius: 10,
-              border: "none",
-              background: canConfirm ? CU : BORDER,
-              fontSize: 13,
-              fontWeight: 700,
-              color: "#FFF",
-              cursor: canConfirm ? "pointer" : "not-allowed",
-            }}
-          >
-            Generar Fixture
-          </button>
+        <div className={styles.dialogFooter}>
+          <Button variant="secondary" onClick={onClose}>Cancelar</Button>
+          <Button disabled={!canConfirm} onClick={() => onConfirm(ini, fin, settings)}>
+            Generar fixture
+          </Button>
         </div>
-      </motion.div>
-    </div>
+      </div>
+    </Dialog>
   );
 }

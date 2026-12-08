@@ -1,17 +1,17 @@
 import { useState } from "react";
-import { motion } from "framer-motion";
 import { Check, X } from "lucide-react";
-import { PALETTE } from "../../../../shared/tokens/palette";
+import { Badge, Button, Dialog, DialogFooter } from "../../ui";
+import styles from "./Fixtures.module.css";
 
-const CU = PALETTE.bronce;
-const CARD = PALETTE.surface;
-const BG = PALETTE.bg;
-const TEXT = PALETTE.text;
-const MUTED = PALETTE.textMuted;
-const HINT = PALETTE.textHint;
-const BORDER = PALETTE.border;
+
+const CU = "var(--tz-action)";
+const BG = "var(--tz-surface-inset)";
+const TEXT = "var(--tz-text-primary)";
+const MUTED = "var(--tz-text-secondary)";
+const HINT = "var(--tz-text-tertiary)";
+const BORDER = "var(--tz-border-subtle)";
 const FONT = "var(--font-inter), system-ui, sans-serif";
-const EASE = [0.22, 1, 0.36, 1];
+
 
 export default function ResultModal({ partido, equipos, onSave, onClose }) {
   const [gl, setGl] = useState(partido.golesLocal ?? 0);
@@ -55,66 +55,15 @@ export default function ResultModal({ partido, equipos, onSave, onClose }) {
   };
 
   return (
-    <div
-      style={{
-        position: "fixed",
-        inset: 0,
-        background: "rgba(23,26,28,0.5)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        zIndex: 200,
-        fontFamily: FONT,
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
       }}
+      title="Registrar resultado"
+      description={`Registra el marcador y los eventos de ${localName} contra ${visitaName}.`}
     >
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95, y: 8 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.95 }}
-        transition={{ duration: 0.18, ease: EASE }}
-        style={{
-          background: CARD,
-          borderRadius: 16,
-          padding: 28,
-          width: 420,
-          boxShadow: "0 24px 64px rgba(23,26,28,0.2)",
-          border: `1px solid ${BORDER}`,
-          maxHeight: "90vh",
-          overflowY: "auto",
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            marginBottom: 16,
-          }}
-        >
-          <span
-            style={{
-              fontSize: 16,
-              fontWeight: 800,
-              color: TEXT,
-              letterSpacing: "-0.01em",
-            }}
-          >
-            Registrar resultado
-          </span>
-          <button
-            onClick={onClose}
-            style={{
-              background: "none",
-              border: "none",
-              cursor: "pointer",
-              color: MUTED,
-              padding: 4,
-            }}
-          >
-            <X size={15} />
-          </button>
-        </div>
-
+      <div className={styles.dialogBody}>
         <div
           style={{
             display: "flex",
@@ -164,7 +113,7 @@ export default function ResultModal({ partido, equipos, onSave, onClose }) {
               <div style={{ fontSize: 12, fontWeight: 600, color: TEXT, marginBottom: 10 }}>
                 {localName}
               </div>
-              <input
+              <input aria-label={`Goles de ${localName}`}
                 type="number"
                 min={0}
                 max={99}
@@ -200,7 +149,7 @@ export default function ResultModal({ partido, equipos, onSave, onClose }) {
               <div style={{ fontSize: 12, fontWeight: 600, color: TEXT, marginBottom: 10 }}>
                 {visitaName}
               </div>
-              <input
+              <input aria-label={`Goles de ${visitaName}`}
                 type="number"
                 min={0}
                 max={99}
@@ -236,7 +185,7 @@ export default function ResultModal({ partido, equipos, onSave, onClose }) {
                 NUEVO EVENTO
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                <select
+                <select aria-label="Equipo del evento"
                   value={newEvent.equipoId}
                   onChange={(event) =>
                     setNewEvent({
@@ -249,7 +198,7 @@ export default function ResultModal({ partido, equipos, onSave, onClose }) {
                     padding: "8px 12px",
                     borderRadius: 8,
                     border: `1px solid ${BORDER}`,
-                    background: "#FFF",
+                    background: "var(--tz-surface-1)",
                     fontSize: 12,
                     fontFamily: FONT,
                   }}
@@ -258,7 +207,7 @@ export default function ResultModal({ partido, equipos, onSave, onClose }) {
                   <option value={visitaObj?.id}>{visitaName}</option>
                 </select>
 
-                <select
+                <select aria-label="Jugador del evento"
                   value={newEvent.jugadorId}
                   onChange={(event) =>
                     setNewEvent({ ...newEvent, jugadorId: event.target.value })
@@ -267,7 +216,7 @@ export default function ResultModal({ partido, equipos, onSave, onClose }) {
                     padding: "8px 12px",
                     borderRadius: 8,
                     border: `1px solid ${BORDER}`,
-                    background: "#FFF",
+                    background: "var(--tz-surface-1)",
                     fontSize: 12,
                     fontFamily: FONT,
                   }}
@@ -284,7 +233,7 @@ export default function ResultModal({ partido, equipos, onSave, onClose }) {
                 </select>
 
                 <div style={{ display: "flex", gap: 8 }}>
-                  <select
+                  <select aria-label="Tipo de evento"
                     value={newEvent.tipo}
                     onChange={(event) =>
                       setNewEvent({ ...newEvent, tipo: event.target.value })
@@ -294,7 +243,7 @@ export default function ResultModal({ partido, equipos, onSave, onClose }) {
                       padding: "8px 12px",
                       borderRadius: 8,
                       border: `1px solid ${BORDER}`,
-                      background: "#FFF",
+                      background: "var(--tz-surface-1)",
                       fontSize: 12,
                       fontFamily: FONT,
                     }}
@@ -304,6 +253,7 @@ export default function ResultModal({ partido, equipos, onSave, onClose }) {
                     <option value="roja">Roja</option>
                   </select>
                   <input
+                    aria-label="Minuto del evento"
                     type="number"
                     placeholder="Min"
                     value={newEvent.minuto}
@@ -315,27 +265,16 @@ export default function ResultModal({ partido, equipos, onSave, onClose }) {
                       padding: "8px 12px",
                       borderRadius: 8,
                       border: `1px solid ${BORDER}`,
-                      background: "#FFF",
+                      background: "var(--tz-surface-1)",
                       fontSize: 12,
                       fontFamily: FONT,
                     }}
                   />
-                  <button
+                  <Button
+                    aria-label="Agregar evento"
+                    leadingIcon={<Check aria-hidden="true" size={16} />}
                     onClick={addEvent}
-                    style={{
-                      padding: 8,
-                      borderRadius: 8,
-                      border: "none",
-                      background: CU,
-                      color: "#FFF",
-                      cursor: "pointer",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                    }}
-                  >
-                    <Check size={14} />
-                  </button>
+                  />
                 </div>
               </div>
             </div>
@@ -365,17 +304,13 @@ export default function ResultModal({ partido, equipos, onSave, onClose }) {
                       padding: "8px 12px",
                       borderRadius: 8,
                       border: `1px solid ${BORDER}`,
-                      background: "#FFF",
+                      background: "var(--tz-surface-1)",
                     }}
                   >
                     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                      <span style={{ fontSize: 14 }}>
-                        {event.tipo === "gol"
-                          ? "⚽"
-                          : event.tipo === "amarilla"
-                            ? "🟨"
-                            : "🟥"}
-                      </span>
+                      <Badge tone={event.tipo === "gol" ? "success" : "warning"}>
+                        {event.tipo === "gol" ? "Gol" : event.tipo === "amarilla" ? "Tarjeta amarilla" : "Tarjeta roja"}
+                      </Badge>
                       <div style={{ display: "flex", flexDirection: "column" }}>
                         <span style={{ fontSize: 12, fontWeight: 700, color: TEXT }}>
                           {getPlayerName(event.equipoId, event.jugadorId)}
@@ -386,17 +321,13 @@ export default function ResultModal({ partido, equipos, onSave, onClose }) {
                         </span>
                       </div>
                     </div>
-                    <button
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-label={`Eliminar evento de ${getPlayerName(event.equipoId, event.jugadorId)}`}
+                      leadingIcon={<X aria-hidden="true" size={14} />}
                       onClick={() => removeEvent(event.id)}
-                      style={{
-                        background: "none",
-                        border: "none",
-                        color: PALETTE.danger || "#EF4444",
-                        cursor: "pointer",
-                      }}
-                    >
-                      <X size={14} />
-                    </button>
+                    />
                   </div>
                 ))
               )}
@@ -404,50 +335,16 @@ export default function ResultModal({ partido, equipos, onSave, onClose }) {
           </div>
         )}
 
-        <div style={{ display: "flex", gap: 10, marginTop: 24, paddingTop: 16, borderTop: `1px solid ${BORDER}` }}>
-          <button
-            onClick={onClose}
-            style={{
-              flex: 1,
-              padding: "10px 0",
-              borderRadius: 8,
-              border: `1px solid ${BORDER}`,
-              background: "transparent",
-              fontSize: 13,
-              fontWeight: 700,
-              color: MUTED,
-              fontFamily: FONT,
-              cursor: "pointer",
-            }}
-          >
-            Cancelar
-          </button>
-          <motion.button
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.97 }}
+        <DialogFooter className={styles.dialogFooter}>
+          <Button variant="secondary" onClick={onClose}>Cancelar</Button>
+          <Button
+            leadingIcon={<Check aria-hidden="true" size={16} />}
             onClick={() => onSave(gl, gv, eventos)}
-            style={{
-              flex: 1,
-              padding: "10px 0",
-              borderRadius: 8,
-              border: "none",
-              background: CU,
-              color: "#FFF",
-              fontSize: 13,
-              fontWeight: 700,
-              fontFamily: FONT,
-              cursor: "pointer",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 6,
-            }}
           >
-            <Check size={14} />
             Guardar Resultado
-          </motion.button>
-        </div>
-      </motion.div>
-    </div>
+          </Button>
+        </DialogFooter>
+      </div>
+    </Dialog>
   );
 }
