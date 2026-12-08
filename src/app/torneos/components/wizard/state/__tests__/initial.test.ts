@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { buildSchedulingConfig } from "../submit";
 import { createInitialState, mapInitialData, stateFromDraft, stateFromInitialData, stateWithoutDraft } from "../initial";
 
 const initial = {
@@ -64,3 +65,54 @@ describe("wizard initial state", () => {
     expect(fromTournament.data.horarios).toHaveLength(7);
   });
 });
+
+describe("the saved schedulingConfig owns the schedule of a reopened tournament", () => {
+  const week = (...active: [string, string, string][]) =>
+    ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"].map(dia => {
+      const found = active.find(([name]) => name === dia);
+      return { dia, activo: Boolean(found), inicio: found?.[1] ?? "08:00", fin: found?.[2] ?? "18:00" };
+    });
+  const chosen = () => ({
+    ...createInitialState().data,
+    horarios: week(["Lunes", "13:00", "17:00"], ["Sábado", "09:30", "12:00"]),
+    duracionPartido: 75,
+    margenEntrePartidos: 0,
+  });
+  const reopen = (initial: Parameters<typeof stateFromInitialData>[0]) => stateFromInitialData(initial, createInitialState(initial)).data;
+
+  it("rebuilds the same config from a tournament that only stores that config", () => {
+    const config = buildSchedulingConfig(chosen());
+    const data = reopen({ id: "t1", schedulingConfig: config });
+    expect(data.duracionPartido).toBe(75);
+    expect(data.margenEntrePartidos).toBe(0);
+    expect(data.horarios.filter(day => day.activo).map(day => day.dia)).toEqual(["Lunes", "Sábado"]);
+    expect(buildSchedulingConfig(data)).toEqual(config);
+  });
+
+  it("already shows the saved config in the initial wizard state", () => {
+    const config = buildSchedulingConfig(chosen());
+    const { data } = createInitialState({ id: "t1", schedulingConfig: config });
+    expect(buildSchedulingConfig(data)).toEqual(config);
+  });
+
+  it("uses the config over stale separate fields", () => {
+    const config = buildSchedulingConfig(chosen());
+    const data = reopen({ id: "t1", schedulingConfig: config, horarios: week(["Domingo", "08:00", "10:00"]), duracionPartido: 90, margenEntrePartidos: 20 });
+    expect(buildSchedulingConfig(data)).toEqual(config);
+  });
+
+  it("keeps the stored rows, duration and margin of a tournament saved before schedulingConfig carried the weekly schedule", () => {
+    const horarios = week(["Viernes", "18:00", "21:00"]);
+    const data = reopen({
+      id: "t1",
+      horarios,
+      duracionPartido: 45,
+      margenEntrePartidos: 0,
+      schedulingConfig: { diasDisponibles: [6, 0], horaInicio: "10:00", horaFin: "22:00", duracionMin: 90 },
+    });
+    expect(data.horarios).toEqual(horarios);
+    expect(data.duracionPartido).toBe(45);
+    expect(data.margenEntrePartidos).toBe(0);
+  });
+});
+

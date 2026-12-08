@@ -13,7 +13,7 @@ vi.mock("../../../../shared/ui/Toast", () => ({ showToast: vi.fn() }));
 
 const { saveTorneo } = await import("../../services/torneosService");
 const { useTorneosStore } = await import("../useTorneosStore");
-const { createInitialState } = await import("../../components/wizard/state/initial");
+const { createInitialState, stateFromInitialData } = await import("../../components/wizard/state/initial");
 const { createTournament, updateTournament } = await import("../../components/wizard/state/submit");
 
 const days = (...rows) => rows.map(([dia, inicio, fin]) => ({ dia, activo: true, inicio, fin }));
@@ -53,5 +53,20 @@ describe("the per-day schedule chosen in the wizard", () => {
     await updateTournament(useTorneosStore.getState(), { id: "t1", categorias: [], equipos: [], arbitros: [] }, { data: wizardData(days(["Lunes", "13:00", "14:00"])), structures: {}, teams: {} });
 
     expect(useTorneosStore.getState().torneos[0].schedulingConfig).toMatchObject({ descansoDias: 2, maxPartidosDia: 3 });
+  });
+
+  it("keeps the saved schedule when a tournament is reopened and only its name changes", async () => {
+    const chosen = { ...wizardData(days(["Lunes", "13:00", "17:00"])), duracionPartido: 75, margenEntrePartidos: 0 };
+    const created = await createTournament(useTorneosStore.getState(), { data: chosen, structures: {}, teams: {} });
+    const stored = useTorneosStore.getState().torneos.find((t) => t.id === created.id);
+    const savedConfig = lastSavedConfig();
+
+    const initial = { ...stored, categorias: [], equipos: [], arbitros: [] };
+    const reopened = stateFromInitialData(initial, createInitialState(initial));
+    await updateTournament(useTorneosStore.getState(), initial, { data: { ...reopened.data, nombre: "Copa renombrada" }, structures: {}, teams: {} });
+
+    expect(useTorneosStore.getState().torneos.find((t) => t.id === created.id).nombre).toBe("Copa renombrada");
+    expect(lastSavedConfig()).toEqual(savedConfig);
+    expect(lastSavedConfig()).toMatchObject({ diasDisponibles: [1], horaInicio: "13:00", horaFin: "17:00", duracionMin: 75, margenMin: 0 });
   });
 });
