@@ -77,9 +77,9 @@ export function LiveSummary(props: Props) {
           <SummaryContent {...props} headingId="wizard-summary-mobile" />
         </div>
       </details>
-      <aside className={styles.summaryRail} aria-labelledby="wizard-summary-desktop">
+      <section className={styles.summaryRail} aria-labelledby="wizard-summary-desktop">
         <SummaryContent {...props} headingId="wizard-summary-desktop" />
-      </aside>
+      </section>
     </>
   );
 }

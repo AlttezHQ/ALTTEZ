@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { motion } from "framer-motion";
-import { Field, Skeleton } from "../../../ui";
+import { Field, Skeleton, Tabs, TabsContent } from "../../../ui";
 import { useWizard } from "../WizardProvider";
 import { createPastedTeamRecords, normalizeName } from "../teamImport";
 import type { PastedTeam } from "../pasteParser";
@@ -73,20 +73,27 @@ export default function TeamsStep() {
   if (!state.isLoaded) return <motion.div className={styles.root} role="status" aria-label="Cargando equipos"><Skeleton /><Skeleton /><Skeleton /></motion.div>;
 
   return <motion.div className={styles.root} key="teams" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
-    <CategoryTabs />
-    {importer.importPlan ? <ImportConflictPanel plan={importer.importPlan} onResolve={importer.resolveConflicts} onCancel={importer.cancelImport} /> : importer.isImporting ? (
-      <div className={styles.importPanel} role="status" aria-label="Importando equipos"><Skeleton /><Skeleton /><Skeleton /></div>
-    ) : <>
-      {categoryTeams.length > 0 && <TeamsTable key={String(catId)} catId={catId} onRemoveTeam={team => withdrawal.removeTeam(catId, team)} />}
-      <PasteTeamsPanel
-        key={`paste-${String(catId)}`}
-        currentTeams={categoryTeams}
-        onAddTeams={addTeams}
-        onImportExcel={() => importer.fileInputRef.current?.click()}
-        onDownloadTemplate={importer.downloadTemplate}
-        onAddOne={addOneTeam}
-      />
-    </>}
+    <Tabs className={styles.root} value={String(catId)} onValueChange={value => {
+      const category = state.data.categorias.find(item => String(item.id) === value);
+      if (category) dispatch({ type: "setActiveCategory", catId: category.id });
+    }}>
+      <CategoryTabs />
+      <TabsContent value={String(catId)} className={styles.panel}>
+        {importer.importPlan ? <ImportConflictPanel plan={importer.importPlan} onResolve={importer.resolveConflicts} onCancel={importer.cancelImport} /> : importer.isImporting ? (
+          <div className={styles.importPanel} role="status" aria-label="Importando equipos"><Skeleton /><Skeleton /><Skeleton /></div>
+        ) : <>
+          {categoryTeams.length > 0 && <TeamsTable key={String(catId)} catId={catId} onRemoveTeam={team => withdrawal.removeTeam(catId, team)} />}
+          <PasteTeamsPanel
+            key={`paste-${String(catId)}`}
+            currentTeams={categoryTeams}
+            onAddTeams={addTeams}
+            onImportExcel={() => importer.fileInputRef.current?.click()}
+            onDownloadTemplate={importer.downloadTemplate}
+            onAddOne={addOneTeam}
+          />
+        </>}
+      </TabsContent>
+    </Tabs>
     <Field label="Importar archivo de Excel" className={styles.visuallyHidden}>
       {({ id }) => <input id={id} ref={importer.fileInputRef} type="file" accept=".xlsx,.xls,.csv" onChange={importer.handleFileChange} />}
     </Field>

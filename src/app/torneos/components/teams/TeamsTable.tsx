@@ -18,7 +18,7 @@ export default function TeamsTable({ teams, onAction }: TeamsTableProps) {
       {teams.length ? <>
         <div className={styles.mobileList}>{teams.map((team) => <TeamListCard key={team.id} team={team} onAction={onAction} />)}</div>
         <div className={styles.desktopTable}>
-          <Table aria-label="Listado de equipos" className={styles.table}>
+          <Table aria-label="Tabla de equipos" className={styles.table}>
             <TableHead><TableRow>{TABLE_HEADERS.map((header) => <TableHeaderCell key={header}>{header}</TableHeaderCell>)}</TableRow></TableHead>
             <TableBody>{teams.map((team) => <TableRow key={team.id}>
               <TableCell><div className={styles.logo}>{team.logo ? <Image src={team.logo} alt={`Escudo de ${team.name}`} width={36} height={36} unoptimized /> : team.name.charAt(0)}</div></TableCell>

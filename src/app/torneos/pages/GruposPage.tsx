@@ -74,6 +74,7 @@ export default function GruposPage({ torneoId, onGoTorneos, onNavigate }: Grupos
       <PageContainer>
         <PageHeader title="Fase de Grupos" />
         <EmptyState
+          headingLevel={2}
           icon={<LayoutGrid />}
           title="Selecciona un torneo"
           description="Abre un torneo para consultar la fase de grupos."
@@ -91,6 +92,7 @@ export default function GruposPage({ torneoId, onGoTorneos, onNavigate }: Grupos
       <PageContainer>
         <PageHeader title="Fase de Grupos" />
         <EmptyState
+          headingLevel={2}
           icon={<LayoutGrid />}
           title="Sin categorías de grupos"
           description={'Crea una categoría con formato "Grupos + Fase Final" para configurar esta etapa.'}
@@ -212,6 +214,7 @@ export default function GruposPage({ torneoId, onGoTorneos, onNavigate }: Grupos
         </div>
       ) : (
         <EmptyState
+          headingLevel={2}
           icon={<LayoutGrid />}
           title="Sin grupos configurados"
           description="Genera el fixture de grupos desde Gestión de Partidos para cargar los equipos y sus partidos."

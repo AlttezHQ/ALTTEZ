@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
-import { Button, Dialog, DialogFooter, Field, Input, Notice, Tabs, TabsList, TabsTrigger } from "../../../../ui";
+import { Button, Dialog, DialogFooter, Field, Input, Notice, TabsList, TabsTrigger } from "../../../../ui";
 import { CATEGORIAS_DEFAULT } from "../../state/constants";
 import { createCategories } from "../../state/categories";
 import type { WizardCategory } from "../../state/types";
@@ -83,18 +83,13 @@ export default function CategoryTabs() {
   return (
     <section className={styles.categorySection} aria-label="Categorías del torneo">
       <div className={styles.categoryHeader}>
-        <Tabs value={String(state.catId)} onValueChange={value => {
-          const category = state.data.categorias.find(item => String(item.id) === value);
-          if (category) dispatch({ type: "setActiveCategory", catId: category.id });
-        }}>
-          <TabsList aria-label="Categorías">
-            {state.data.categorias.map(category => (
-              <TabsTrigger key={category.id} value={String(category.id)}>
-                <span>{category.nombre}</span><span className={styles.tabCount}>{teamCount(category.id)}</span>
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
+        <TabsList aria-label="Categorías">
+          {state.data.categorias.map(category => (
+            <TabsTrigger key={category.id} value={String(category.id)}>
+              <span>{category.nombre}</span><span className={styles.tabCount}>{teamCount(category.id)}</span>
+            </TabsTrigger>
+          ))}
+        </TabsList>
         <div className={styles.categoryActions}>
           <Button type="button" variant="ghost" disabled={state.data.categorias.length >= 6} aria-expanded={categoryFormOpen} aria-controls="category-add-panel" onClick={() => setCategoryFormOpen(open => !open)}>
             <Plus aria-hidden="true" /> Agregar categoría

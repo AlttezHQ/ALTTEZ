@@ -34,6 +34,7 @@ export default function FaseFinalPage({ torneoId, onGoTorneos }: FaseFinalPagePr
       <PageContainer>
         <PageHeader title="Fase final" />
         <EmptyState
+          headingLevel={2}
           icon={<Trophy />}
           title="Selecciona un torneo"
           description="Abre un torneo para consultar la fase final."
@@ -51,6 +52,7 @@ export default function FaseFinalPage({ torneoId, onGoTorneos }: FaseFinalPagePr
       <PageContainer>
         <PageHeader title="Fase final" />
         <EmptyState
+          headingLevel={2}
           icon={<Trophy />}
           title="Sin fase final"
           description="Crea una categoría de eliminación directa o de grupos con fase final para continuar."
@@ -76,6 +78,7 @@ export default function FaseFinalPage({ torneoId, onGoTorneos }: FaseFinalPagePr
       <PageContainer>
         <PageHeader title="Fase final" description={`Llaves eliminatorias de la categoría ${activeCat.nombre}`} />
         <EmptyState
+          headingLevel={2}
           icon={<Trophy />}
           title="Fase final no generada"
           description={nextStep}
