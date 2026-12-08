@@ -15,12 +15,21 @@
 --
 -- Safe to rerun: every step checks the current state first, and
 -- the whole table rewrite runs inside one DO block (atomic).
+--
+-- DEPLOY ORDER: apply this migration BEFORE deploying the app version that
+-- upserts categories with onConflict: 'torneo_id,id'. On the old schema that
+-- upsert fails with 42P10 (no matching unique constraint) and the store
+-- ignores the error. The migration ends with NOTIFY pgrst, 'reload schema' so
+-- PostgREST picks up the new key and FK; no other migration here reloads the
+-- cache, so refresh it manually if the NOTIFY is not received.
 -- ============================================================
 
 DO $$
 DECLARE
   pk_name text;
-  orphaned bigint;
+  unresolved text;
+  restored_count bigint;
+  restored_keys text;
 BEGIN
   -- 1. torneo_id must identify the tournament. 022 declares it NOT NULL, but
   --    the table predates the migration history, so refuse to guess a
@@ -56,25 +65,64 @@ BEGIN
     ALTER TABLE torneo_categorias ADD PRIMARY KEY (torneo_id, id);
   END IF;
 
-  -- 4. Recreate the relation as a composite FK. A partido whose categoria_id
-  --    only matched a category of another tournament (possible while ids were
-  --    global) cannot satisfy the composite key; clear it so the public view
-  --    falls back to matching the category by group name.
+  -- 4. Recreate the relation as a composite FK. While ids were global, a
+  --    tournament's default 'general' row was overwritten by the next
+  --    tournament's, so older partidos point at a category row owned by
+  --    another tournament. Give each such tournament its own copy of that row
+  --    (same id, every other column cloned) so the reference stays valid and
+  --    the public view keeps resolving the category by id.
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint
     WHERE conrelid = 'torneo_partidos'::regclass
       AND conname = 'torneo_partidos_categoria_fkey'
   ) THEN
-    UPDATE torneo_partidos p
-    SET categoria_id = NULL
-    WHERE p.categoria_id IS NOT NULL
-      AND NOT EXISTS (
-        SELECT 1 FROM torneo_categorias c
-        WHERE c.torneo_id = p.torneo_id AND c.id = p.categoria_id
-      );
-    GET DIAGNOSTICS orphaned = ROW_COUNT;
-    IF orphaned > 0 THEN
-      RAISE NOTICE 'migration 025: cleared categoria_id on % torneo_partidos rows that pointed at another tournament''s category', orphaned;
+    SELECT string_agg(format('(%s, %s)', m.torneo_id, m.categoria_id), ', ' ORDER BY m.torneo_id, m.categoria_id)
+    INTO unresolved
+    FROM (
+      SELECT DISTINCT p.torneo_id, p.categoria_id
+      FROM torneo_partidos p
+      WHERE p.categoria_id IS NOT NULL
+        AND NOT EXISTS (
+          SELECT 1 FROM torneo_categorias c
+          WHERE c.torneo_id = p.torneo_id AND c.id = p.categoria_id
+        )
+    ) m
+    WHERE NOT EXISTS (SELECT 1 FROM torneo_categorias c WHERE c.id = m.categoria_id);
+    IF unresolved IS NOT NULL THEN
+      RAISE EXCEPTION 'migration 025: torneo_partidos reference categories that exist under no tournament (torneo_id, categoria_id): %', unresolved;
+    END IF;
+
+    WITH missing AS (
+      SELECT DISTINCT p.torneo_id, p.categoria_id
+      FROM torneo_partidos p
+      WHERE p.categoria_id IS NOT NULL
+        AND NOT EXISTS (
+          SELECT 1 FROM torneo_categorias c
+          WHERE c.torneo_id = p.torneo_id AND c.id = p.categoria_id
+        )
+    ),
+    source AS (
+      SELECT DISTINCT ON (m.torneo_id, m.categoria_id)
+        m.torneo_id AS target_torneo_id, to_jsonb(c) AS row_json
+      FROM missing m
+      JOIN torneo_categorias c ON c.id = m.categoria_id
+      ORDER BY m.torneo_id, m.categoria_id, c.torneo_id
+    ),
+    inserted AS (
+      INSERT INTO torneo_categorias
+      SELECT (jsonb_populate_record(
+        NULL::torneo_categorias,
+        s.row_json || jsonb_build_object('torneo_id', s.target_torneo_id)
+      )).*
+      FROM source s
+      ON CONFLICT DO NOTHING
+      RETURNING torneo_id, id
+    )
+    SELECT count(*), string_agg(format('(%s, %s)', torneo_id, id), ', ' ORDER BY torneo_id, id)
+    INTO restored_count, restored_keys
+    FROM inserted;
+    IF restored_count > 0 THEN
+      RAISE NOTICE 'migration 025: restored % torneo_categorias rows for partidos that pointed at another tournament''s category (torneo_id, id): %', restored_count, restored_keys;
     END IF;
 
     ALTER TABLE torneo_partidos
@@ -121,3 +169,5 @@ WHERE t.publicado = true
   AND p.equipo_visita_id IS NOT NULL;
 
 GRANT SELECT ON vw_torneo_publico_partidos TO anon, authenticated;
+
+NOTIFY pgrst, 'reload schema';
