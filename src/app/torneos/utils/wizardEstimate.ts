@@ -355,16 +355,16 @@ export interface PreviewMatch<T> {
 }
 
 /**
- * Partidos de la primera ronda del mismo bracket que crea `generarFixture`
+ * Partidos jugables de la primera ronda del mismo bracket que crea `generarFixture`
  * (siembra, byes e ida y vuelta incluidos); los byes no son partidos.
  */
 function firstKnockoutRound<T>(config: NormalizedStructure, teams: readonly T[]): PreviewMatch<T>[] {
   const bracket = generarFixture(
     { id: "preview", formato: "eliminacion", playoffLegs: config.playoffLegs, finalLegs: config.finalLegs },
     teams.map((_, index) => ({ id: index }))
-  ) as { ronda: number; legNumber: number; equipoLocalId: number | null; equipoVisitaId: number | null }[];
+  ) as { ronda: number; equipoLocalId: number | null; equipoVisitaId: number | null }[];
   return bracket.flatMap(match =>
-    match.ronda === 1 && match.legNumber === 1 && match.equipoLocalId !== null && match.equipoVisitaId !== null
+    match.ronda === 1 && match.equipoLocalId !== null && match.equipoVisitaId !== null
       ? [{ home: teams[match.equipoLocalId], away: teams[match.equipoVisitaId] }]
       : []
   );
