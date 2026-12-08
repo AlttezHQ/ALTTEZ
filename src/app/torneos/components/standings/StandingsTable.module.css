@@ -1,0 +1,32 @@
+.table {
+  min-width: 760px;
+}
+
+.position {
+  min-width: 8.5rem;
+  white-space: nowrap;
+}
+
+.positionValue {
+  display: inline-block;
+  min-width: 1.5rem;
+  color: var(--tz-text-primary);
+  font-family: var(--tz-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.qualified {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tz-space-1);
+  color: var(--tz-action-text);
+  font-size: var(--tz-text-xs);
+  font-weight: 600;
+}
+
+.team {
+  min-width: 12rem;
+  max-width: 24rem;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}

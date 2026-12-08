@@ -1,0 +1,86 @@
+.categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tz-space-2);
+  margin-block: var(--tz-space-5);
+}
+
+.groups {
+  display: grid;
+  gap: var(--tz-space-5);
+  margin-top: var(--tz-space-5);
+}
+
+.qualifiedSection {
+  margin-top: var(--tz-space-7);
+  border-top: 1px solid var(--tz-border-default);
+}
+
+.qualifiedHeader {
+  display: flex;
+  min-height: var(--tz-control-height);
+  align-items: center;
+  gap: var(--tz-space-3);
+  padding-block: var(--tz-space-3);
+  color: var(--tz-signature);
+}
+
+.qualifiedHeader h2 {
+  margin: 0;
+  color: var(--tz-text-primary);
+  font-size: var(--tz-text-md);
+}
+
+.qualifiedHeader > span {
+  margin-left: auto;
+  color: var(--tz-text-secondary);
+  font-size: var(--tz-text-sm);
+}
+
+.qualifiedList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--tz-space-3);
+  margin: 0;
+  padding: 0 0 var(--tz-space-3);
+  list-style: none;
+}
+
+.qualifiedTeam {
+  display: flex;
+  min-height: var(--tz-control-height);
+  align-items: center;
+  gap: var(--tz-space-3);
+  padding: var(--tz-space-3);
+  border-bottom: 1px solid var(--tz-border-subtle);
+}
+
+.seed {
+  display: grid;
+  min-width: 2rem;
+  min-height: 2rem;
+  place-items: center;
+  border: 1px solid var(--tz-border-default);
+  border-radius: var(--tz-radius-control);
+  color: var(--tz-action-text);
+  font-family: var(--tz-font-mono);
+  font-size: var(--tz-text-xs);
+  font-weight: 700;
+}
+
+.qualifiedInfo {
+  display: grid;
+  min-width: 0;
+  gap: var(--tz-space-1);
+}
+
+.qualifiedName {
+  overflow-wrap: anywhere;
+  color: var(--tz-text-primary);
+  font-weight: 600;
+}
+
+.qualifiedMeta {
+  color: var(--tz-text-secondary);
+  font-size: var(--tz-text-sm);
+}
