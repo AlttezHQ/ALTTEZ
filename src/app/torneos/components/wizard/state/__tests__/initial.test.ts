@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { evaluateAdvance } from "../advance";
 import { buildSchedulingConfig } from "../submit";
 import { createInitialState, mapInitialData, stateFromDraft, stateFromInitialData, stateWithoutDraft } from "../initial";
 
@@ -22,6 +23,28 @@ describe("wizard initial state", () => {
     expect(mapped.structures["9"]).toMatchObject({ format: "grupos_playoffs", groupsCount: 3, groupLegs: 2, qualifyPerGroup: 1 });
     expect(mapped.teams["9"]).toEqual([{ id: "team-9", name: "Lobos", delegate: "Ana", logo: "wolf.png", color: null, players: 1, jugadores: [{ id: 1 }], estado: "activo" }]);
     expect(mapped.teams["11"][0]).toMatchObject({ id: "team-11", name: "Pumas", players: 0, estado: "activo" });
+  });
+
+  it("keeps each team in its category after group generation replaced its group name with a group letter", () => {
+    const grouped = {
+      categorias: initial.categorias,
+      equipos: [
+        { id: "a1", nombre: "Lobos", grupo: "A" },
+        { id: "b1", nombre: "Osos", grupo: "B" },
+        { id: "a2", nombre: "Pumas", grupo: "A" },
+        { id: "b2", nombre: "Zorros", grupo: "B" },
+      ],
+      partidos: [
+        { categoriaId: 9, equipoLocalId: "a1", equipoVisitaId: "b1" },
+        { categoriaId: 11, equipoLocalId: "a2", equipoVisitaId: "b2" },
+      ],
+    };
+
+    const result = stateFromInitialData(grouped, createInitialState());
+
+    expect(result.teams["9"].map(team => team.name)).toEqual(["Lobos", "Osos"]);
+    expect(result.teams["11"].map(team => team.name)).toEqual(["Pumas", "Zorros"]);
+    expect(evaluateAdvance({ ...result, step: "teams" }).status).not.toBe("blocked");
   });
 
   it("builds edit state with mapped teams and the first active category", () => {

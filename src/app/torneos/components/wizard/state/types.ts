@@ -127,6 +127,11 @@ export interface WizardInitialData extends Partial<WizardData> {
     jugadores?: unknown[];
     estado?: string;
   }[];
+  partidos?: {
+    categoriaId?: string | number | null;
+    equipoLocalId?: string | number | null;
+    equipoVisitaId?: string | number | null;
+  }[];
 }
 
 export type ToastType = "info" | "success" | "warning" | "error";

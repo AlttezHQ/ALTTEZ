@@ -34,6 +34,16 @@ const NOW = () => new Date().toISOString();
 
 export const GROUP_LABELS = ["A","B","C","D","E","F","G","H","I","J","K","L"];
 
+export const groupLabel = (index) => GROUP_LABELS[index] ?? String(index + 1);
+
+/** True for a value `generateGroups` writes into a team's `grupo`: a letter, or a number past the letters. */
+export function isGeneratedGroupLabel(value) {
+  if (typeof value !== "string") return false;
+  if (GROUP_LABELS.includes(value)) return true;
+  const number = Number(value);
+  return Number.isInteger(number) && number > GROUP_LABELS.length && String(number) === value;
+}
+
 export const DEFAULT_POINTS_CONFIG = {
   win:  3,
   draw: 1,
@@ -133,7 +143,7 @@ export function generateGroups(teams, config = {}) {
 
   // Inicializar grupos vacíos
   const groups = Array.from({ length: groupsCount }, (_, i) => ({
-    label: GROUP_LABELS[i] ?? String(i + 1),
+    label: groupLabel(i),
     index: i,
     teams: [],
   }));
