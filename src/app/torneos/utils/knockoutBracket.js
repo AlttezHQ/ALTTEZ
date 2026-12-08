@@ -160,7 +160,7 @@ function knockoutMatch({ torneoId, categoriaId, fase, ronda, legNumber, home = n
  * trae todas sus vueltas; la vuelta invierte local y visita. Quien pasa por
  * bye ya está sentado en el cruce siguiente.
  * @param {Array}  qualifiedTeams - Output de getQualifiedTeams()
- * @param {Object} config         - { torneoId, crossingMethod, initialKnockoutRound, playoffLegs, finalLegs, categoriaId }
+ * @param {Object} config         - { torneoId, crossingMethod, playoffLegs, finalLegs, categoriaId }
  * @returns {Array} partidos de fase final (bracketMatches)
  */
 export function generateKnockoutBracket(qualifiedTeams, config = {}) {
@@ -175,7 +175,6 @@ export function generateKnockoutBracket(qualifiedTeams, config = {}) {
   const n = qualifiedTeams.length;
   if (n < 2) return [];
 
-  // Determinar rondas necesarias (potencia de 2 más cercana)
   const slots = nextPow2(n);
 
   const rankedTeams = rankQualifiedTeamsForSeeding(qualifiedTeams, crossingMethod);
@@ -211,8 +210,6 @@ export function generateKnockoutBracket(qualifiedTeams, config = {}) {
       return advancing ? seatWinner(bracket, tie, advancing) : bracket;
     }, matches);
 }
-
-// ── Helpers internos ──────────────────────────────────────────────────────────
 
 function nextPow2(n) {
   let p = 1;

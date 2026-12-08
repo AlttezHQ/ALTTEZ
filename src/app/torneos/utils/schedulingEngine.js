@@ -81,7 +81,6 @@ export function autoSchedule({ partidos, sedes, arbitros, torneo }) {
     .filter(p => p.equipoLocalId && p.equipoVisitaId)
     .sort((a, b) => (a.ronda - b.ronda) || (a.orden - b.orden));
 
-  // Tracking state
   const teamDates     = {};    // equipoId → dateStr[]
   const teamSlotUse   = {};    // equipoId → Set<slotKey>
   const dayCount      = {};    // dateStr → count

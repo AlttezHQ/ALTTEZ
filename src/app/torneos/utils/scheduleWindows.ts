@@ -32,7 +32,7 @@ export function weekdayIndex(dia: string): number | null {
   return WEEKDAY_BY_PREFIX[prefix] ?? null;
 }
 
-/** Fuente única de los días y horas de juego: la vista previa del asistente y la configuración del motor salen de aquí. */
+/** Fuente única de los días y horas de juego del asistente: la vista previa y `buildSchedulingConfig` salen de aquí. */
 export function activeScheduleDays(horarios: readonly WizardHorario[]): DayWindow[] {
   return horarios.flatMap(day => {
     const weekday = day.activo ? weekdayIndex(day.dia) : null;
