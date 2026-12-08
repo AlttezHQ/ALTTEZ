@@ -8,7 +8,7 @@ import type {
   WizardInitialData,
   WizardState,
 } from "./types";
-import { pickRules, sortCategories } from "./categories";
+import { pickRules, sortCategories, teamCategoryResolver } from "./categories";
 
 const DEFAULT_SCHEDULE = [
   { dia: "Lunes", activo: false, inicio: "08:00", fin: "18:00" },
@@ -98,9 +98,9 @@ export function mapInitialData(initial: WizardInitialData): { structures: Struct
     } as CategoryStructure;
   });
 
+  const categoryOf = teamCategoryResolver(initial);
   (initial.equipos || []).forEach(e => {
-    const category = categories.find(c => c.nombre === e.grupo);
-    const catId = String(category ? category.id : (categories[0]?.id || "general"));
+    const catId = categoryOf(e) ?? String(categories[0]?.id || "general");
     (teams[catId] ??= []).push({
       id: e.id,
       name: e.nombre,

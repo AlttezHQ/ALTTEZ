@@ -1,4 +1,4 @@
-import { pickRules } from "./categories";
+import { pickRules, teamCategoryResolver } from "./categories";
 import type { CategoryStructure, StructureMap, TeamMap, WizardCategory, WizardData, WizardInitialData } from "./types";
 
 export interface CreatedTournament {
@@ -159,11 +159,20 @@ export async function updateTournament(store: TorneosStorePort, initial: WizardI
     if (!flatTeams.some(team => team.id === stored.id)) await store.eliminarEquipo?.(stored.id);
   }
 
+  const storedCategoryOf = teamCategoryResolver(initial);
+  const storedTeams = new Map((initial.equipos || []).map(stored => [stored.id, stored]));
   for (const [catId, list] of Object.entries(teams)) {
     const grupo = categoryName(data, catId);
     for (const team of list) {
       if (isStoredTeam(team)) {
-        await store.actualizarEquipo?.(String(team.id), { nombre: team.name, delegado: team.delegate, grupo, estado: team.estado || "activo" });
+        const stored = storedTeams.get(String(team.id));
+        const keepsGroupLetter = stored?.grupo && stored.grupo !== grupo && storedCategoryOf(stored) === catId;
+        await store.actualizarEquipo?.(String(team.id), {
+          nombre: team.name,
+          delegado: team.delegate,
+          ...(keepsGroupLetter ? {} : { grupo }),
+          estado: team.estado || "activo",
+        });
       } else {
         await store.agregarEquipo?.(tournamentId, { nombre: team.name, delegado: team.delegate, grupo, jugadores: [], estado: "activo" });
       }
