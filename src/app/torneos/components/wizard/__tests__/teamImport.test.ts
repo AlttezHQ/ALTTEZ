@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeName, parseImportRows, planImport, resolveImport } from "../teamImport";
+import { needsDecision, normalizeName, parseImportRows, planImport, resolveImport } from "../teamImport";
 import type { ImportSnapshot, ImportedTeam } from "../teamImport";
 import type { WizardData } from "../state/types";
 
@@ -39,6 +39,19 @@ describe("team import", () => {
       { ...imported("Dos", "feme nino"), id: 6, status: "Completo" },
     ]);
     expect(result.structures.female).toMatchObject({ format: "liguilla", vueltas: 1, faseFinal: "final", status: "configured" });
+  });
+
+  it("reviews duplicate teams inside a new category the same way as in an existing one", () => {
+    const rows = [imported("Osos", "Sub 13"), imported("osos", "Sub 13"), imported("  Osos  ", "sub13"), imported("Alpha", "Sub 13"), imported("Alpha", "Sub 13"), imported("Beta", "Sub 13")];
+    const plan = planImport(rows, snapshot(), () => 1);
+    expect(plan.orphans).toEqual(["Sub 13"]);
+    expect(plan.conflicts.map(conflict => [conflict.category, conflict.teamName])).toEqual([["Sub 13", "osos"], ["Sub 13", "  Osos  "], ["Sub 13", "Alpha"]]);
+    expect(needsDecision(plan)).toBe(true);
+
+    const skipped = resolveImport(plan, snapshot(), "skip", { category: () => "s13", team: () => 10 });
+    expect(skipped.teams.s13.map(team => team.name)).toEqual(["Osos", "Alpha", "Beta"]);
+    const replaced = resolveImport(plan, snapshot(), "replace", { category: () => "s13", team: () => 10 });
+    expect(replaced.teams.s13.map(team => [team.id, team.name])).toEqual([[10, "  Osos  "], [11, "Alpha"], [12, "Beta"]]);
   });
 
   it("replaces conflicting data while preserving the stored id, or keeps it when skipped", () => {
