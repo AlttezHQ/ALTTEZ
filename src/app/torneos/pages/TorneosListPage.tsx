@@ -111,6 +111,7 @@ export default function TorneosListPage({ onCreate, onAbrir, onEdit }: TorneosLi
           <TabsContent value={statusFilter}>
             {visibleTournaments.length === 0 ? (
               <EmptyState
+                headingLevel={2}
                 icon={<Search />}
                 title="Sin resultados"
                 description="No encontramos torneos con esos criterios."

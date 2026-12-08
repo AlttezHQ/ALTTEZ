@@ -42,18 +42,26 @@ export function getNavItems(categories: readonly CategoryFormat[]): NavItem[] {
   return items;
 }
 
-export function getActiveNavId(pathname: string): NavId {
-  const segments = pathname.split("/").filter(Boolean);
-  if (segments.length === 1 && segments[0] === "torneos") return "inicio";
-  if (segments.length === 2 && (segments[1] === "lista" || segments[1] === "crear")) return "torneos";
-  if (segments.length === 2 && segments[1] !== "lista") return "inicio";
-  if (segments.length > 2) {
-    const section = segments[2];
-    if (section === "inicio" || section === "torneos" || section === "equipos" || section === "categorias" || section === "fixtures" || section === "grupos" || section === "fase_final" || section === "estadisticas" || section === "ajustes") {
-      return section;
-    }
-  }
-  return "torneos";
+/** Route segment after `/torneos` or `/torneos/:id` to the nav item that owns that page. */
+const ROUTE_NAV = new Map<string, NavId>([
+  ["lista", "torneos"],
+  ["crear", "torneos"],
+  ["equipos", "equipos"],
+  ["categorias", "categorias"],
+  ["fixtures", "fixtures"],
+  ["programacion", "fixtures"],
+  ["grupos", "grupos"],
+  ["fase_final", "fase_final"],
+  ["estadisticas", "estadisticas"],
+  ["publica", "ajustes"],
+  ["ajustes", "ajustes"],
+]);
+
+export function getActiveNavId(pathname: string): NavId | null {
+  const [, first, section] = pathname.split("/").filter(Boolean);
+  if (!first) return "inicio";
+  if (section === undefined) return ROUTE_NAV.get(first) ?? "inicio";
+  return ROUTE_NAV.get(section) ?? null;
 }
 
 export function getNavHref(id: NavId, torneoId: string): string | null {

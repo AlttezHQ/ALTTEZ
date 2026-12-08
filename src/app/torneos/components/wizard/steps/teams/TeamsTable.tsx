@@ -30,7 +30,7 @@ export default function TeamsTable({ catId, onRemoveTeam }: { catId: CategoryId;
         </Field>}
       </div>
       {filtered.length === 0 ? <p className={styles.noResults} role="status">No encontramos equipos con esa búsqueda.</p> : <>
-        <Table aria-label="Equipos de la categoría">
+        <Table aria-label="Tabla de equipos de la categoría">
           <TableHead><TableRow><TableHeaderCell>Equipo</TableHeaderCell><TableHeaderCell>Delegado</TableHeaderCell><TableHeaderCell>Estado</TableHeaderCell><TableHeaderCell><span className={styles.visuallyHidden}>Acciones</span></TableHeaderCell></TableRow></TableHead>
           <TableBody>{visible.map(team => {
             const withdrawn = team.estado === "retirado" || team.status === "retirado";

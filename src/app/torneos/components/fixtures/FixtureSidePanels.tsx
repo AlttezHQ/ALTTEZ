@@ -16,7 +16,7 @@ type FixtureSidePanelsProps = {
 
 export default function FixtureSidePanels({ showStats, stats, upcomingMatches, standings, onGoScheduling, onOpenStandings }: FixtureSidePanelsProps) {
   return (
-    <aside className={styles.sideColumn} aria-label="Resumen y tabla rápida">
+    <section className={styles.sideColumn} aria-label="Resumen y tabla rápida">
       {showStats && <FixtureStatsRail stats={stats} upcomingMatches={upcomingMatches} onGoScheduling={onGoScheduling} />}
       <section className={styles.panel} aria-labelledby="quick-standings-title">
         <h2 className={styles.sectionHeading} id="quick-standings-title">
@@ -36,6 +36,6 @@ export default function FixtureSidePanels({ showStats, stats, upcomingMatches, s
           Ver tabla completa
         </Button>
       </section>
-    </aside>
+    </section>
   );
 }

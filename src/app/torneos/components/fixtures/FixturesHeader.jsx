@@ -1,5 +1,5 @@
 import { BarChart2, Settings, Trophy } from "lucide-react";
-import { Field, NativeSelect, Tabs, TabsList, TabsTrigger } from "../../ui";
+import { Field, NativeSelect, TabsList, TabsTrigger } from "../../ui";
 import styles from "./Fixtures.module.css";
 
 const tabs = [
@@ -11,9 +11,7 @@ const tabs = [
 export default function FixturesHeader({
   categories,
   activeCategory,
-  activeTab,
   onCategoryChange,
-  onTabChange,
 }) {
   return (
     <div className={styles.headerRow}>
@@ -27,16 +25,14 @@ export default function FixturesHeader({
           ))}
         </NativeSelect>
       </Field>
-      <Tabs value={activeTab} onValueChange={onTabChange}>
-        <TabsList aria-label="Vista de partidos" className={styles.tabs}>
-          {tabs.map(({ id, label, icon: Icon }) => (
-            <TabsTrigger key={id} value={id}>
-              <Icon aria-hidden="true" size={16} />
-              {label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
+      <TabsList aria-label="Vista de partidos" className={styles.tabs}>
+        {tabs.map(({ id, label, icon: Icon }) => (
+          <TabsTrigger key={id} value={id}>
+            <Icon aria-hidden="true" size={16} />
+            {label}
+          </TabsTrigger>
+        ))}
+      </TabsList>
     </div>
   );
 }

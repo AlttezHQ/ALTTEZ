@@ -53,6 +53,7 @@
  .status { white-space: nowrap; text-align: center; }
 .empty { padding: var(--tz-space-6) var(--tz-space-4); text-align: center; color: var(--tz-text-secondary); }
 .columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(17rem, 19rem); gap: var(--tz-space-5); align-items: start; min-width: 0; }
+div.tabPanel { padding-top: 0; }
 .mainColumn, .sideColumn, .panelStack { display: grid; gap: var(--tz-space-5); min-width: 0; }
 .sideColumn { color: var(--tz-text-secondary); }
 .panel { min-width: 0; padding: var(--tz-space-4) 0; border-top: 1px solid var(--tz-border-subtle); }

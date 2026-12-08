@@ -5,6 +5,13 @@
   color: var(--tz-text-primary);
 }
 
+div.panel {
+  display: grid;
+  gap: var(--tz-space-3);
+  min-width: 0;
+  padding-top: 0;
+}
+
 .categorySection,
 .pastePanel,
 .teamList,
