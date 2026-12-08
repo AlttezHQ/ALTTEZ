@@ -115,13 +115,13 @@ describe("cruce a ida y vuelta", () => {
     expect(finalOf(afterLeg1).map(match => [match.equipoLocalId, match.equipoVisitaId])).toEqual([[null, null], [null, null]]);
   });
 
-  it("avanza al que gana el global aunque haya perdido la ida de visitante", () => {
+  it("avanza al que gana el global aunque haya perdido la ida", () => {
     let matches = generate(4, 2, 2);
     const [leg1, leg2] = legsOfFirstSemi(matches);
     const [home, away] = [leg1.equipoLocalId, leg1.equipoVisitaId];
 
     matches = advanceKnockoutWinner(record(matches, leg1.id, 1, 0), leg1.id, undefined);
-    matches = advanceKnockoutWinner(record(matches, leg2.id, 0, 2), leg2.id, undefined);
+    matches = advanceKnockoutWinner(record(matches, leg2.id, 2, 0), leg2.id, undefined);
 
     const [finalLeg1, finalLeg2] = finalOf(matches);
     expect(finalLeg1.equipoLocalId).toBe(away);

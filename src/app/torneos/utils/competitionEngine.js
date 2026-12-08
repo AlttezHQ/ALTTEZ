@@ -14,7 +14,7 @@ export {
   generarFixture,
 } from "./fixturesEngine.js";
 
-export { generateKnockoutBracket } from "./knockoutBracket.js";
+export { advanceKnockoutWinner, generateKnockoutBracket } from "./knockoutBracket.js";
 
 export {
   buildPlayoff,
@@ -361,57 +361,6 @@ export function getQualifiedTeams(groupStandings, config = {}, allMatches = []) 
     .slice(0, bestThirdsCount);
 
   return [...qualifiedDirect, ...bestThirds];
-}
-
-// ── 7. advanceKnockoutWinner() ───────────────────────────────────────────────
-
-/**
- * Avanza el ganador de un partido de fase final al siguiente match de la llave.
- * Modifica los partidos de forma inmutable (devuelve nuevo array).
- *
- * @param {Array}  knockoutMatches - Todos los partidos de fase final
- * @param {String} matchId         - ID del partido cuyo resultado se registró
- * @param {String} winnerTeamId    - ID del equipo ganador
- * @returns {Array} Nuevo array de partidos con el ganador colocado en el siguiente slot
- */
-export function advanceKnockoutWinner(knockoutMatches, matchId, winnerTeamId) {
-  const match = knockoutMatches.find(m => m.id === matchId);
-  if (!match) return knockoutMatches;
-
-  const phases  = ["treintaidosavos","octavos","cuartos","semis","final"];
-  const curIdx  = phases.indexOf(match.fase);
-  if (curIdx === -1 || curIdx === phases.length - 1) return knockoutMatches;
-
-  const nextPhase = phases[curIdx + 1];
-
-  // Calcular qué slot ocupa este partido en su fase
-  const phaseMaches    = knockoutMatches.filter(m => m.fase === match.fase && m.legNumber === 1);
-  const matchSlot      = phaseMaches.findIndex(m => m.id === matchId);
-  const nextMatchSlot  = Math.floor(matchSlot / 2);
-  const isLocalSlot    = matchSlot % 2 === 0;
-
-  // Buscar el partido destino en la siguiente fase
-  const nextPhaseMaches = knockoutMatches
-    .filter(m => m.fase === nextPhase && m.legNumber === 1)
-    .sort((a, b) => a.orden - b.orden);
-
-  const targetMatch = nextPhaseMaches[nextMatchSlot];
-  if (!targetMatch) return knockoutMatches;
-
-  return knockoutMatches.map(m => {
-    if (m.id !== targetMatch.id) return m;
-    const nextLocalId = isLocalSlot ? winnerTeamId : m.equipoLocalId;
-    const nextVisitaId = isLocalSlot ? m.equipoVisitaId : winnerTeamId;
-    return {
-      ...m,
-      equipoLocalId:  nextLocalId,
-      equipoVisitaId: nextVisitaId,
-      metadata: {
-        ...(m.metadata ?? {}),
-        placeholder: !(nextLocalId && nextVisitaId),
-      },
-    };
-  });
 }
 
 export function createTiebreakerAppliedEvent({ torneoId, tournamentId, group, criterion, teamIds, resolvedOrder, metadata = {} }) {

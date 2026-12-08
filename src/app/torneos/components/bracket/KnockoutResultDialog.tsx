@@ -2,31 +2,32 @@
 
 import { useState } from "react";
 import { Button, Dialog, DialogFooter, Field, Input } from "../../ui";
+import { tieNeedsTiebreak, tieWinner } from "../../utils/knockoutBracket";
 import styles from "./KnockoutResultDialog.module.css";
 
 import type { KnockoutMatch, KnockoutTeam } from "./types";
 
 type KnockoutResultDialogProps = {
   match: KnockoutMatch;
+  tie: { legs: KnockoutMatch[] } | null;
   teams: KnockoutTeam[];
   onSave: (localGoals: number, visitorGoals: number, winnerId: string) => void;
   onClose: () => void;
 };
 
-export default function KnockoutResultDialog({ match, teams, onSave, onClose }: KnockoutResultDialogProps) {
+export default function KnockoutResultDialog({ match, tie, teams, onSave, onClose }: KnockoutResultDialogProps) {
   const local = teams.find((team) => team.id === match.equipoLocalId);
   const visitor = teams.find((team) => team.id === match.equipoVisitaId);
   const [localGoals, setLocalGoals] = useState(match.golesLocal ?? 0);
   const [visitorGoals, setVisitorGoals] = useState(match.golesVisita ?? 0);
   const [winnerId, setWinnerId] = useState("");
-  const isDraw = localGoals === visitorGoals;
-  const inferredWinner = localGoals > visitorGoals
-    ? match.equipoLocalId ?? ""
-    : visitorGoals > localGoals
-      ? match.equipoVisitaId ?? ""
-      : "";
-  const selectedWinner = isDraw ? winnerId : inferredWinner;
-  const canSave = Number.isFinite(localGoals) && Number.isFinite(visitorGoals) && (!isDraw || Boolean(winnerId));
+  const withScore = (tie?.legs ?? [match]).map((leg) =>
+    leg.id === match.id ? { ...leg, golesLocal: localGoals, golesVisita: visitorGoals, estado: "finalizado", status: "COMPLETED" } : leg
+  );
+  const needsTiebreak = tieNeedsTiebreak({ legs: withScore });
+  const aggregateWinner = tieWinner({ legs: withScore }) ?? "";
+  const selectedWinner = needsTiebreak ? winnerId : aggregateWinner;
+  const canSave = Number.isFinite(localGoals) && Number.isFinite(visitorGoals) && (!needsTiebreak || Boolean(winnerId));
 
   return (
     <Dialog
@@ -55,22 +56,26 @@ export default function KnockoutResultDialog({ match, teams, onSave, onClose }: 
           />
         </Field>
       </div>
-      <fieldset className={styles.winnerChoices}>
-        <legend>Ganador</legend>
-        {[local, visitor].filter((team): team is KnockoutTeam => Boolean(team)).map((team) => (
-          <label className={selectedWinner === team.id ? styles.selectedWinner : styles.winnerChoice} key={team.id}>
-            <input
-              type="radio"
-              name="knockout-winner"
-              checked={selectedWinner === team.id}
-              disabled={!isDraw}
-              onChange={() => setWinnerId(team.id)}
-            />
-            {team.nombre}
-          </label>
-        ))}
-        {isDraw && <p className={styles.hint}>El marcador está empatado. Selecciona el ganador definido por penales o reglamento.</p>}
-      </fieldset>
+      {needsTiebreak || aggregateWinner ? (
+        <fieldset className={styles.winnerChoices}>
+          <legend>Ganador</legend>
+          {[local, visitor].filter((team): team is KnockoutTeam => Boolean(team)).map((team) => (
+            <label className={selectedWinner === team.id ? styles.selectedWinner : styles.winnerChoice} key={team.id}>
+              <input
+                type="radio"
+                name="knockout-winner"
+                checked={selectedWinner === team.id}
+                disabled={!needsTiebreak}
+                onChange={() => setWinnerId(team.id)}
+              />
+              {team.nombre}
+            </label>
+          ))}
+          {needsTiebreak && <p className={styles.hint}>El global está empatado. Selecciona el ganador definido por penales o reglamento.</p>}
+        </fieldset>
+      ) : (
+        <p className={styles.hint}>El cruce se define con el resultado global cuando se jueguen todos sus partidos.</p>
+      )}
       <DialogFooter>
         <Button variant="secondary" onClick={onClose}>Cancelar</Button>
         <Button disabled={!canSave} onClick={() => onSave(localGoals, visitorGoals, selectedWinner)}>Guardar</Button>
