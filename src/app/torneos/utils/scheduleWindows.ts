@@ -55,3 +55,8 @@ export function windowForWeekday(config: ScheduleWindows, weekday: number): { in
 export function slotMinutes(duracion: number, margen?: number): number {
   return duracion + Math.max(0, Number(margen) || 0);
 }
+
+/** Kickoffs that fit in a window: the last match must end by closing time; the margin only separates one kickoff from the next. */
+export function kickoffsInWindow(windowMinutes: number, duracion: number, margen?: number): number {
+  return windowMinutes < duracion ? 0 : Math.floor((windowMinutes - duracion) / slotMinutes(duracion, margen)) + 1;
+}

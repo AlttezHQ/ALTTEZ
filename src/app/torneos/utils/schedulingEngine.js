@@ -70,7 +70,7 @@ export function autoSchedule({ partidos, sedes, arbitros, torneo }) {
   for (const { date, window } of validDates) {
     const end = parseTime(window.fin, date);
     let cur = parseTime(window.inicio, date);
-    while (addMinutes(cur, step) <= end) {
+    while (addMinutes(cur, cfg.duracionMin) <= end) {
       slots.push({ dateStr: dateKey(date), time: new Date(cur) });
       cur = addMinutes(cur, step);
     }

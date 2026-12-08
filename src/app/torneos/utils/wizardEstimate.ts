@@ -17,7 +17,7 @@ import {
 } from "./competitionEngine";
 import { generarFixture } from "./fixturesEngine";
 import { formatDateOnly, parseDateOnly } from "./dateOnly";
-import { activeScheduleDays, slotMinutes as slotLength, weekdayIndex } from "./scheduleWindows";
+import { activeScheduleDays, kickoffsInWindow, slotMinutes as slotLength, weekdayIndex } from "./scheduleWindows";
 import {
   buildPlayoff,
   calculateSchedulingStats,
@@ -237,7 +237,8 @@ export function estimateWizard(input: WizardEstimateInput): WizardEstimate {
   );
 
   const numCanchas = Math.max(1, input.numCanchas || 1);
-  const slotMinutes = slotLength(input.duracionPartido || 60, input.margenEntrePartidos);
+  const duracion = input.duracionPartido || 60;
+  const slotMinutes = slotLength(duracion, input.margenEntrePartidos);
   const capacity = calculateSchedulingStats(input.horarios, numCanchas, input.duracionPartido, input.margenEntrePartidos);
   const { weeksPerJornada, estimatedWeeks } = estimateWeeks(jornadaMatches, capacity.weeklyCapacity);
 
@@ -246,7 +247,7 @@ export function estimateWizard(input: WizardEstimateInput): WizardEstimate {
   const weekPlan: WeekDay[] = [];
   for (const day of activeScheduleDays(input.horarios)) {
     const startMinutes = minutesOf(day.inicio);
-    const slots = Math.floor((minutesOf(day.fin) - startMinutes) / slotMinutes);
+    const slots = kickoffsInWindow(minutesOf(day.fin) - startMinutes, duracion, input.margenEntrePartidos);
     if (slots > 0) weekPlan.push({ dia: day.dia, order: daysUntilWeekday(startWeekday, day.weekday), startMinutes, capacity: slots * numCanchas });
   }
   weekPlan.sort((a, b) => a.order - b.order);

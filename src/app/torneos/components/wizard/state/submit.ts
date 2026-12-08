@@ -1,4 +1,5 @@
-import { activeScheduleDays, type DaySchedule } from "../../../utils/scheduleWindows";
+import { activeScheduleDays, windowForWeekday, weekdayIndex, type DaySchedule, type ScheduleWindows } from "../../../utils/scheduleWindows";
+import type { WizardHorario } from "../../../utils/wizardEstimate";
 import { pickRules } from "./categories";
 import type { CategoryStructure, StructureMap, TeamMap, WizardCategory, WizardData, WizardInitialData } from "./types";
 
@@ -76,6 +77,15 @@ export function buildSchedulingConfig(data: WizardData): SchedulingConfigPatch {
     margenMin: data.margenEntrePartidos,
     horariosPorDia: days.map(day => ({ dia: day.weekday, inicio: day.inicio, fin: day.fin })),
   };
+}
+
+/** Inverse of `buildSchedulingConfig` for the weekly rows: each row of `base` becomes active with its day's saved window, or inactive when that day is not played. */
+export function horariosFromConfig(config: ScheduleWindows, base: readonly WizardHorario[]): WizardHorario[] {
+  return base.map(row => {
+    const weekday = weekdayIndex(row.dia);
+    const window = weekday === null ? null : windowForWeekday(config, weekday);
+    return window ? { ...row, activo: true, ...window } : { ...row, activo: false };
+  });
 }
 
 export async function publishTournament(store: TorneosStorePort, id: string): Promise<void> {
