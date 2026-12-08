@@ -13,7 +13,6 @@ export async function runAction(work: () => Promise<unknown>, messages: ActionMe
   return messages.success ? { tone: "success", message: messages.success } : null;
 }
 
-/** Guarda el formulario solo si sus fechas son coherentes; si no, devuelve el aviso de error sin llamar a `save`. */
 export async function saveSettingsForm(
   form: Pick<SettingsForm, "fechaInicio" | "fechaFin">,
   save: () => Promise<unknown>,

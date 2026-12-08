@@ -7,7 +7,6 @@ const toMinutes = (time: string): number => {
   return hours * 60 + minutes;
 };
 
-/** Solo valida el orden: una fecha vacía no es un error aquí, quien la exige es el formulario. El mismo día de inicio y fin es válido. */
 export function dateRangeError(inicio: string | null | undefined, fin: string | null | undefined): string | null {
   if (!inicio || !fin) return null;
   const start = parseDateOnly(inicio).getTime();
