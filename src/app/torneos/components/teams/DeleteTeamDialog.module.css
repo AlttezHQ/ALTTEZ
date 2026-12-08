@@ -1,0 +1,5 @@
+@media (max-width: 639px) {
+  .footer {
+    padding-bottom: calc(var(--tz-space-4) + var(--tz-space-7));
+  }
+}

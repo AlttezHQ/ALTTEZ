@@ -1,101 +1,101 @@
 .toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 20px;
+  display: grid;
+  grid-template-columns: minmax(160px, 1fr) minmax(220px, 1.35fr) minmax(180px, 1fr) auto;
+  align-items: end;
+  gap: var(--tz-space-3);
+  margin: var(--tz-space-5) 0;
 }
 
-.tournamentBadge,
-.search,
-.filter {
-  min-height: 44px;
-  border-radius: 12px;
-  border: 1px solid var(--color-border, #22273f);
-  background: var(--color-surface, #181b2a);
+.visuallyHidden label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.tournament {
+  min-width: 0;
+  min-height: var(--tz-control-height);
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 0 14px;
-  color: var(--color-text, #f5f7fa);
+  gap: var(--tz-space-3);
+  color: var(--tz-text-secondary);
 }
 
-.tournamentBadge {
+.tournament > svg,
+.searchControl > svg,
+.filterControl > svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+}
+
+.tournament strong,
+.kicker {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tournament strong {
+  color: var(--tz-text-primary);
+  font-size: var(--tz-text-sm);
+}
+
+.kicker {
+  color: var(--tz-text-tertiary);
+  font-size: var(--tz-text-xs);
+}
+
+.searchControl,
+.filterControl {
+  min-height: var(--tz-control-height);
+  display: flex;
+  align-items: center;
+  gap: var(--tz-space-2);
+  color: var(--tz-text-secondary);
+}
+
+.searchControl input,
+.filterControl select {
+  min-width: 0;
+}
+
+.filterControl > div {
   flex: 1;
-}
-
-.search {
-  flex: 1.5;
-}
-
-.search input,
-.filter select {
-  flex: 1;
-  border: none;
-  background: transparent;
-  outline: none;
-  font: inherit;
-  color: var(--color-text, #f5f7fa);
-}
-
-.filter {
-  min-width: 170px;
 }
 
 .actions {
   display: flex;
-  gap: 10px;
+  gap: var(--tz-space-2);
 }
 
-.primaryButton,
-.secondaryButton {
-  min-height: 44px;
-  border-radius: 10px;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 18px;
-}
-
-.primaryButton {
-  background: #c27a42;
-  color: #fff;
-  border: none;
-  box-shadow: 0 4px 12px rgba(194, 122, 66, 0.2);
-}
-
-.secondaryButton {
-  background: var(--color-surface, #181b2a);
-  color: #c27a42;
-  border: 1.5px solid rgba(194, 122, 66, 0.28);
-}
-
-.kicker {
-  font-size: 9px;
-  font-weight: 700;
-  color: var(--color-text-hint, #6f7d93);
-  letter-spacing: 0.04em;
-}
-
-.value {
-  font-size: 11px;
-  font-weight: 700;
-}
-
-@media (max-width: 900px) {
+@media (max-width: 1100px) {
   .toolbar {
-    flex-direction: column;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 
   .actions {
-    width: 100%;
+    grid-column: 1 / -1;
   }
 
-  .primaryButton,
-  .secondaryButton {
-    flex: 1 1 0;
-    justify-content: center;
+  .actions > button {
+    flex: 1;
+  }
+}
+
+@media (max-width: 520px) {
+  .toolbar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .actions {
+    grid-column: auto;
   }
 }
