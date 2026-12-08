@@ -126,6 +126,50 @@ describe("evaluateAdvance", () => {
     expect(evaluateAdvance(state)).toMatchObject({ status: "advance", actions: [{ type: "goToStep", step: "calendar" }] });
   });
 
+  describe("calendar re-validation of restored drafts", () => {
+    const calendarState = (): WizardState => {
+      const state = filledState();
+      state.step = "calendar";
+      state.data.horarios = state.data.horarios.map((day, index) => ({ ...day, activo: index === 0, inicio: "09:00", fin: "18:00" }));
+      return state;
+    };
+
+    it("sends a draft with reversed dates back to basics instead of submitting", () => {
+      const state = calendarState();
+      state.data.fechaInicio = "2027-03-01";
+      state.data.fechaFin = "2027-02-01";
+      const outcome = evaluateAdvance(state);
+      expect(outcome).toMatchObject({ status: "blocked", actions: [{ type: "goToStep", step: "basics" }] });
+      expect(outcome.status === "blocked" && outcome.toast?.type).toBe("warning");
+    });
+
+    it.each([0, -30])("sends a draft with a match duration of %s back to schedule instead of submitting", duracion => {
+      const state = calendarState();
+      state.data.duracionPartido = duracion;
+      const outcome = evaluateAdvance(state);
+      expect(outcome).toMatchObject({ status: "blocked", actions: [{ type: "goToStep", step: "schedule" }] });
+      expect(outcome.status === "blocked" && outcome.toast?.type).toBe("warning");
+    });
+
+    it("sends a draft with an inverted day time range back to schedule", () => {
+      const state = calendarState();
+      state.data.horarios[0] = { ...state.data.horarios[0], inicio: "18:00", fin: "09:00" };
+      expect(evaluateAdvance(state)).toMatchObject({ status: "blocked", actions: [{ type: "goToStep", step: "schedule" }] });
+    });
+
+    it("targets the earliest invalid step when several are invalid", () => {
+      const state = calendarState();
+      state.data.fechaInicio = "2027-03-01";
+      state.data.fechaFin = "2027-02-01";
+      state.data.duracionPartido = 0;
+      expect(evaluateAdvance(state)).toMatchObject({ status: "blocked", actions: [{ type: "goToStep", step: "basics" }] });
+    });
+
+    it("still submits a valid state unchanged", () => {
+      expect(evaluateAdvance(calendarState())).toEqual({ status: "submit", actions: [] });
+    });
+  });
+
   it("submits at calendar and does not advance beyond done", () => {
     const state = filledState();
     state.step = "calendar";
