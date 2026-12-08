@@ -38,6 +38,12 @@ DECLARE
   restored_keys text;
   renamed_count bigint;
   renamed_keys text;
+  -- Characters the wizard's normalizeName removes: JavaScript \s (tab, LF,
+  -- VT, FF, CR, space, U+00A0, U+1680, U+2000-U+200A, U+2028, U+2029,
+  -- U+202F, U+205F, U+3000, U+FEFF) plus the hyphen. Defined once; every
+  -- name comparison below goes through it.
+  name_noise constant text :=
+    '[\u0009-\u000d\u0020\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff-]';
 BEGIN
   -- 1. torneo_id must identify the tournament. 022 declares it NOT NULL, but
   --    the table predates the migration history, so refuse to guess a
@@ -84,7 +90,10 @@ BEGIN
   --
   --    The restored row is named 'General'. If the tournament already owns a
   --    category whose name normalizes to the same thing (the wizard's
-  --    normalizeName: trim, lowercase, drop whitespace and hyphens), the
+  --    normalizeName: trim, lowercase, drop whitespace and hyphens; name_noise
+  --    lists exactly what JavaScript's \s and String.prototype.trim strip,
+  --    because PostgreSQL's \s and btrim miss U+00A0, U+1680, U+2007, U+202F
+  --    and U+FEFF), the
   --    restored row is renamed instead: 'General (restaurada)', then
   --    'General (restaurada) 2', '... 3', and so on, taking the first
   --    candidate whose normalized name is unused in that tournament. The
@@ -146,8 +155,8 @@ BEGIN
       WHERE NOT EXISTS (
         SELECT 1 FROM torneo_categorias c
         WHERE c.torneo_id = cand.torneo_id
-          AND regexp_replace(lower(btrim(c.nombre)), '[\s-]', '', 'g')
-            = regexp_replace(lower(btrim(cand.nombre)), '[\s-]', '', 'g')
+          AND regexp_replace(lower(c.nombre), name_noise, '', 'g')
+            = regexp_replace(lower(cand.nombre), name_noise, '', 'g')
       )
       ORDER BY cand.torneo_id, cand.k
     ),
