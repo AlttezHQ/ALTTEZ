@@ -1,0 +1,55 @@
+.addPlayer {
+  display: grid;
+  grid-template-columns: 0.7fr 1.8fr auto;
+  align-items: end;
+  gap: var(--tz-space-3);
+}
+
+.playerList {
+  max-height: 300px;
+  overflow-y: auto;
+  display: grid;
+  gap: var(--tz-space-2);
+}
+
+.player {
+  min-height: var(--tz-control-height);
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--tz-space-3);
+  border-bottom: 1px solid var(--tz-border-subtle);
+}
+
+.number {
+  color: var(--tz-action-text);
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.playerName {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--tz-text-sm);
+}
+
+.empty {
+  padding: var(--tz-space-5) 0;
+  text-align: center;
+  color: var(--tz-text-secondary);
+  font-size: var(--tz-text-sm);
+}
+
+@media (max-width: 639px) {
+  .addPlayer {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .addPlayer > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .footer {
+    padding-bottom: calc(var(--tz-space-4) + var(--tz-space-7));
+  }
+}

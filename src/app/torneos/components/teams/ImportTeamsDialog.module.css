@@ -1,0 +1,26 @@
+.description {
+  margin: 0;
+  color: var(--tz-text-secondary);
+  font-size: var(--tz-text-sm);
+  line-height: 1.5;
+}
+
+.example {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--tz-space-2);
+  padding: var(--tz-space-4) 0;
+  color: var(--tz-text-secondary);
+  font-size: var(--tz-text-sm);
+}
+
+.example strong {
+  color: var(--tz-text-primary);
+  font-weight: 600;
+}
+
+@media (max-width: 639px) {
+  .footer {
+    padding-bottom: calc(var(--tz-space-4) + var(--tz-space-7));
+  }
+}
