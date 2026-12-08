@@ -74,7 +74,7 @@ describe("format and schedule rules reach the store", () => {
       { data, structures: { libre: structure }, teams: {} },
     );
 
-    expect(calls.find(([name]) => name === "actualizarCategoria")![1]).toEqual(["libre", expect.objectContaining(RULES)]);
+    expect(calls.find(([name]) => name === "actualizarCategoria")![1]).toEqual(["t1", "libre", expect.objectContaining(RULES)]);
     expect(calls.filter(([name]) => name === "agregarArbitro").map(([, args]) => args)).toEqual([["t1", { nombre: "Beto Paz" }]]);
     expect(calls.filter(([name]) => name === "eliminarArbitro").map(([, args]) => args)).toEqual([["w3"]]);
   });
