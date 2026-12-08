@@ -2,6 +2,7 @@
 
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "framer-motion";
 import { CheckCircle } from "lucide-react";
+import { useEffect } from "react";
 import type { ComponentType } from "react";
 import type { WizardStepId } from "./state/steps";
 import type { WizardInitialData } from "./state/types";
@@ -59,6 +60,10 @@ function WizardShell() {
   const reduceMotion = useReducedMotion();
   const isDone = state.step === "done";
   const Step = STEP_COMPONENTS[state.step];
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [state.step]);
 
   return (
     <MotionConfig reducedMotion="user">
