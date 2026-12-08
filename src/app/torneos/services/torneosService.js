@@ -45,6 +45,7 @@ export async function saveTorneo(torneo) {
     duracion_partido: torneo.duracionPartido,
     margen_entre_partidos: torneo.margenEntrePartidos,
     horarios:      torneo.horarios || [],
+    scheduling_config: torneo.schedulingConfig ?? null,
     updated_at:   new Date().toISOString(),
   });
   return { ok: !error, error };
@@ -550,6 +551,7 @@ function mapTorneo(r) {
     sedeUbicacion: r.sede_ubicacion, numCanchas: r.num_canchas,
     duracionPartido: r.duracion_partido, margenEntrePartidos: r.margen_entre_partidos,
     horarios: r.horarios || [],
+    schedulingConfig: r.scheduling_config ?? null,
     createdAt: r.created_at, updatedAt: r.updated_at,
   };
 }

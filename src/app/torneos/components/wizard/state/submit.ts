@@ -1,3 +1,4 @@
+import { activeScheduleDays, type DaySchedule } from "../../../utils/scheduleWindows";
 import { pickRules } from "./categories";
 import type { CategoryStructure, StructureMap, TeamMap, WizardCategory, WizardData, WizardInitialData } from "./types";
 
@@ -13,6 +14,8 @@ export interface SchedulingConfigPatch {
   horaInicio: string;
   horaFin: string;
   duracionMin: number;
+  margenMin: number;
+  horariosPorDia: DaySchedule[];
 }
 
 export interface TorneosStorePort {
@@ -62,23 +65,16 @@ export function buildCategoryPayload(category: WizardCategory, structure: Catego
 }
 
 const categoryName = (data: WizardData, id: string) => data.categorias.find(category => String(category.id) === id)?.nombre || "General";
-const DAY_NUMBERS: Record<string, number> = {
-  Domingo: 0,
-  Lunes: 1,
-  Martes: 2,
-  Miércoles: 3,
-  Jueves: 4,
-  Viernes: 5,
-  Sábado: 6,
-};
 
 export function buildSchedulingConfig(data: WizardData): SchedulingConfigPatch {
-  const active = data.horarios.filter(day => day.activo);
+  const days = activeScheduleDays(data.horarios);
   return {
-    diasDisponibles: active.flatMap(day => DAY_NUMBERS[day.dia] === undefined ? [] : [DAY_NUMBERS[day.dia]]),
-    horaInicio: active.length ? active.map(day => day.inicio).sort()[0] : "10:00",
-    horaFin: active.length ? active.map(day => day.fin).sort().at(-1) ?? "22:00" : "22:00",
+    diasDisponibles: days.map(day => day.weekday),
+    horaInicio: days.length ? days.map(day => day.inicio).sort()[0] : "10:00",
+    horaFin: days.length ? days.map(day => day.fin).sort().at(-1) ?? "22:00" : "22:00",
     duracionMin: data.duracionPartido,
+    margenMin: data.margenEntrePartidos,
+    horariosPorDia: days.map(day => ({ dia: day.weekday, inicio: day.inicio, fin: day.fin })),
   };
 }
 
@@ -135,6 +131,7 @@ export async function updateTournament(store: TorneosStorePort, initial: WizardI
   }
 
   await store.actualizarTorneo(tournamentId, data);
+  await store.actualizarSchedulingConfig(tournamentId, buildSchedulingConfig(data));
 
   const storedCategories = initial.categorias || [];
   for (const stored of storedCategories) {

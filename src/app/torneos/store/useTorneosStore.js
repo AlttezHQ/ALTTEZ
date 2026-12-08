@@ -156,7 +156,7 @@ export const useTorneosStore = create(
         set(s => ({
           torneos: s.torneos.map(t =>
             t.id === torneoId
-              ? { ...t, schedulingConfig: { ...t.schedulingConfig, ...patch }, updatedAt: NOW() }
+              ? { ...t, schedulingConfig: { ...DEFAULT_SCHEDULING, ...t.schedulingConfig, ...patch }, updatedAt: NOW() }
               : t
           ),
         }));

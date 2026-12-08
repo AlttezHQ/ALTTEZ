@@ -17,6 +17,7 @@ import {
 } from "./competitionEngine";
 import { generarFixture } from "./fixturesEngine";
 import { formatDateOnly, parseDateOnly } from "./dateOnly";
+import { activeScheduleDays, slotMinutes as slotLength, weekdayIndex } from "./scheduleWindows";
 import {
   buildPlayoff,
   calculateSchedulingStats,
@@ -155,34 +156,21 @@ export interface MatchSlot {
 
 // ── Fechas ────────────────────────────────────────────────────────────────────
 
-const WEEKDAY_BY_PREFIX: Readonly<Record<string, number | undefined>> = {
-  dom: 0, lun: 1, mar: 2, mie: 3, jue: 4, vie: 5, sab: 6,
-};
-
-/** Día de la semana (0 = domingo) de un nombre como "Sábado" o "Miércoles". */
-function weekdayIndex(dia: string): number | null {
-  const prefix = dia.normalize("NFD").replace(/[\u0300-\u036f]/g, "").slice(0, 3).toLowerCase();
-  return WEEKDAY_BY_PREFIX[prefix] ?? null;
-}
-
 function addDays(date: DateOnly, days: number): DateOnly {
   const next = parseDateOnly(date);
   next.setDate(next.getDate() + days);
   return formatDateOnly(next);
 }
 
-function daysFromWeekday(fromWeekday: number, dia: string): number | null {
-  const target = weekdayIndex(dia);
-  return target === null ? null : (target - fromWeekday + 7) % 7;
-}
+const daysUntilWeekday = (fromWeekday: number, target: number): number => (target - fromWeekday + 7) % 7;
 
 /**
  * Fecha real del día configurado `dia` dentro de la semana que empieza en
  * `windowStart`. Cada día de la semana aparece una vez en 7 días seguidos.
  */
 export function dateForWeekday(windowStart: DateOnly, dia: string): DateOnly | null {
-  const offset = daysFromWeekday(parseDateOnly(windowStart).getDay(), dia);
-  return offset === null ? null : addDays(windowStart, offset);
+  const target = weekdayIndex(dia);
+  return target === null ? null : addDays(windowStart, daysUntilWeekday(parseDateOnly(windowStart).getDay(), target));
 }
 
 function minutesOf(time: string): number {
@@ -249,19 +237,17 @@ export function estimateWizard(input: WizardEstimateInput): WizardEstimate {
   );
 
   const numCanchas = Math.max(1, input.numCanchas || 1);
-  const slotMinutes = (input.duracionPartido || 60) + (input.margenEntrePartidos || 0);
+  const slotMinutes = slotLength(input.duracionPartido || 60, input.margenEntrePartidos);
   const capacity = calculateSchedulingStats(input.horarios, numCanchas, input.duracionPartido, input.margenEntrePartidos);
   const { weeksPerJornada, estimatedWeeks } = estimateWeeks(jornadaMatches, capacity.weeklyCapacity);
 
   const startDate = input.fechaInicio || null;
   const startWeekday = startDate ? parseDateOnly(startDate).getDay() : 1;
   const weekPlan: WeekDay[] = [];
-  for (const h of input.horarios) {
-    const order = h.activo ? daysFromWeekday(startWeekday, h.dia) : null;
-    if (order === null) continue;
-    const startMinutes = minutesOf(h.inicio);
-    const slots = Math.floor((minutesOf(h.fin) - startMinutes) / slotMinutes);
-    if (slots > 0) weekPlan.push({ dia: h.dia, order, startMinutes, capacity: slots * numCanchas });
+  for (const day of activeScheduleDays(input.horarios)) {
+    const startMinutes = minutesOf(day.inicio);
+    const slots = Math.floor((minutesOf(day.fin) - startMinutes) / slotMinutes);
+    if (slots > 0) weekPlan.push({ dia: day.dia, order: daysUntilWeekday(startWeekday, day.weekday), startMinutes, capacity: slots * numCanchas });
   }
   weekPlan.sort((a, b) => a.order - b.order);
 

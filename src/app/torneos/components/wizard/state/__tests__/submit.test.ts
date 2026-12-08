@@ -47,7 +47,7 @@ describe("tournament submit operations", () => {
     });
 
     expect(id).toEqual({ id: "torneo-1", slug: "copa-1", nombre: "Copa" });
-    expect(calls).toContainEqual(["actualizarSchedulingConfig", ["torneo-1", { diasDisponibles: [6, 0], horaInicio: "08:00", horaFin: "18:00", duracionMin: 60 }]]);
+    expect(calls).toContainEqual(["actualizarSchedulingConfig", ["torneo-1", { diasDisponibles: [6, 0], horaInicio: "08:00", horaFin: "18:00", duracionMin: 60, margenMin: 10, horariosPorDia: [{ dia: 6, inicio: "08:00", fin: "18:00" }, { dia: 0, inicio: "08:00", fin: "18:00" }] }]]);
     expect(calls.find(([name]) => name === "agregarCategorias")).toEqual(["agregarCategorias", ["torneo-1", [{
       id: 7, nombre: "Sub-9", teams: 1, format: "grupos_playoffs", fases: "ida", vueltas: 1, grupos: 2,
       cpg: 1, faseFinal: "final", desempate: "goal_diff", groupsCount: 2, groupLegs: 2, qualifyPerGroup: 1,
@@ -112,7 +112,15 @@ describe("tournament submit operations", () => {
     expect(calls.findIndex(([name]) => name === "onFinish")).toBeGreaterThan(calls.findIndex(([name]) => name === "actualizarTorneo"));
   });
 
-  it("maps active scheduling days, earliest start, latest end, and duration", () => {
+  it("stores the scheduling config when an existing tournament is updated", async () => {
+    const { store, calls } = fakeStore();
+    const data = dataWith([]);
+    data.horarios = [{ dia: "Lunes", activo: true, inicio: "13:00", fin: "14:00" }];
+    await updateTournament(store, { id: "torneo-1" }, { data, structures: {}, teams: {} });
+    expect(calls).toContainEqual(["actualizarSchedulingConfig", ["torneo-1", expect.objectContaining({ horariosPorDia: [{ dia: 1, inicio: "13:00", fin: "14:00" }] })]]);
+  });
+
+  it("maps active scheduling days, per-day hours, earliest start, latest end, duration, and margin", () => {
     const data = dataWith([]);
     data.horarios = [
       { dia: "Martes", activo: true, inicio: "12:00", fin: "15:00" },
@@ -125,6 +133,8 @@ describe("tournament submit operations", () => {
       horaInicio: "08:00",
       horaFin: "20:30",
       duracionMin: 75,
+      margenMin: 10,
+      horariosPorDia: [{ dia: 2, inicio: "12:00", fin: "15:00" }, { dia: 6, inicio: "08:00", fin: "20:30" }],
     });
   });
 
@@ -136,6 +146,8 @@ describe("tournament submit operations", () => {
       horaInicio: "10:00",
       horaFin: "22:00",
       duracionMin: 60,
+      margenMin: 10,
+      horariosPorDia: [],
     });
   });
 

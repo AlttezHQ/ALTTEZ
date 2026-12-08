@@ -5,6 +5,7 @@
  */
 
 import { matchDurationError, timeRangeError } from "./scheduleValidation";
+import { slotMinutes, windowForWeekday } from "./scheduleWindows";
 
 const DAY_MS = 86_400_000;
 
@@ -37,7 +38,11 @@ export function autoSchedule({ partidos, sedes, arbitros, torneo }) {
     maxPartidosDia: 3,
   };
 
-  const configError = matchDurationError(cfg.duracionMin) ?? timeRangeError(cfg.horaInicio, cfg.horaFin);
+  const configError =
+    matchDurationError(cfg.duracionMin) ??
+    timeRangeError(cfg.horaInicio, cfg.horaFin) ??
+    (cfg.horariosPorDia ?? []).map(day => timeRangeError(day.inicio, day.fin)).find(Boolean) ??
+    null;
   if (configError) throw new Error(configError);
 
   const startDate = torneo.fechaInicio
@@ -55,20 +60,19 @@ export function autoSchedule({ partidos, sedes, arbitros, torneo }) {
   for (let i = 0; i < limitDays; i++) {
     const d = new Date(startDate.getTime() + i * DAY_MS);
     if (d > endDate) break;
-    if (cfg.diasDisponibles.includes(d.getDay())) {
-      validDates.push(d);
-    }
+    const window = windowForWeekday(cfg, d.getDay());
+    if (window) validDates.push({ date: d, window });
   }
 
   // Build slots per date: [{ dateStr, time: Date }]
   const slots = [];
-  for (const d of validDates) {
-    const start = parseTime(cfg.horaInicio, d);
-    const end   = parseTime(cfg.horaFin, d);
-    let cur = new Date(start);
-    while (addMinutes(cur, cfg.duracionMin) <= end) {
-      slots.push({ dateStr: dateKey(d), time: new Date(cur) });
-      cur = addMinutes(cur, cfg.duracionMin);
+  const step = slotMinutes(cfg.duracionMin, cfg.margenMin);
+  for (const { date, window } of validDates) {
+    const end = parseTime(window.fin, date);
+    let cur = parseTime(window.inicio, date);
+    while (addMinutes(cur, step) <= end) {
+      slots.push({ dateStr: dateKey(date), time: new Date(cur) });
+      cur = addMinutes(cur, step);
     }
   }
 
