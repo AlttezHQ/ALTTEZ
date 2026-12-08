@@ -48,3 +48,28 @@ describe("persisting a knockout bracket", () => {
     ]);
   });
 });
+
+describe("persisting a 32-slot knockout bracket", () => {
+  beforeEach(() => {
+    fake.current.store.set("torneo_partidos", []);
+  });
+
+  it("keeps every phase of a 17-team bracket as knockout across a reload", async () => {
+    const seventeen = Array.from({ length: 17 }, (_, index) => ({ equipoId: `t${index + 1}`, seed: index + 1 }));
+    const bracket = generateKnockoutBracket(seventeen, { torneoId: "t1", categoriaId: "c1", crossingMethod: "manual" });
+
+    await savePartidos("t1", bracket);
+    const reloaded = await reload();
+
+    expect(new Set(reloaded.map(match => match.fase))).toEqual(new Set(["treintaidosavos", "octavos", "cuartos", "semis", "final"]));
+    expect(reloaded.every(match => match.source === "knockout")).toBe(true);
+  });
+
+  it("reads an opening-round row stored with the column default as knockout", async () => {
+    fake.current.store.set("torneo_partidos", [
+      { id: "opening", torneo_id: "t1", categoria_id: "c1", fase: "treintaidosavos", ronda: 1, orden: 1000, estado: "pendiente" },
+    ]);
+
+    expect((await reload()).map(match => [match.id, match.source])).toEqual([["opening", "knockout"]]);
+  });
+});
