@@ -29,6 +29,62 @@ describe("evaluateAdvance", () => {
     });
   });
 
+  describe("basics date validation", () => {
+    it("blocks when the end date is before the start date and flags the end date", () => {
+      const state = filledState();
+      state.data.fechaInicio = "2027-03-01";
+      state.data.fechaFin = "2027-02-01";
+      expect(evaluateAdvance(state)).toEqual({
+        status: "blocked",
+        actions: [{ type: "setStep1Errors", errors: { fechaFin: true } }],
+      });
+    });
+
+    it("blocks when the start date is missing", () => {
+      const state = filledState();
+      state.data.fechaInicio = "";
+      expect(evaluateAdvance(state)).toEqual({
+        status: "blocked",
+        actions: [{ type: "setStep1Errors", errors: { fechaInicio: true } }],
+      });
+    });
+
+    it("allows a one-day tournament", () => {
+      const state = filledState();
+      state.data.fechaFin = state.data.fechaInicio;
+      expect(evaluateAdvance(state).status).toBe("advance");
+    });
+  });
+
+  describe("schedule step validation", () => {
+    const scheduleState = (): WizardState => {
+      const state = filledState();
+      state.step = "schedule";
+      state.data.horarios = state.data.horarios.map((day, index) => ({ ...day, activo: index === 0, inicio: "09:00", fin: "18:00" }));
+      return state;
+    };
+
+    it.each([-30, 0, 1.5, Number.NaN])("blocks a match duration of %s", duracion => {
+      const state = scheduleState();
+      state.data.duracionPartido = duracion;
+      const outcome = evaluateAdvance(state);
+      expect(outcome.status).toBe("blocked");
+      expect(outcome.status === "blocked" && outcome.toast?.type).toBe("warning");
+    });
+
+    it.each([["10:00", "10:00"], ["18:00", "09:00"], ["", "18:00"]])("blocks an active day running %s to %s", (inicio, fin) => {
+      const state = scheduleState();
+      state.data.horarios[0] = { ...state.data.horarios[0], inicio, fin };
+      expect(evaluateAdvance(state).status).toBe("blocked");
+    });
+
+    it("ignores the times of inactive days", () => {
+      const state = scheduleState();
+      state.data.horarios[1] = { ...state.data.horarios[1], inicio: "18:00", fin: "09:00" };
+      expect(evaluateAdvance(state).status).toBe("advance");
+    });
+  });
+
   it("requires at least one category with two teams before advancing", () => {
     const state = filledState();
     state.step = "teams";
