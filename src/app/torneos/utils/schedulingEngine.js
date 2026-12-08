@@ -4,6 +4,8 @@
  * → [{ id, fechaHora, sedeId, lugar, arbitroId }]
  */
 
+import { matchDurationError, timeRangeError } from "./scheduleValidation";
+
 const DAY_MS = 86_400_000;
 
 function parseTime(timeStr, baseDate) {
@@ -34,6 +36,9 @@ export function autoSchedule({ partidos, sedes, arbitros, torneo }) {
     descansoDias: 2,
     maxPartidosDia: 3,
   };
+
+  const configError = matchDurationError(cfg.duracionMin) ?? timeRangeError(cfg.horaInicio, cfg.horaFin);
+  if (configError) throw new Error(configError);
 
   const startDate = torneo.fechaInicio
     ? new Date(torneo.fechaInicio + "T00:00:00")

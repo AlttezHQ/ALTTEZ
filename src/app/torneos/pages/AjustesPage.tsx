@@ -8,7 +8,7 @@ import { DetailsSection } from "../components/settings/DetailsSection";
 import { MediaSection } from "../components/settings/MediaSection";
 import { PublicPageSection } from "../components/settings/PublicPageSection";
 import { SponsorsSection } from "../components/settings/SponsorsSection";
-import { runAction } from "../components/settings/settingsFeedback";
+import { runAction, saveSettingsForm } from "../components/settings/settingsFeedback";
 import type { FormChange, SettingsNotice, SettingsTournament } from "../components/settings/types";
 import { selectSettingsPageViewModel } from "../domain/settings/settingsSelectors";
 import type { SettingsPageViewModel } from "../domain/settings/settingsSelectors";
@@ -52,7 +52,7 @@ function AjustesPageContent({ torneoActivoId, tournament, viewModel, actualizarT
   const handleSave = async (origin: "saveBasic" | "saveDetails") => {
     setNotices((current) => ({ ...current, saveBasic: null, saveDetails: null }));
     setSaving(true);
-    const notice = await runAction(() => actualizarTorneo(torneoActivoId, { ...form }), {
+    const notice = await saveSettingsForm(form, () => actualizarTorneo(torneoActivoId, { ...form }), {
       success: "Cambios guardados",
       failure: "No se pudieron guardar los cambios. Revisa tu conexión e inténtalo de nuevo.",
     });

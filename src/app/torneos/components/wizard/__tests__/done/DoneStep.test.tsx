@@ -68,6 +68,15 @@ describe("DoneScreen", () => {
     expect(markup).not.toContain("Publicar torneo");
   });
 
+  it("shows the error and keeps the draft state with a retry when publishing failed", () => {
+    const markup = renderScreen({ ...baseProps, error: "No pudimos publicar el torneo. Inténtalo de nuevo." });
+    expect(markup).toContain("No pudimos publicar el torneo. Inténtalo de nuevo.");
+    expect(markup).toContain("Borrador");
+    expect(markup).toContain("Publicar torneo");
+    expect(markup).not.toContain("Publicado");
+    expect(markup).not.toContain("Compartir por WhatsApp");
+    expect(markup).not.toContain("Despublicar");
+  });
 });
 
 describe("copyText", () => {

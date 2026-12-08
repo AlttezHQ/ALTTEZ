@@ -1,5 +1,5 @@
 import { recommendStructure } from "../../../utils/tournamentAlgorithms";
-import { getNextStep } from "./steps";
+import { WIZARD_STEPS, getNextStep } from "./steps";
 import type { WizardAction } from "./reducer";
 import type { ToastSpec, WizardState } from "./types";
 
@@ -16,9 +16,9 @@ export function evaluateAdvance(state: WizardState): AdvanceOutcome {
 
   if (step === "basics") {
     const errors: WizardState["step1Errors"] = {};
-    (["nombre", "fechaInicio", "fechaFin"] as const).forEach(field => {
-      if (!String(data[field] ?? "").trim()) errors[field] = true;
-    });
+    for (const { field } of WIZARD_STEPS.find(definition => definition.id === "basics")!.validate(state)) {
+      errors[field as keyof typeof errors] = true;
+    }
     if (Object.keys(errors).length > 0) {
       return { status: "blocked", actions: [{ type: "setStep1Errors", errors }] };
     }
@@ -59,7 +59,22 @@ export function evaluateAdvance(state: WizardState): AdvanceOutcome {
     return { status: "blocked", actions, toast: { message: "Activa al menos un día de juego para continuar.", type: "warning" } };
   }
 
-  if (step === "calendar") return { status: "submit", actions };
+  if (step === "schedule") {
+    const [firstIssue] = WIZARD_STEPS.find(definition => definition.id === "schedule")!.validate(state);
+    if (firstIssue?.message) return { status: "blocked", actions, toast: { message: firstIssue.message, type: "warning" } };
+  }
+
+  if (step === "calendar") {
+    for (const earlier of ["basics", "schedule"] as const) {
+      const [firstIssue] = WIZARD_STEPS.find(definition => definition.id === earlier)!.validate(state);
+      if (firstIssue) {
+        const message = firstIssue.message ?? "Revisa los datos del torneo antes de crearlo.";
+        return { status: "blocked", actions: [{ type: "goToStep", step: earlier }], toast: { message, type: "warning" } };
+      }
+    }
+    return { status: "submit", actions };
+  }
+
   if (step === "done") return { status: "complete", actions };
 
   const next = getNextStep(step);
