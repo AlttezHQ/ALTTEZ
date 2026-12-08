@@ -108,7 +108,7 @@ BEGIN
         )
         AND EXISTS (
           SELECT 1 FROM torneo_categorias c
-          WHERE c.torneo_id = p.torneo_id AND lower(c.nombre) = 'general'
+          WHERE c.torneo_id = p.torneo_id AND regexp_replace(lower(c.nombre), '[\s-]', '', 'g') = 'general'
         )
     ) m;
     IF unresolved IS NOT NULL THEN
