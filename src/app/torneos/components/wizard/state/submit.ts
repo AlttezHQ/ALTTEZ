@@ -1,3 +1,4 @@
+import { isGeneratedGroupLabel } from "../../../utils/competitionEngine";
 import { pickRules, teamCategoryResolver } from "./categories";
 import type { CategoryStructure, StructureMap, TeamMap, WizardCategory, WizardData, WizardInitialData } from "./types";
 
@@ -166,7 +167,7 @@ export async function updateTournament(store: TorneosStorePort, initial: WizardI
     for (const team of list) {
       if (isStoredTeam(team)) {
         const stored = storedTeams.get(String(team.id));
-        const keepsGroupLetter = stored?.grupo && stored.grupo !== grupo && storedCategoryOf(stored) === catId;
+        const keepsGroupLetter = stored && isGeneratedGroupLabel(stored.grupo) && storedCategoryOf(stored) === catId;
         await store.actualizarEquipo?.(String(team.id), {
           nombre: team.name,
           delegado: team.delegate,
