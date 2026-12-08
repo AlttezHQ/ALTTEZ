@@ -119,3 +119,60 @@ describe("autoSchedule resource booking", () => {
     expect(patches.map((patch) => patch.id)).toEqual(["m1"]);
   });
 });
+
+describe("autoSchedule per-day hours", () => {
+  const sixMatches = Array.from({ length: 6 }, (_, i) => match(`m${i + 1}`, `a${i}`, `b${i}`, i + 1));
+  const weekend = {
+    diasDisponibles: [6, 0],
+    horaInicio: "09:00",
+    horaFin: "20:00",
+    duracionMin: 60,
+    descansoDias: 0,
+    maxPartidosDia: 10,
+  };
+  const run = (config) =>
+    autoSchedule({
+      partidos: sixMatches,
+      sedes: [],
+      arbitros: [],
+      torneo: { fechaInicio: "2027-03-06", fechaFin: "2027-03-07", schedulingConfig: { ...weekend, ...config } },
+    });
+  const kickoffs = (patches) =>
+    patches.map((patch) => {
+      const date = new Date(patch.fechaHora);
+      return [date.getDay(), date.getHours(), date.getMinutes()];
+    });
+
+  it("starts Saturday at its own hour while Sunday keeps its own", () => {
+    const patches = run({
+      horariosPorDia: [
+        { dia: 6, inicio: "17:00", fin: "20:00" },
+        { dia: 0, inicio: "09:00", fin: "12:00" },
+      ],
+    });
+
+    expect(kickoffs(patches)).toEqual([[6, 17, 0], [6, 18, 0], [6, 19, 0], [0, 9, 0], [0, 10, 0], [0, 11, 0]]);
+  });
+
+  it("does not schedule on a weekday missing from the per-day schedule", () => {
+    const patches = run({ horariosPorDia: [{ dia: 6, inicio: "17:00", fin: "19:00" }] });
+
+    expect(kickoffs(patches)).toEqual([[6, 17, 0], [6, 18, 0]]);
+  });
+
+  it("falls back to the global hours for a configuration saved without per-day hours", () => {
+    const patches = run({ horaFin: "11:00" });
+
+    expect(kickoffs(patches)).toEqual([[6, 9, 0], [6, 10, 0], [0, 9, 0], [0, 10, 0]]);
+  });
+
+  it("spaces kickoffs by the match duration plus the margin between matches", () => {
+    const patches = run({ margenMin: 10, horariosPorDia: [{ dia: 6, inicio: "17:00", fin: "20:00" }] });
+
+    expect(kickoffs(patches)).toEqual([[6, 17, 0], [6, 18, 10]]);
+  });
+
+  it("rejects a per-day window that ends before it starts", () => {
+    expect(() => run({ horariosPorDia: [{ dia: 6, inicio: "20:00", fin: "17:00" }] })).toThrow(/hora/i);
+  });
+});
