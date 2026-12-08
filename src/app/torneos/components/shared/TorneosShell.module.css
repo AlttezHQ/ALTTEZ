@@ -2,7 +2,7 @@
   width: 100%;
   min-height: 100dvh;
   display: flex;
-  overflow: hidden;
+  overflow: clip;
   background: var(--tz-bg);
   color: var(--tz-text-primary);
 }
