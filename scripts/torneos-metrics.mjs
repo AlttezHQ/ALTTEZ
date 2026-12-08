@@ -19,6 +19,7 @@ function* walk(dir) {
 }
 
 const isTest = (file) => /__tests__|\.test\./.test(file);
+const isTestFile = (file) => /\.test\.[cm]?[jt]sx?$/.test(file);
 const files = [...walk(SCAN)].filter((f) => !isTest(f));
 const code = files.filter((f) => SOURCE.has(extname(f)));
 const read = (f) => readFileSync(f, "utf8");
@@ -56,7 +57,7 @@ const ts = code.filter((f) => /\.tsx?$/.test(f)).length;
 const js = code.length - ts;
 const framer = code.filter((f) => /from\s+["']framer-motion["']/.test(read(f))).length;
 const dialogs = code.filter((f) => /role=["']dialog["']|<Dialog\b/.test(read(f))).length;
-const tests = [...walk(SCAN)].filter((f) => isTest(f) && /\.test\./.test(f)).length;
+const tests = [...walk(SCAN)].filter(isTestFile).length;
 const motionConfig = code.filter((f) => /MotionConfig|useReducedMotion/.test(read(f))).length;
 const reducedMotionCss = files.filter((f) => extname(f) === ".css" && /prefers-reduced-motion/.test(read(f))).length;
 const skipLink = code.some((f) => /skipLink|Saltar al contenido/.test(read(f)));
