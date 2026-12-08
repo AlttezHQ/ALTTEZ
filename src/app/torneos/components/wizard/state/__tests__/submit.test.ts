@@ -18,6 +18,7 @@ function fakeStore() {
   const store: TorneosStorePort = {
     crearTorneo: async (data: WizardData) => { calls.push(["crearTorneo", data]); return { id: "torneo-1", slug: "copa-1", nombre: data.nombre }; },
     agregarSede: async (id, sede) => { calls.push(["agregarSede", [id, sede]]); },
+    agregarArbitro: async (id, referee) => { calls.push(["agregarArbitro", [id, referee]]); },
     agregarCategorias: async (id, categories) => { calls.push(["agregarCategorias", [id, categories]]); },
     agregarMuchosEquipos: async (id, teams) => { calls.push(["agregarMuchosEquipos", [id, teams]]); },
     actualizarTorneo: async (id, data) => { calls.push(["actualizarTorneo", [id, data]]); },

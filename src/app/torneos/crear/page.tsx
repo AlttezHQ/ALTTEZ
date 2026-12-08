@@ -11,6 +11,7 @@ type TorneoDraft = {
   id: string;
   categorias?: Array<{ torneoId?: string }>;
   equipos?: Array<{ torneoId?: string }>;
+  arbitros?: Array<{ id: string; name: string }>;
   [key: string]: unknown;
 };
 
@@ -33,6 +34,7 @@ function CrearTorneoContent() {
   const torneos = useTorneosStore((s) => s.torneos as TorneoDraft[]);
   const categorias = useTorneosStore((s) => s.categorias as Array<{ torneoId?: string }>);
   const equipos = useTorneosStore((s) => s.equipos as Array<{ torneoId?: string }>);
+  const arbitros = useTorneosStore((s) => s.arbitros as Array<{ id: string; torneoId?: string; nombre: string }>);
 
   const editingTorneo = useMemo(() => {
     if (!editId) return null;
@@ -43,8 +45,11 @@ function CrearTorneoContent() {
       ...torneo,
       categorias: categorias.filter((category) => category.torneoId === torneo.id),
       equipos: equipos.filter((team) => team.torneoId === torneo.id),
+      arbitros: arbitros
+        .filter((referee) => referee.torneoId === torneo.id)
+        .map((referee) => ({ id: referee.id, name: referee.nombre })),
     };
-  }, [categorias, editId, equipos, torneos]);
+  }, [arbitros, categorias, editId, equipos, torneos]);
 
   if (editId && torneos.length === 0) {
     return <AlttezLoader text="Cargando datos del torneo..." />;

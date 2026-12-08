@@ -12,7 +12,7 @@ import { createDraftStore } from "./state/draft";
 import { createInitialState } from "./state/initial";
 import { wizardReducer } from "./state/reducer";
 import type { WizardAction } from "./state/reducer";
-import { publishTournament, submitAtCalendar, unpublishTournament } from "./state/submit";
+import { publishTournament, submitAtCalendar, SubmitRejectedError, unpublishTournament } from "./state/submit";
 import type { TorneosStorePort } from "./state/submit";
 import { canJumpToStep, getPreviousStep } from "./state/steps";
 import type { WizardInitialData, WizardProfileDefaults, WizardState } from "./state/types";
@@ -184,7 +184,8 @@ export function WizardProvider({ initialData = null, onFinish, children }: Wizar
       }
     } catch (error) {
       console.error("Error creating tournament:", error);
-      setToast(initialData?.id ? "Error crítico al guardar el torneo" : "Error crítico al crear el torneo");
+      if (error instanceof SubmitRejectedError) setToast(error.message);
+      else setToast(initialData?.id ? "Error crítico al guardar el torneo" : "Error crítico al crear el torneo");
     } finally {
       setIsCreating(false);
     }
