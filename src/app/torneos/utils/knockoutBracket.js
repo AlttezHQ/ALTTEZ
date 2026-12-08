@@ -6,6 +6,8 @@
 
 import { LEGACY_MATCH_STATUS, MATCH_STATUS } from "../domain/fixtureState.js";
 
+export const PHASE_ORDER = ["treintaidosavos", "octavos", "cuartos", "semis", "final"];
+
 const ID  = () => crypto.randomUUID();
 const NOW = () => new Date().toISOString();
 
