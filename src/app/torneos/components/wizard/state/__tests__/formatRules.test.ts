@@ -35,7 +35,7 @@ const data: WizardData = {
   arbitros: [{ id: "w1", name: "Ana Ruiz" }, { id: "w2", name: "Beto Paz" }],
 };
 
-function fakeStore() {
+function fakeStore(partidos: { arbitroId?: unknown }[] = []) {
   const calls: [string, unknown[]][] = [];
   const record = (name: string) => async (...args: unknown[]) => { calls.push([name, args]); };
   const store = {
@@ -48,7 +48,7 @@ function fakeStore() {
     actualizarCategoria: record("actualizarCategoria"),
     agregarArbitro: record("agregarArbitro"),
     eliminarArbitro: record("eliminarArbitro"),
-    partidos: [],
+    partidos,
   } as unknown as TorneosStorePort;
   return { store, calls };
 }
@@ -76,6 +76,30 @@ describe("format and schedule rules reach the store", () => {
 
     expect(calls.find(([name]) => name === "actualizarCategoria")![1]).toEqual(["t1", "libre", expect.objectContaining(RULES)]);
     expect(calls.filter(([name]) => name === "agregarArbitro").map(([, args]) => args)).toEqual([["t1", { nombre: "Beto Paz" }]]);
+    expect(calls.filter(([name]) => name === "eliminarArbitro").map(([, args]) => args)).toEqual([["w3"]]);
+  });
+});
+
+describe("removing a referee in the edit wizard", () => {
+  const initial = { id: "t1", categorias: [{ id: "libre", nombre: "Libre" }], arbitros: [{ id: "w1", name: "Ana Ruiz" }, { id: "w3", name: "Quitado" }] };
+  const input = { data, structures: { libre: structure }, teams: {} };
+
+  it("refuses to delete a referee assigned to a match and deletes nothing", async () => {
+    const { store, calls } = fakeStore([{ arbitroId: "w3" }]);
+    await expect(updateTournament(store, initial, input)).rejects.toThrow(/Quitado/);
+    expect(calls.filter(([name]) => name === "eliminarArbitro")).toEqual([]);
+  });
+
+  it("refuses before changing anything else when one of several removed referees is assigned", async () => {
+    const { store, calls } = fakeStore([{ arbitroId: "w4" }]);
+    const both = { ...initial, arbitros: [...initial.arbitros, { id: "w4", name: "Asignado" }] };
+    await expect(updateTournament(store, both, input)).rejects.toThrow(/Asignado/);
+    expect(calls.filter(([name]) => name === "eliminarArbitro")).toEqual([]);
+  });
+
+  it("still deletes a removed referee that no match uses", async () => {
+    const { store, calls } = fakeStore([{ arbitroId: "w1" }, { arbitroId: null }]);
+    await updateTournament(store, initial, input);
     expect(calls.filter(([name]) => name === "eliminarArbitro").map(([, args]) => args)).toEqual([["w3"]]);
   });
 });
