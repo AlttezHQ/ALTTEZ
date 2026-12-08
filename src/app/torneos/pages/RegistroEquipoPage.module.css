@@ -1,0 +1,38 @@
+.loading { display: grid; gap: var(--tz-space-4); max-width: 760px; margin: var(--tz-space-7) auto; }
+.tournamentHeading { display: flex; align-items: center; gap: var(--tz-space-3); }
+.tournamentHeading > header { min-width: 0; flex: 1; }
+.tournamentMark { display: grid; width: 48px; height: 48px; flex: none; place-items: center; overflow: hidden; border-radius: var(--tz-radius-panel); background: var(--tz-surface-2); color: var(--tz-text-secondary); }
+.tournamentMark > img { width: 100%; height: 100%; object-fit: cover; }
+.tournamentMark > svg { width: 24px; height: 24px; }
+.logoPreview { display: flex; align-items: center; gap: var(--tz-space-3); margin-bottom: var(--tz-space-5); color: var(--tz-text-secondary); font: 500 var(--tz-text-sm) / 1.4 var(--tz-font-ui); }
+.teamMark { display: grid; width: 56px; height: 56px; flex: none; place-items: center; overflow: hidden; border-radius: var(--tz-radius-panel); background: var(--tz-surface-2); color: var(--tz-text-secondary); }
+.teamMark > svg { width: 28px; height: 28px; }
+.teamMark > img { width: 100%; height: 100%; object-fit: cover; }
+.form { display: grid; gap: var(--tz-space-6); }
+.section { display: grid; gap: var(--tz-space-4); padding-top: var(--tz-space-5); border-top: 1px solid var(--tz-border-subtle); }
+.section h2 { display: flex; align-items: center; gap: var(--tz-space-2); margin: 0; color: var(--tz-text-primary); font: 700 var(--tz-text-lg) / 1.3 var(--tz-font-heading); }
+.section h2 svg { width: 20px; height: 20px; flex: none; color: var(--tz-action-text); }
+.sectionHeading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--tz-space-2); }
+.sectionHeading > span { color: var(--tz-text-secondary); font: 500 var(--tz-text-sm) / 1.35 var(--tz-font-ui); }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--tz-space-4); }
+.playerFields { display: grid; grid-template-columns: minmax(90px, 0.7fr) minmax(160px, 1.4fr) minmax(150px, 1.2fr) auto; align-items: end; gap: var(--tz-space-3); }
+.playerList { display: grid; margin: 0; padding: 0; list-style: none; }
+.playerList li { display: flex; min-width: 0; align-items: center; gap: var(--tz-space-3); padding: var(--tz-space-3) 0; border-bottom: 1px solid var(--tz-border-subtle); }
+.playerNumber { display: grid; min-width: 44px; min-height: 44px; place-items: center; padding-inline: var(--tz-space-2); border-radius: var(--tz-radius-control); background: var(--tz-surface-2); color: var(--tz-text-secondary); font: 600 var(--tz-text-sm) / 1 var(--tz-font-mono); font-variant-numeric: tabular-nums; }
+.playerName { min-width: 0; flex: 1; overflow-wrap: anywhere; color: var(--tz-text-primary); font: 600 var(--tz-text-md) / 1.35 var(--tz-font-ui); }
+.playerName small { display: block; margin-top: var(--tz-space-1); color: var(--tz-text-secondary); font: 400 var(--tz-text-xs) / 1.35 var(--tz-font-ui); }
+.saveActions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--tz-space-3); }
+.saveActions p { flex-basis: 100%; margin: 0; color: var(--tz-text-secondary); text-align: right; font: 400 var(--tz-text-sm) / 1.4 var(--tz-font-ui); }
+.success { display: grid; justify-items: center; gap: var(--tz-space-4); max-width: 560px; margin: var(--tz-space-7) auto; text-align: center; }
+.successIcon { display: grid; width: 64px; height: 64px; place-items: center; border-radius: var(--tz-radius-pill); background: color-mix(in oklch, var(--tz-success) 12%, var(--tz-surface-1)); color: var(--tz-success); }
+.successIcon svg { width: 32px; height: 32px; }
+.success h2 { margin: 0; color: var(--tz-text-primary); font: 700 var(--tz-text-xl) / 1.2 var(--tz-font-heading); }
+.success p { max-width: 60ch; margin: 0 0 var(--tz-space-2); color: var(--tz-text-secondary); font: 400 var(--tz-text-md) / 1.55 var(--tz-font-ui); }
+
+@media (max-width: 639px) {
+  .fields, .playerFields { grid-template-columns: minmax(0, 1fr); }
+  .playerFields > button { width: 100%; }
+  .saveActions { justify-content: stretch; }
+  .saveActions > button { width: 100%; }
+  .success { margin-block: var(--tz-space-6); }
+}
